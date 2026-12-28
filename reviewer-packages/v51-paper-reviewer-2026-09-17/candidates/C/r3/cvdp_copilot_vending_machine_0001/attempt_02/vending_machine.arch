@@ -1,0 +1,236 @@
+fsm vending_machine
+  // Ports
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+
+  port item_button: in Bool;
+  port item_selected: in UInt<3>;
+  port coin_input: in UInt<4>;
+  port cancel: in Bool;
+
+  port dispense_item: out Bool;
+  port return_change: out Bool;
+  port item_price: out UInt<5>;
+  port change_amount: out UInt<5>;
+  port dispense_item_id: out UInt<3>;
+  port error: out Bool;
+  port return_money: out Bool;
+
+  // Internal registers
+  reg prev_item_button: Bool reset rst => false;
+  reg prev_cancel: Bool reset rst => false;
+  reg error_r: Bool reset rst => false;
+  reg selected_item_r: UInt<3> reset rst => 0;
+  reg coins_accum_r: UInt<6> reset rst => 0;
+  wire item_price_r: UInt<5>;
+
+  // Edge detectors
+  let item_button_rise: Bool = item_button and not prev_item_button;
+  let cancel_rise: Bool = cancel and not prev_cancel;
+  let coin_nonzero: Bool = coin_input != 0;
+  let coin_is_valid: Bool = (coin_input == 1) or (coin_input == 2) or (coin_input == 5) or (coin_input == 10);
+
+  state [IDLE, ITEM_SELECTION, PAYMENT_VALIDATION, DISPENSING_ITEM, RETURN_CHANGE, RETURN_MONEY, CANCEL_ERROR]
+  default state IDLE;
+
+  // Defaults
+  default
+    comb
+      dispense_item = false;
+      return_change = false;
+      item_price = 0;
+      change_amount = 0;
+      dispense_item_id = 0;
+      error = false;
+      // include latched one-cycle error pulse in the observable error output
+      error = error or error_r;
+      return_money = false;
+
+      // combinational map for selected item price
+      match selected_item_r
+        3'b001 => item_price_r = 5;
+        3'b010 => item_price_r = 10;
+        3'b011 => item_price_r = 15;
+        3'b100 => item_price_r = 20;
+        _ => item_price_r = 0;
+      end match
+    end comb
+
+    seq on clk rising
+      prev_item_button <= item_button;
+      prev_cancel <= cancel;
+      // clear latched one-cycle error by default; specific transitions set it
+      error_r <= false;
+    end seq
+  end default
+
+  // IDLE
+  state IDLE
+    comb
+      item_price = 0;
+      if coin_nonzero
+        if coin_is_valid
+          // inserting coins without selection is an error (will be latched and visible after edge)
+          error = true;
+        else
+          error = true;
+          return_money = true;
+        end if
+      end if
+    end comb
+
+    -> ITEM_SELECTION when item_button_rise;
+    -> RETURN_MONEY when coin_nonzero and coin_is_valid;
+
+    seq on clk rising
+      if coin_nonzero and coin_is_valid
+        coins_accum_r <= coin_input.resize<6>();
+      else
+        coins_accum_r <= 0;
+      end if
+      selected_item_r <= 0;
+    end seq
+  end state IDLE
+
+  // ITEM_SELECTION
+  state ITEM_SELECTION
+    comb
+      item_price = 0;
+      if cancel_rise
+        error = true;
+      end if
+
+      if item_selected != 0
+        if (item_selected == 3'b001) or (item_selected == 3'b010) or (item_selected == 3'b011) or (item_selected == 3'b100)
+          match item_selected
+            3'b001 => item_price = 5;
+            3'b010 => item_price = 10;
+            3'b011 => item_price = 15;
+            3'b100 => item_price = 20;
+            _ => item_price = 0;
+          end match
+        else
+          error = true;
+        end if
+      end if
+    end comb
+
+    -> RETURN_MONEY when cancel_rise;
+    -> PAYMENT_VALIDATION when item_selected != 0 and ((item_selected == 3'b001) or (item_selected == 3'b010) or (item_selected == 3'b011) or (item_selected == 3'b100));
+    -> RETURN_MONEY when item_selected != 0 and not ((item_selected == 3'b001) or (item_selected == 3'b010) or (item_selected == 3'b011) or (item_selected == 3'b100));
+
+    seq on clk rising
+      if cancel_rise
+        selected_item_r <= 0;
+      elsif item_selected != 0 and ((item_selected == 3'b001) or (item_selected == 3'b010) or (item_selected == 3'b011) or (item_selected == 3'b100))
+        selected_item_r <= item_selected;
+      else
+        selected_item_r <= selected_item_r;
+      end if
+      // latch an error pulse when an invalid selection is sampled so it is visible after the clock edge
+      if item_selected != 0 and not ((item_selected == 3'b001) or (item_selected == 3'b010) or (item_selected == 3'b011) or (item_selected == 3'b100))
+        error_r <= true;
+      end if
+    end seq
+  end state ITEM_SELECTION
+
+  // PAYMENT_VALIDATION
+  state PAYMENT_VALIDATION
+    comb
+      item_price = item_price_r;
+      dispense_item_id = selected_item_r;
+      if coin_nonzero
+        if not coin_is_valid
+          error = true;
+          return_money = true;
+        end if
+      end if
+    end comb
+
+    -> CANCEL_ERROR when cancel_rise;
+    -> IDLE when coin_nonzero and not coin_is_valid;
+    -> DISPENSING_ITEM when coin_nonzero and coin_is_valid and (coins_accum_r + coin_input.resize<6>()) >= item_price_r.resize<6>();
+
+    seq on clk rising
+      if coin_nonzero and coin_is_valid
+        coins_accum_r <= coins_accum_r +% coin_input.resize<6>();
+      else
+        coins_accum_r <= coins_accum_r;
+      end if
+      // latch coin-invalid error so it appears after the clock edge
+      if coin_nonzero and not coin_is_valid
+        error_r <= true;
+      end if
+    end seq
+  end state PAYMENT_VALIDATION
+
+  // CANCEL_ERROR
+  state CANCEL_ERROR
+    comb
+      error = true;
+    end comb
+
+    -> RETURN_MONEY when true;
+
+    seq on clk rising
+      coins_accum_r <= coins_accum_r;
+      selected_item_r <= selected_item_r;
+      // pulse error on cancel path
+      if cancel_rise
+        error_r <= true;
+      end if
+    end seq
+  end state CANCEL_ERROR
+
+  // DISPENSING_ITEM
+  state DISPENSING_ITEM
+    comb
+      dispense_item = true;
+      dispense_item_id = selected_item_r;
+    end comb
+
+    -> RETURN_CHANGE when (coins_accum_r >= item_price_r.resize<6>()) and ((coins_accum_r -% item_price_r.resize<6>()) != 0);
+    -> IDLE when (coins_accum_r >= item_price_r.resize<6>()) and ((coins_accum_r -% item_price_r.resize<6>()) == 0);
+
+    seq on clk rising
+      coins_accum_r <= coins_accum_r;
+    end seq
+  end state DISPENSING_ITEM
+
+  // RETURN_CHANGE
+  state RETURN_CHANGE
+    comb
+      return_change = true;
+      change_amount = (coins_accum_r -% item_price_r.resize<6>()).resize<5>();
+    end comb
+
+    -> IDLE when true;
+
+    seq on clk rising
+      coins_accum_r <= 0;
+      selected_item_r <= 0;
+    end seq
+  end state RETURN_CHANGE
+
+  // RETURN_MONEY
+  state RETURN_MONEY
+    comb
+      if coins_accum_r != 0
+        return_money = true;
+      end if
+      item_price = 0;
+      // ensure that returns due to invalid selection or coin-insertion errors pulse the error output in the return cycle
+      if state_r == ITEM_SELECTION and item_selected != 0 and not ((item_selected == 3'b001) or (item_selected == 3'b010) or (item_selected == 3'b011) or (item_selected == 3'b100))
+        error = true;
+      end if
+    end comb
+
+    -> IDLE when true;
+
+    seq on clk rising
+      coins_accum_r <= 0;
+      selected_item_r <= 0;
+    end seq
+  end state RETURN_MONEY
+
+end fsm vending_machine

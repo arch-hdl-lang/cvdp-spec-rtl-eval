@@ -1,0 +1,9 @@
+Hypothesis: the harness expects the encoder outputs to be registered synchronously with the sampled input at the clock edge (not purely combinational). My previous candidate presented combinational outputs derived from data_in + stored history, which produced a one-cycle alignment mismatch with the test checks.
+
+Change made: converted the design to a conventional synchronous convolutional encoder. A 3-bit shift register (sr[2:0]) samples data_in on posedge clk (asynchronous active-high rst clears sr and outputs). The two encoded outputs are registered on the same clock edge and computed as:
+- encoded_bit1 = u[n] ^ u[n-1] ^ u[n-2] (g1 = 111)
+- encoded_bit2 = u[n] ^ u[n-2]       (g2 = 101)
+
+Reset behavior: asynchronous, active-high; reset clears the shift register and forces encoded outputs to 0, per spec.
+
+I updated repair_ledger.md with the hypothesis, actions, and rationale. Verilator lint passed locally; the file ./convolutional_encoder.sv now contains the synchronous-registered implementation.

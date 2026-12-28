@@ -1,0 +1,97 @@
+{
+  "problem": "cvdp_copilot_perf_counters_0001",
+  "top_module": "cvdp_copilot_perf_counters",
+  "passed": true,
+  "row": {
+    "problem": "cvdp_copilot_perf_counters_0001",
+    "top_module": "cvdp_copilot_perf_counters",
+    "candidate": "runs/2026-09/gpt5-mini-cumulative-v51/runs/sv-symmetrized/run2/cvdp_copilot_perf_counters_0001/attempt_01/cvdp_copilot_perf_counters.sv",
+    "archived_first_pass": "pass",
+    "archived_final": "pass",
+    "archived_passing_attempt": "0",
+    "arch_build_ok": "True",
+    "sim_result": "pass",
+    "wall_time_s": "2.9",
+    "sv_identical": "False",
+    "outcome_changed": "False",
+    "runtime": "osvb-docker",
+    "lane": "direct-verilog",
+    "seeds": "1,2,3,4,5",
+    "seed_results": "pass,pass,pass,pass,pass",
+    "draw_dependent": "False",
+    "first_pass_multiseed": "pass,pass,pass,pass,pass",
+    "final_multiseed": "pass,pass,pass,pass,pass",
+    "passing_attempt": 0,
+    "attempts": 0,
+    "artifact_followups": 0,
+    "initial_raw_artifact": "pass",
+    "initial_final_artifact": "pass",
+    "tokens_in": 5278,
+    "tokens_out": 2988,
+    "cache_write": null,
+    "cache_read": 15360,
+    "wall_s": 35.6
+  },
+  "attempts": [
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 0,
+        "raw_check": "pass",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "pass",
+              "sha256": "ab266f843db4ba5c5a3cff8eb016a9534933967b9e74bc9309ffff37468d2996",
+              "wall_s": 0.018917292123660445
+            },
+            "cumulative_usage": {
+              "totalTokens": 23626,
+              "inputTokens": 20638,
+              "cachedInputTokens": 15360,
+              "outputTokens": 2988,
+              "reasoningOutputTokens": 2240
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_perf_counters_0001",
+      "top_module": "cvdp_copilot_perf_counters",
+      "attempt": 1,
+      "kind": "first_pass",
+      "prompt_sha256": "82eebeb853d03397347f7f5c56c359018a769ce85a6253baf925188df88748ab",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0af4d-624c-7e70-8305-b4401e49c82f"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 32.3,
+      "usage": {
+        "input_tokens": 5278,
+        "output_tokens": 2988,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 15360
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "command_execution"
+      ],
+      "n_tool_calls": 1,
+      "arch_advise_calls": 0,
+      "candidate_present": true,
+      "candidate_sha256": "ab266f843db4ba5c5a3cff8eb016a9534933967b9e74bc9309ffff37468d2996",
+      "gate": {
+        "status": "pass",
+        "seed_results": "pass,pass,pass,pass,pass",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 3.3
+      }
+    }
+  ]
+}

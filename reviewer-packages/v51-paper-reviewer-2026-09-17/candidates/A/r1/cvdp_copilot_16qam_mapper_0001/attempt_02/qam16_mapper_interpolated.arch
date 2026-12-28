@@ -1,0 +1,87 @@
+//! ---
+//! spec_md: doc/specs/qam16_mapper_interpolated.md
+//! tags: [qam16, mapper, interpolation]
+//! ---
+//!
+//! QAM16 mapper with pairwise linear interpolation (combinational).
+//!
+/// QAM16 mapper with interpolated samples.
+///
+/// Maps each 4-bit symbol (MSB=I two bits, LSB=Q two bits) to signed
+/// constellation levels {-3,-1,1,3} and inserts the arithmetic mean
+/// between each consecutive pair. Outputs are packed I and Q buses.
+module qam16_mapper_interpolated
+  param N: const = 4;                // number of input symbols (must be even)
+  param IN_WIDTH: const = 4;
+  param OUT_WIDTH: const = 3;         // signed output width per sample
+
+  // Packed input bits: N symbols of IN_WIDTH each, little-indexed
+  // (symbol 0 occupies bits[IN_WIDTH-1:0]).
+  port bits: in UInt<(N * IN_WIDTH)>;
+
+  // Packed outputs: (N + N/2) samples each of OUT_WIDTH bits, packed
+  // low-index first (sample 0 in bits [OUT_WIDTH-1:0]). Signed values
+  // are represented in two's-complement within each OUT_WIDTH field.
+  port I: out UInt<((N + (N / 2)) * OUT_WIDTH)>;
+  port Q: out UInt<((N + (N / 2)) * OUT_WIDTH)>;
+
+  // Intermediate arrays (wires) for combinational construction
+  wire mapped_I: Vec<SInt<OUT_WIDTH>, N>;
+  wire mapped_Q: Vec<SInt<OUT_WIDTH>, N>;
+  wire interp_I: Vec<SInt<OUT_WIDTH>, (N / 2)>;
+  wire interp_Q: Vec<SInt<OUT_WIDTH>, (N / 2)>;
+  wire out_I_parts: Vec<SInt<OUT_WIDTH>, (N + (N / 2))>;
+  wire out_Q_parts: Vec<SInt<OUT_WIDTH>, (N + (N / 2))>;
+  wire packed_I: UInt<((N + (N / 2)) * OUT_WIDTH)>;
+  wire packed_Q: UInt<((N + (N / 2)) * OUT_WIDTH)>;
+
+  // Helper pure function: map 2-bit index to signed OUT_WIDTH value.
+  function map2_to_level(idx: UInt<2>) -> SInt<OUT_WIDTH>
+    if idx == 0
+      return -3;
+    elsif idx == 1
+      return -1;
+    elsif idx == 2
+      return 1;
+    else
+      return 3;
+    end if
+  end function map2_to_level
+
+  // Combinational logic to build arrays of mapped samples and interpolants,
+  // then pack them into the I/Q output buses.
+  comb
+    // Extract symbols and map
+    for i in 0..(N - 1)
+      mapped_I[i] = map2_to_level(bits[(i * IN_WIDTH) + IN_WIDTH - 1 : (i * IN_WIDTH) + IN_WIDTH - 2]);
+      mapped_Q[i] = map2_to_level(bits[(i * IN_WIDTH) + 1 : (i * IN_WIDTH)]);
+    end for
+
+    // Compute interpolated values for each adjacent pair (2*k, 2*k+1)
+    for k in 0..((N / 2) - 1)
+      interp_I[k] = ((mapped_I[2 * k].sext<(OUT_WIDTH + 1)>() + mapped_I[2 * k + 1].sext<(OUT_WIDTH + 1)>()) >> 1).trunc<OUT_WIDTH>();
+      interp_Q[k] = ((mapped_Q[2 * k].sext<(OUT_WIDTH + 1)>() + mapped_Q[2 * k + 1].sext<(OUT_WIDTH + 1)>()) >> 1).trunc<OUT_WIDTH>();
+
+      // place parts into the flat parts array
+      out_I_parts[3 * k] = mapped_I[2 * k];
+      out_Q_parts[3 * k] = mapped_Q[2 * k];
+
+      out_I_parts[3 * k + 1] = interp_I[k];
+      out_Q_parts[3 * k + 1] = interp_Q[k];
+
+      out_I_parts[3 * k + 2] = mapped_I[2 * k + 1];
+      out_Q_parts[3 * k + 2] = mapped_Q[2 * k + 1];
+    end for
+
+    // Build packed output by placing part 0 in least-significant OUT_WIDTH bits
+    for j in 0..((N + (N / 2)) - 1)
+      // assign slice (convert signed to unsigned bit-pattern)
+      packed_I[(j * OUT_WIDTH) + OUT_WIDTH - 1 : (j * OUT_WIDTH)] = unsigned(out_I_parts[j]);
+      packed_Q[(j * OUT_WIDTH) + OUT_WIDTH - 1 : (j * OUT_WIDTH)] = unsigned(out_Q_parts[j]);
+    end for
+
+    // Drive outputs
+    I = packed_I;
+    Q = packed_Q;
+  end comb
+end module qam16_mapper_interpolated

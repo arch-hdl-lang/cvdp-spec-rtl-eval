@@ -1,0 +1,59 @@
+//! ---
+//! spec_md: doc/specs/cvdp_copilot_bus_arbiter.md
+//! tags: [arbiter, bus, fsm]
+//! ---
+//! 2-master bus arbiter: grants access to req1 or req2; req2 has priority; asynchronous active-high reset.
+
+/// Bus arbiter FSM: prioritizes req2 over req1. Outputs are registered and reset asynchronously.
+fsm cvdp_copilot_bus_arbiter
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async>;
+  port req1: in Bool;
+  port req2: in Bool;
+  port grant1: out pipe_reg<Bool, 1> reset reset => false;
+  port grant2: out pipe_reg<Bool, 1> reset reset => false;
+
+  state [IDLE, GRANT_1, GRANT_2, CLEAR]
+  default state IDLE;
+
+  // Next-state derived grant helpers (combinational lets at FSM scope)
+  let grant1_next: Bool = state_next == GRANT_1;
+  let grant2_next: Bool = state_next == GRANT_2;
+
+  state IDLE
+    seq on clk rising
+      grant1 <= grant1_next;
+      grant2 <= grant2_next;
+    end seq
+    -> GRANT_2 when req2;
+    -> GRANT_1 when req1 && not req2;
+  end state IDLE
+
+  state GRANT_1
+    seq on clk rising
+      grant1 <= grant1_next;
+      grant2 <= grant2_next;
+    end seq
+    -> GRANT_2 when req2;
+    -> CLEAR when not req1;
+  end state GRANT_1
+
+  state GRANT_2
+    seq on clk rising
+      grant1 <= grant1_next;
+      grant2 <= grant2_next;
+    end seq
+    -> CLEAR when not req2;
+  end state GRANT_2
+
+  state CLEAR
+    seq on clk rising
+      grant1 <= grant1_next;
+      grant2 <= grant2_next;
+    end seq
+    -> IDLE when not req1 && not req2;
+    -> GRANT_2 when req2;
+    -> GRANT_1 when req1 && not req2;
+  end state CLEAR
+
+end fsm cvdp_copilot_bus_arbiter

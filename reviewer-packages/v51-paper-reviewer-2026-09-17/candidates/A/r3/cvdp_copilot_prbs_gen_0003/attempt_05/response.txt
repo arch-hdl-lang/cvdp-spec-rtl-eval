@@ -1,0 +1,12 @@
+Hypothesis: the harness samples the generated/check word derived from the current LFSR state immediately after reset deassertion; because data_out was previously a 1-cycle pipe_reg driven from the seq block the visible output stayed at the reset value (all-ones) at cycle 0, causing the reported mismatches. 
+
+Change made (repair):
+- Made data_out a combinational out UInt<WIDTH> driven by a let-expression computed from the current prbs_state (prbs_word). Kept prbs_state synchronous active-high reset to all-ones and still advance it each clock (prbs_advance).
+- Left the generator/check logic intact (data_out = expected_word in generator mode; data_out = data_in ^ expected_word in checker mode).
+
+Other notes:
+- Ran an ARCH advice query ("prbs lfsr", feature=true) and used it to confirm approach.
+- Updated repair_ledger.md with the hypothesis and actions.
+- Verified arch check and arch build completed successfully (cvdp_prbs_gen.sv generated). 
+
+I wrote the corrected candidate to ./cvdp_prbs_gen.arch and ensured it type-checks and builds.

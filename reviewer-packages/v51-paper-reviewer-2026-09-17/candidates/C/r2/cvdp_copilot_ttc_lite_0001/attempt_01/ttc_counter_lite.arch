@@ -1,0 +1,102 @@
+module ttc_counter_lite
+  // Parameters
+  param COUNTER_W: const = 16;
+
+  // Ports (preserve exact interface names)
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port axi_addr: in UInt<4>;
+  port axi_wdata: in UInt<32>;
+  port axi_write_en: in Bool;
+  port axi_read_en: in Bool;
+
+  port axi_rdata: out UInt<32>;
+  port interrupt: out Bool;
+
+  // Internal registers and defaults
+  reg default: reset reset => 0;
+  reg count_r: UInt<COUNTER_W>;
+  reg match_r: UInt<COUNTER_W>;
+  reg reload_r: UInt<COUNTER_W>;
+
+  // Control bits
+  reg enable_r: Bool;
+  reg interval_r: Bool;
+  reg irq_en_r: Bool;
+
+  // Match/interrupt status
+  reg match_flag_r: Bool;
+
+  // Combinational read data
+  wire read_data: UInt<32>;
+
+  // Combinational read logic
+  comb
+    // default read data is zero
+    read_data = 0;
+    if axi_read_en
+      unique match axi_addr
+        4'd0 => read_data = count_r.resize<32>();
+        4'd1 => read_data = match_r.resize<32>();
+        4'd2 => read_data = reload_r.resize<32>();
+        4'd3 => // control: bit0=enable, bit1=interval, bit2=irq enable
+          read_data = {29'd0, irq_en_r, interval_r, enable_r};
+        4'd4 => // status: bit0 = interrupt asserted
+          read_data = {31'd0, (match_flag_r and irq_en_r)};
+        _ => read_data = 0;
+      end match
+    end if
+
+    axi_rdata = read_data;
+  end comb
+
+  // Default clocked behaviour
+  default seq on clk rising;
+
+  seq
+    // Writes:
+    if axi_write_en
+      if axi_addr == 4'd1
+        // write match value (lower 16 bits)
+        match_r <= axi_wdata[15:0].resize<COUNTER_W>();
+      elsif axi_addr == 4'd2
+        // write reload value (lower 16 bits)
+        reload_r <= axi_wdata[15:0].resize<COUNTER_W>();
+      elsif axi_addr == 4'd3
+        // write control: bit0=enable, bit1=interval, bit2=irq enable
+        enable_r <= axi_wdata[0];
+        interval_r <= axi_wdata[1];
+        irq_en_r <= axi_wdata[2];
+      elsif axi_addr == 4'd4
+        // write status: clear interrupt when written
+        match_flag_r <= false;
+      end if
+    end if
+
+    // Counter and match logic
+    if enable_r
+      if count_r == match_r
+        // match event
+        match_flag_r <= true;
+        if interval_r
+          count_r <= reload_r; // reload in interval mode
+        else
+          count_r <= count_r;  // hold at match in non-interval mode
+        end if
+      else
+        // increment (wrapping)
+        count_r <= count_r +% 1;
+      end if
+    else
+      // timer disabled: hold
+      count_r <= count_r;
+    end if
+
+  end seq
+
+  // Interrupt output combinational: asserted when match_flag set AND interrupts enabled
+  comb
+    interrupt = match_flag_r and irq_en_r;
+  end comb
+
+end module ttc_counter_lite

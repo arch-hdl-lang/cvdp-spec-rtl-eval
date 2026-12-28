@@ -1,0 +1,17 @@
+Repair hypothesis: the 2-bit sample counter wrapped modulo-4 so after the fourth update it rolled from 3→0 and the FSM began a fifth sample instead of completing the batch.
+
+What I changed
+- Replaced the 2-bit wrapping counter with a 3-bit sample_cnt that counts completed updates 0..4 and saturates at 4 (sample_cnt <= (sample_cnt >= 4) ? 4 : sample_cnt + 1).
+- State_9 now completes when sample_cnt == 4.
+- Preserved active-low asynchronous reset semantics (reset rst => 0) so state and registers (including sample_cnt) clear on rst.
+- Kept target computation as a combinational let derived from the registered inputs; updates still occur in State_8 as before.
+
+Tooling / diagnostics
+- I queried arch_advise ("fsm counter wrap sample_cnt", feature=true) for guidance; it returned related FSM examples but no conflicting advice — it supported the chosen fix (use a non-wrapping/saturating counter).
+- arch check / arch build succeeded and produced hebb_gates.sv.
+
+Files updated
+- Overwrote hebb_gates.arch with the corrected FSM.
+- Appended a new entry to repair_ledger.md documenting the hypothesis and fix.
+
+If you want, I can run a local Icarus simulation here to sanity-check one gate/batch waveform before you re-run the black-box evaluator.

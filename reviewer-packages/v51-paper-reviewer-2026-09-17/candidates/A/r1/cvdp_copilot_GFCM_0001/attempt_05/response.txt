@@ -1,0 +1,19 @@
+I inspected feedback_04.txt and the current candidate, reproduced a local build, and made a targeted repair.
+
+Hypothesis
+- Failures came from a race between domains when they observe the other's enable via the first-stage synchronizer (clk*_en_s1). That could cause premature enables/disables and the observed mismatches (clkout not following the expected source). The reset behavior matched the spec (async active-low, outputs driven low in reset) and was not changed.
+
+Change implemented
+- Switched remote-enable observations used in enable decisions to the second-stage synchronizer (clk2_en_s2 / clk1_en_s2) so each domain waits one extra sampled cycle before enabling itself. This reduces the chance of reacting to a transient first-stage value and stabilizes cross-domain handshakes.
+
+Files updated
+- Overwrote ./glitch_free_mux.arch with the repaired candidate (arch check / build succeed; glitch_free_mux.sv produced).
+
+arch_advise
+- Query: "glitch free clock switching" (feature=true). Result matched the current module/documentation and did not change the repair approach.
+
+Notes
+- Reset behavior: kept asynchronous active-low reset; all regs are reset to 0 and clkout is driven low during reset per spec.
+- Design tradeoff: using s2 increases safe latency of switch (one extra sampled cycle) but avoids toggling errors caused by sampling jitter/races. This preserves the glitch-free edge-aligned switch protocol while improving stability across domains.
+
+I rebuilt the design (arch check/build) successfully.

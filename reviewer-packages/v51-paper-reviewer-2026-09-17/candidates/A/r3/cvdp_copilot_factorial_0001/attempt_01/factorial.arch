@@ -1,0 +1,101 @@
+//! ---
+//! spec_md: doc/specs/factorial.md
+//! tags: [factorial, fsm, math]
+//! refs:
+//!   - "Problem: cvdp_copilot_factorial_0001"
+//! ---
+//!
+//! Factorial FSM top-level: captures an input N on start and computes N! by
+//! iteratively multiplying down from N to 1. Produces a 64-bit `fact` result
+//! and a one-cycle `done` pulse aligned to the result. Async active-low reset.
+
+/// Factorial FSM (IDLE, BUSY, DONE). Accepts a 5-bit `num_in` and `start`.
+/// `busy` is asserted while computing (combinationally in BUSY). `fact` and
+/// `done` are registered outputs (1-cycle pipe_reg) and appear together when
+/// computation completes.
+fsm factorial
+  port clk: in Clock<SysDomain>;
+  port arst_n: in Reset<Async, Low>;
+
+  port num_in: in UInt<5>;
+  port start: in Bool;
+
+  // busy is combinational (reflects BUSY state immediately)
+  port busy: out Bool;
+
+  // result and done are 1-cycle registered outputs so they appear together
+  port fact: out pipe_reg<UInt<64>, 1> reset arst_n => 0;
+  port done: out pipe_reg<Bool, 1> reset arst_n => false;
+
+  // datapath registers
+  reg product_r: UInt<64> reset arst_n => 1;
+  reg count_r: UInt<6> reset arst_n => 0; // holds remaining multiplicand (0..31)
+
+  // combinational helpers (scope-level lets)
+  let next_prod: UInt<64> = product_r *% count_r;
+  let next_count: UInt<6> = count_r - 1;
+
+  state [IDLE, BUSY, DONE]
+  default state IDLE;
+
+  default
+    comb
+      busy = false;
+    end comb
+  end default
+
+  state IDLE
+    // capture start; for N==0 schedule immediate done/result, otherwise init
+    seq on clk rising
+      if start
+        if num_in == 0
+          // 0! == 1: schedule result and one-cycle done pulse
+          fact <= 1;
+          done <= true;
+        else
+          product_r <= 1;
+          // widen input into count_r
+          count_r <= num_in.resize<6>();
+        end if
+      end if
+    end seq
+
+    // transitions based on sampled input
+    -> BUSY when start and num_in != 0;
+    -> DONE when start and num_in == 0;
+  end state IDLE
+
+  state BUSY
+    comb
+      busy = true;
+    end comb
+
+    seq on clk rising
+      // compute next product and consume one multiplicand per cycle
+      product_r <= next_prod;
+      count_r <= next_count;
+
+      // if this is the last multiplicand (count_r == 1), schedule outputs
+      if count_r == 1
+        fact <= next_prod;
+        done <= true;
+      end if
+    end seq
+
+    // when count_r == 1 we finish this cycle and move to DONE
+    -> DONE when count_r == 1;
+    -> BUSY when not (count_r == 1);
+  end state BUSY
+
+  state DONE
+    // busy is false by default
+    seq on clk rising
+      // clear the done pulse for subsequent cycles (it was visible this cycle)
+      done <= false;
+    end seq
+
+    // return to IDLE immediately to accept next input
+    -> IDLE;
+  end state DONE
+
+end fsm factorial

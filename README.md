@@ -1,5 +1,18 @@
 # CVDP Pure Spec-to-RTL Eval Setup
 
+## September 2026 v51 results
+
+The [three-lane results](reviewer-packages/v51-paper-reviewer-2026-09-17/10-results.md) cover 50 problems, three repetitions and 450 cases. Read the [harness, prompt, evaluator and pragma disclosures](TASK7B_README.md) alongside the scores.
+
+[Download the reviewer archive](reviewer-packages/v51-paper-reviewer-2026-09-17.tar.gz) or [browse the files](reviewer-packages/v51-paper-reviewer-2026-09-17/). To check the archive and the full disclosure from the root of this branch, run
+
+```sh
+(cd reviewer-packages && shasum -a 256 -c v51-paper-reviewer-2026-09-17.tar.gz.sha256)
+python3 -B scripts/task7b_verify_disclosure.py
+```
+
+## Original two-lane setup
+
 This repository prepares an independent Comprehensive Verilog Design Problems
 (CVDP) comparison setup with two lanes:
 

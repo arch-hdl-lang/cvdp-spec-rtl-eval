@@ -1,0 +1,16 @@
+I implemented restoring_division.arch and built/linted it successfully.
+
+What I wrote (high-level)
+- Top-level module restoring_division (param WIDTH=6).
+- Registers: dividend_sh, divisor_r, rem_r (WIDTH+1), quotient_r, count_r, and a 2-bit state_r (Idle/Run/Done).
+- Iterative restoring division datapath: each cycle rem := {rem[W-1:0], dividend_sh[W-1]}; if rem >= divisor_ext then rem := rem - divisor_ext and quotient bit = 1 else restore rem and quotient bit = 0. Repeat WIDTH iterations.
+- Outputs quotient, remainder, valid are driven combinationally from internal regs; valid is high for the Done state (one cycle).
+- Asynchronous reset used via reg reset clauses.
+
+Notes on decisions and checks
+- I used a module (top-level requirement) and implemented the control FSM manually with a small state register because the top-level must be module restoring_division. The datapath is separated from control and follows the classical restoring algorithm.
+- I avoided direct slicing of arithmetic expressions and used typed intermediates/truncation per ARCH/Icarus portability guidance.
+- I ran arch_advise with query "restoring division" (feature=true). It returned prior similar examples which confirmed the intended control/dataflow and influenced structuring the design as a small FSM + datapath (no unusual optimizations).
+- I ran arch_build_and_lint; the generated SystemVerilog passed Verilator lint.
+
+The final ARCH file is saved as ./restoring_division.arch.

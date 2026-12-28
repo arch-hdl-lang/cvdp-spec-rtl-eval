@@ -1,0 +1,75 @@
+/// Data Bus Controller
+/// - Two masters (m0, m1) -> single slave arbitration
+/// - Ready/valid handshake; AFINITY chooses winner on same-cycle contention
+/// - FIFO-less, first-come-first-served across cycles; one-cycle pipeline latency
+fsm data_bus_controller
+  param AFINITY: const = 0 where AFINITY == 0 or AFINITY == 1;
+
+  port clk:  in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+
+  // Master 0
+  port m0_ready: out Bool;          // advertised ready to m0
+  port m0_valid: in Bool;
+  port m0_data: in UInt<32>;
+
+  // Master 1
+  port m1_ready: out Bool;          // advertised ready to m1
+  port m1_valid: in Bool;
+  port m1_data: in UInt<32>;
+
+  // Slave
+  port s_ready: in Bool;            // slave ready
+  port s_valid: out Bool;          // driven when data available to slave
+  port s_data: out UInt<32>;       // data to slave
+
+  // Internal registers
+  reg data_r: UInt<32> reset rst_n => 0;
+
+  let m0_wins: Bool = (m0_valid and not m1_valid) or (m0_valid and m1_valid and (AFINITY == 0));
+  let m1_wins: Bool = (m1_valid and not m0_valid) or (m0_valid and m1_valid and (AFINITY == 1));
+
+  state [IDLE, SEND]
+  default state IDLE;
+
+  default
+    comb
+      // defaults for all states
+      m0_ready = false;
+      m1_ready = false;
+      s_valid = false;
+      s_data = 0;
+    end comb
+  end default
+
+  state IDLE
+    comb
+      // forward slave's ready to masters only for the selected requester
+      m0_ready = s_ready and m0_wins;
+      m1_ready = s_ready and m1_wins;
+    end comb
+
+    // Accept on clock edge when selected master sees ready and asserts valid
+    -> SEND when (m0_valid and m0_ready) or (m1_valid and m1_ready);
+
+    seq on clk rising
+      if (m0_valid and m0_ready)
+        data_r <= m0_data;
+      elsif (m1_valid and m1_ready)
+        data_r <= m1_data;
+      end if
+    end seq
+  end state IDLE
+
+  state SEND
+    comb
+      s_valid = true;
+      s_data = data_r;
+    end comb
+
+    // Wait for slave to accept (handshake complete), then return to IDLE
+    -> IDLE when s_valid and s_ready;
+
+  end state SEND
+
+end fsm data_bus_controller

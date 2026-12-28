@@ -1,0 +1,207 @@
+//! ---
+//! spec_md: doc/specs/hebb_gates.md
+//! tags: [hebbian, fsm, learning, gates]
+//! ---
+//!
+//! Moore-style Hebbian training FSM for 2-input logical gates.
+//! Captures signed 4-bit bipolar inputs (-1 or +1), selects the
+//! gate target, computes Hebbian deltas, updates signed 4-bit
+//! weights and bias, and repeats for four samples per batch.
+
+/// Top-level Hebbian training FSM (Moore). Implements the 11-state
+/// training sequence described in the spec: reset, capture, target
+/// selection (states 2..6), compute deltas, update weights, loop,
+/// and finish.
+fsm hebb_gates
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async>;
+  port start: in Bool;
+  port a: in SInt<4>;
+  port b: in SInt<4>;
+  port gate_select: in UInt<2>;
+
+  port w1: out SInt<4>;
+  port w2: out SInt<4>;
+  port bias: out SInt<4>;
+  port present_state: out SInt<4>;
+  port next_state: out SInt<4>;
+
+  // Datapath registers
+  reg w1_r: SInt<4> reset rst => 0;
+  reg w2_r: SInt<4> reset rst => 0;
+  reg bias_r: SInt<4> reset rst => 0;
+
+  reg x1_r: SInt<4> reset rst => 0;
+  reg x2_r: SInt<4> reset rst => 0;
+  reg t_r: SInt<4> reset rst => 0;    // target register (1 or -1)
+
+  reg sample_cnt: UInt<3> reset rst => 0; // counts 0..3 samples
+
+  // Combinational deltas (4-bit modular arithmetic via wrapping ops)
+  let delta_w1: SInt<4> = x1_r *% t_r;
+  let delta_w2: SInt<4> = x2_r *% t_r;
+  let delta_b: SInt<4>  = t_r;
+
+  // Public outputs driven combinationally from regs
+  default
+    comb
+      w1 = w1_r;
+      w2 = w2_r;
+      bias = bias_r;
+      // defaults for state outputs
+      present_state = 0;
+      next_state = 0;
+    end comb
+  end default
+
+  // State enumeration: State_0 .. State_10 (11 states)
+  state [State_0, State_1, State_2, State_3, State_4, State_5, State_6, State_7, State_8, State_9, State_10]
+  default state State_0;
+
+  state State_0
+    // Reset state: initialize weights/bias and wait for start
+    comb
+      present_state = 0;
+      next_state = start ? 1 : 0;
+    end comb
+
+    seq on clk rising
+      // initialize on the rising edge while in State_0 (as required)
+      w1_r <= 0;
+      w2_r <= 0;
+      bias_r <= 0;
+      sample_cnt <= 0;
+      x1_r <= 0;
+      x2_r <= 0;
+      t_r <= 0;
+    end seq
+
+    -> State_1 when start;
+  end state State_0
+
+  state State_1
+    // Capture inputs on rising edge whose previous present_state was 1
+    comb
+      present_state = 1;
+      next_state = 2;
+    end comb
+
+    seq on clk rising
+      x1_r <= a;
+      x2_r <= b;
+    end seq
+
+    -> State_2;
+  end state State_1
+
+  // States 2..6: target selection path (spec allows serial or branched)
+  state State_2
+    comb
+      present_state = 2;
+      next_state = 3;
+    end comb
+
+    // Compute target based on gate_select and captured x1/x2
+    seq on clk rising
+      // Interpret bipolar inputs: +1 -> true, -1 -> false
+      t_r <=
+        // AND: both +1
+        (gate_select == 0 && x1_r == 1 && x2_r == 1) ? 1 :
+        // OR: any +1
+        (gate_select == 1 && (x1_r == 1 || x2_r == 1)) ? 1 :
+        // NAND: inverse of AND
+        (gate_select == 2 && !(x1_r == 1 && x2_r == 1)) ? 1 :
+        // NOR: inverse of OR
+        (gate_select == 3 && !(x1_r == 1 || x2_r == 1)) ? 1 : -1;
+    end seq
+
+    -> State_3;
+  end state State_2
+
+  state State_3
+    comb
+      present_state = 3;
+      next_state = 4;
+    end comb
+    -> State_4;
+  end state State_3
+
+  state State_4
+    comb
+      present_state = 4;
+      next_state = 5;
+    end comb
+    -> State_5;
+  end state State_4
+
+  state State_5
+    comb
+      present_state = 5;
+      next_state = 6;
+    end comb
+    -> State_6;
+  end state State_5
+
+  state State_6
+    comb
+      present_state = 6;
+      next_state = 7;
+    end comb
+    -> State_7;
+  end state State_6
+
+  // Compute deltas (pure combinational, available during State_7)
+  state State_7
+    comb
+      present_state = 7;
+      // deltas are available immediately from let bindings
+      next_state = 8;
+    end comb
+
+    -> State_8;
+  end state State_7
+
+  // Update weights and bias on the rising edge whose previous state is 8
+  state State_8
+    comb
+      present_state = 8;
+      next_state = 9;
+    end comb
+
+    seq on clk rising
+      w1_r <= w1_r +% delta_w1;
+      w2_r <= w2_r +% delta_w2;
+      bias_r <= bias_r +% delta_b;
+    end seq
+
+    -> State_9;
+  end state State_8
+
+  // Increment sample counter and loop or finish
+  state State_9
+    comb
+      present_state = 9;
+      // if this was the 4th sample (count == 3) go to finish, else loop to capture
+      next_state = (sample_cnt == 3) ? 10 : 1;
+    end comb
+
+    seq on clk rising
+      sample_cnt <= sample_cnt +% 1;
+    end seq
+
+    // transition is based on current sample_cnt in comb above
+    -> State_10 when sample_cnt == 3;
+    -> State_1 when not (sample_cnt == 3);
+  end state State_9
+
+  state State_10
+    comb
+      present_state = 10;
+      next_state = 0;
+    end comb
+
+    // finalization: stay here one cycle then return to State_0
+    -> State_0;
+  end state State_10
+
+end fsm hebb_gates

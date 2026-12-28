@@ -1,0 +1,78 @@
+/// BCD 24-hour clock: hours:minutes:seconds as six 4-bit BCD digits.
+module bcd_counter
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+
+  port ms_hr: out UInt<4>;
+  port ls_hr: out UInt<4>;
+  port ms_min: out UInt<4>;
+  port ls_min: out UInt<4>;
+  port ms_sec: out UInt<4>;
+  port ls_sec: out UInt<4>;
+
+  // BCD digit registers with asynchronous active-high reset -> 0
+  reg ms_hr_r: UInt<4> reset rst => 0;
+  reg ls_hr_r: UInt<4> reset rst => 0;
+  reg ms_min_r: UInt<4> reset rst => 0;
+  reg ls_min_r: UInt<4> reset rst => 0;
+  reg ms_sec_r: UInt<4> reset rst => 0;
+  reg ls_sec_r: UInt<4> reset rst => 0;
+
+  // Outputs reflect the current register values (combinational)
+  comb
+    ms_hr = ms_hr_r;
+    ls_hr = ls_hr_r;
+    ms_min = ms_min_r;
+    ls_min = ls_min_r;
+    ms_sec = ms_sec_r;
+    ls_sec = ls_sec_r;
+  end comb
+
+  // Increment logic on each rising clock edge
+  seq on clk rising
+    // Seconds units
+    if ls_sec_r != 9
+      ls_sec_r <= ls_sec_r +% 1;
+    elsif ms_sec_r != 5
+      ls_sec_r <= 0;
+      ms_sec_r <= ms_sec_r +% 1;
+    else
+      // seconds roll over from 59 -> 00 and increment minutes
+      ls_sec_r <= 0;
+      ms_sec_r <= 0;
+
+      // Minutes units
+      if ls_min_r != 9
+        ls_min_r <= ls_min_r +% 1;
+      elsif ms_min_r != 5
+        ls_min_r <= 0;
+        ms_min_r <= ms_min_r +% 1;
+      else
+        // minutes roll over from 59 -> 00 and increment hours
+        ls_min_r <= 0;
+        ms_min_r <= 0;
+
+        // Hour increment with 24-hour wrap (00..23)
+        if ms_hr_r == 2
+          // when tens-of-hour is 2, units max at 3
+          if ls_hr_r == 3
+            // 23 -> 00
+            ms_hr_r <= 0;
+            ls_hr_r <= 0;
+          else
+            // 20..22 -> increment units
+            ls_hr_r <= ls_hr_r +% 1;
+          end if
+        else
+          // tens-of-hour is 0 or 1: units roll at 9
+          if ls_hr_r != 9
+            ls_hr_r <= ls_hr_r +% 1;
+          else
+            ls_hr_r <= 0;
+            ms_hr_r <= ms_hr_r +% 1;
+          end if
+        end if
+      end if
+    end if
+  end seq
+end module bcd_counter

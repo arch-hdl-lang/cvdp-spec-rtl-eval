@@ -1,0 +1,3 @@
+Repair hypothesis: the harness expected the response header low byte (0xCD) to be transmitted first (LSB-first), but the previous RTL sent the header MSB (0xAB) first. I verified reset matches the spec (active-high asynchronous reset, all regs initialized on posedge rst) and only changed the response byte order so the packet is emitted LSB-first.
+
+What I changed: swapped the outgoing header byte order so resp_buf[0]=8'hCD, resp_buf[1]=8'hAB (keeps result as LSB then MSB and recomputes checksum accordingly). Verilator lint passes; I also updated the repair ledger with this hypothesis and change.

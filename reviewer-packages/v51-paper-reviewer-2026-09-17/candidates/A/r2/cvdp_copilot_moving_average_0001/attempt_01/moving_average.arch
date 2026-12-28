@@ -1,0 +1,48 @@
+//! ---
+//! spec_md: doc/specs/moving_average.md
+//! tags: [moving_average, dsp, buffer]
+//! refs:
+//!   - "Problem: moving average of last 8 samples, synchronous reset"
+//! ---
+//!
+//! Moving average of 8 most recent 12-bit unsigned samples. Outputs integer
+//! average (sum/8) updated each clock. Buffer and sum clear on synchronous
+//! active-high reset.
+
+/// 8-sample moving average for 12-bit unsigned stream.
+module moving_average
+  //! Maintains an 8-deep circular buffer and a 16-bit running sum. On each
+  //! rising clock edge the oldest sample is removed from the sum, the new
+  //! sample is added, and the write pointer advances. The output is the
+  //! integer average (sum / 8). If fewer than 8 samples have arrived after
+  //! reset the buffer contains zeros and the module emits (sum_of_available)/8.
+
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Sync, High>;
+  port data_in: in UInt<12>;
+  port data_out: out pipe_reg<UInt<12>, 1> reset reset => 0;
+
+  // 8-entry circular buffer of 12-bit samples, zeroed on reset
+  reg sample_buf: Vec<UInt<12>, 8> reset reset => 0;
+  // pointer into circular buffer (0..7)
+  reg ptr: UInt<3> reset reset => 0;
+  // running sum: needs to hold up to 8 * 4095 = 32760 -> use 16 bits
+  reg sum_r: UInt<16> reset reset => 0;
+
+  // combinational helpers (declared at module scope)
+  let oldest: UInt<12> = sample_buf[ptr];
+  let sum_next: UInt<16> = sum_r +% data_in -% oldest;
+  let avg_wide: UInt<16> = sum_next >> 3;
+  let avg: UInt<12> = avg_wide.trunc<12>();
+
+  default seq on clk rising;
+
+  seq
+    // update state
+    sample_buf[ptr] <= data_in;
+    ptr <= ptr +% 1;             // wraps modulo 8 due to 3-bit width
+    sum_r <= sum_next;
+
+    data_out@1 <= avg;
+  end seq
+end module moving_average

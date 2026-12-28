@@ -1,0 +1,3 @@
+Hypothesis: hour arithmetic used the wrapping multiply operator (*%) which caused 2*10 to wrap (20 mod 16 = 4), producing hr_bin = 7 and breaking the 23->00 rollover. Fix: use full-width non-wrapping arithmetic for hour computation, compute digits from a widened intermediate (avoid *%), and keep async active-high reset unchanged.
+
+I updated bcd_counter.arch accordingly (replaced *% with non-wrapping ops, widened intermediates, and computed units digit via conditional subtracts). arch check/build now succeed locally and bcd_counter.sv is produced. The async-high reset and reset values were preserved.

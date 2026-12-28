@@ -1,0 +1,12 @@
+--- upstream/src/test_runner.py
++++ v51/src/test_runner.py
+@@ -15,7 +15,8 @@
+     # os.rmdir("sim_build")
+     # os.remove("./sim_build/sim.vvp")
+     runner = get_runner(sim)
+-    runner.build(
++    runner.build(
++        parameters={'N': 3},
+         sources=verilog_sources,
+         hdl_toplevel=toplevel,
+         # Arguments

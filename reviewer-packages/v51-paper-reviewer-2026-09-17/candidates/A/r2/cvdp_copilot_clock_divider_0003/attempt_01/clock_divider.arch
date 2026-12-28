@@ -1,0 +1,48 @@
+//! ---
+//! spec_md: doc/specs/clock_divider.md
+//! tags: [clocking, divider, sync]
+//! refs: []
+//! ---
+//!
+//! Selectable clock divider: divides input clock by 2, 4, or 8. Out-of-range sel holds output low.
+
+/// Selectable clock divider module.
+///
+/// sel selects divide-by-2 (00), divide-by-4 (01), or divide-by-8 (10). Any other sel holds clk_out low.
+module clock_divider
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+  port sel: in UInt<2>;
+  port clk_out: out pipe_reg<Bool, 1>;
+
+  // internal counter: needs to count up to half-period - 1 (max half-period = 4 -> needs 3 bits)
+  reg cnt: UInt<3> reset rst_n => 0;
+  // registered internal output; visible at clk_out after one cycle
+  reg out_r: Bool reset rst_n => 0;
+
+  // combinational helpers
+  let valid: Bool = (sel == 0) || (sel == 1) || (sel == 2);
+  // half-period in clock cycles before toggling output: 1,2,4 for sel 00/01/10 respectively; 0 if invalid
+  let half: UInt<3> = (sel == 0) ? 1 : (sel == 1) ? 2 : (sel == 2) ? 4 : 0;
+
+  default seq on clk rising;
+
+  seq
+    if valid
+      // when counter reaches half-1, toggle output and reset counter
+      if cnt == (half -% 1)
+        cnt <= 0;
+        out_r <= !out_r;
+      else
+        cnt <= cnt +% 1;
+      end if
+    else
+      // invalid sel: hold outputs low and clear counter
+      cnt <= 0;
+      out_r <= false;
+    end if
+
+    // drive the exported registered output (one-cycle pipe)
+    clk_out@1 <= out_r;
+  end seq
+end module clock_divider

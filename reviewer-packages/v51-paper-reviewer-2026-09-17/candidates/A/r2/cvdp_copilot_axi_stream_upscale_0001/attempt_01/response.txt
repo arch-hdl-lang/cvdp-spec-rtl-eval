@@ -1,0 +1,5 @@
+I implemented axis_upscale.arch (one-cycle registered output stage) and built it successfully.
+
+Design decisions: a single registered output stage (m_data_r, m_valid_r) with s_axis_ready = !m_valid_r || m_axis_ready so accepts when the output register is free or downstream can accept; synchronous active-low reset (Reset<Sync, Low>) clears registers; formatting applied at sample time: if dfmt_enable is low the upper 8 bits are zero; otherwise compute msb_modified = dfmt_type ? !s_axis_data[23] : s_axis_data[23], set m_axis_data[23:0] = {msb_modified, s_axis_data[22:0]} and set bits[31:24] to either replicated msb_modified when dfmt_se=1 or zeros when dfmt_se=0. The implementation preserves beat order and holds valid/data until acceptance.
+
+I queried arch_advise with "axis upsizer dfmt sign extension" (feature=true); it returned similar prior examples but they did not change the final implementation. The file axis_upscale.arch compiles cleanly (arch build / lint passed).

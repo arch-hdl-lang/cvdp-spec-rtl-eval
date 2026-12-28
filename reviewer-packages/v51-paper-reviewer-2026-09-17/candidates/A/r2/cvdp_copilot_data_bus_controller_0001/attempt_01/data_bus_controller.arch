@@ -1,0 +1,74 @@
+//! ---
+//! spec_md: doc/specs/data_bus_controller.md
+//! tags: [arbiter, ready_valid, pipeline]
+//! refs:
+//!   - "CVDP problem cvdp_copilot_data_bus_controller_0001"
+//! ---
+//!
+//! One-cycle-latency data bus controller arbitrating two masters (m0, m1)
+//! onto a single slave using ready/valid handshake. When both masters
+//! present valid in the same cycle, the parameter AFINITY selects which
+//! master's transaction is accepted; the other is ignored. Masters' ready
+//! is derived from the slave ready but gated to enforce single acceptance
+//! and 1-cycle buffer occupancy.
+
+/// Data-bus controller: arbitrates two master ready/valid lanes to one slave.
+module data_bus_controller
+  param AFINITY: const = 0;
+
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+
+  // Master 0 interface (names preserved from the provided SV prototype)
+  port m0_read: out Bool;          // ready from controller to master0
+  port m0_valid: in Bool;         // valid from master0
+  port m0_data: in UInt<32>;
+
+  // Master 1 interface
+  port m1_read: out Bool;          // ready from controller to master1
+  port m1_valid: in Bool;         // valid from master1
+  port m1_data: in UInt<32>;
+
+  // Slave interface
+  port s_read: in Bool;            // ready from slave
+  port s_valid: out Bool;         // valid to slave
+  port s_data: out UInt<32>;
+
+  //! Controller internal doc: one-entry buffer implements one-cycle latency.
+
+  // Internal 1-cycle buffer (registers)
+  reg buf_valid: Bool reset rst_n => 0;
+  reg buf_data: UInt<32> reset rst_n => 0;
+
+  // Combinational helpers
+  let both_valid: Bool = m0_valid && m1_valid;
+
+  // Masters' ready follows slave ready but is masked when both masters
+  // present to enforce AFINITY selection; also disallow acceptance when
+  // internal buffer is occupied.
+  let m0_read = s_read && !buf_valid && !(both_valid && (AFINITY == 1));
+  let m1_read = s_read && !buf_valid && !(both_valid && (AFINITY == 0));
+
+  // Present buffered transaction to slave one cycle after acceptance
+  let s_valid = buf_valid;
+  let s_data = buf_data;
+
+  default seq on clk rising;
+
+  seq
+    // If buffer holds data and slave is ready, handshake completes and
+    // buffer is released.
+    if buf_valid && s_read
+      buf_valid <= false;
+    // If buffer is empty, accept an incoming master transaction (if any)
+    elsif !buf_valid
+      if m0_valid && m0_read
+        buf_valid <= true;
+        buf_data <= m0_data;
+      elsif m1_valid && m1_read
+        buf_valid <= true;
+        buf_data <= m1_data;
+      end if
+    end if
+  end seq
+end module data_bus_controller

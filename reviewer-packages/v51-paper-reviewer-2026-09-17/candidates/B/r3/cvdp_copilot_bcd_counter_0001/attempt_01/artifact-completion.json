@@ -1,0 +1,38 @@
+{
+  "max_followups": 2,
+  "followups_used": 1,
+  "raw_check": "missing",
+  "final_check": "pass",
+  "turns": [
+    {
+      "turn": 0,
+      "check": {
+        "status": "missing",
+        "feedback": "Required file ./bcd_counter.sv is missing. Save the complete implementation to that file.",
+        "wall_s": 0.0
+      },
+      "cumulative_usage": {
+        "totalTokens": 10950,
+        "inputTokens": 8575,
+        "cachedInputTokens": 4608,
+        "outputTokens": 2375,
+        "reasoningOutputTokens": 1536
+      }
+    },
+    {
+      "turn": 1,
+      "check": {
+        "status": "pass",
+        "sha256": "77bc1354cf27c83380ac0385465ef2d1a99e125e067927e6f978295da7ca0ae0",
+        "wall_s": 0.015034666983410716
+      },
+      "cumulative_usage": {
+        "totalTokens": 55558,
+        "inputTokens": 51535,
+        "cachedInputTokens": 44800,
+        "outputTokens": 4023,
+        "reasoningOutputTokens": 2112
+      }
+    }
+  ]
+}

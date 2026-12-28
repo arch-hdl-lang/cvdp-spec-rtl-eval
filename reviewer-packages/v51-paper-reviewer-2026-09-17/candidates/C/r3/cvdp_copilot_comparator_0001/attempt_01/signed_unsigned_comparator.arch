@@ -1,0 +1,46 @@
+// Signed / Magnitude comparator
+// Parameterized WIDTH (default 5). When i_mode is high, compare as signed
+// integers (MSB is sign). When i_mode is low, compare magnitudes (ignore MSB)
+// All outputs are combinational and gated by i_enable.
+module signed_unsigned_comparator
+  param WIDTH: const = 5 where WIDTH >= 2;
+  local param MAG_W: const = WIDTH - 1;
+
+  port i_A: in  UInt<WIDTH>;
+  port i_B: in  UInt<WIDTH>;
+  port i_enable: in Bool;
+  port i_mode: in Bool; // 1 = signed mode, 0 = magnitude mode
+
+  port o_greater: out Bool;
+  port o_less:    out Bool;
+  port o_equal:   out Bool;
+// Intermediate expressions (module-scope lets)
+let s_gt: Bool  = signed(i_A) >  signed(i_B);
+let s_lt: Bool  = signed(i_A) <  signed(i_B);
+let s_eq: Bool  = signed(i_A) == signed(i_B);
+
+let mA: UInt<MAG_W> = i_A[WIDTH-2:0];
+let mB: UInt<MAG_W> = i_B[WIDTH-2:0];
+let m_gt: Bool = mA > mB;
+let m_lt: Bool = mA < mB;
+let m_eq: Bool = mA == mB;
+
+comb
+  if not i_enable
+    o_greater = false;
+    o_less    = false;
+    o_equal   = false;
+  else
+    if i_mode
+      o_greater = s_gt;
+      o_less    = s_lt;
+      o_equal   = s_eq;
+    else
+      o_greater = m_gt;
+      o_less    = m_lt;
+      o_equal   = m_eq;
+    end if
+  end if
+end comb
+
+end module signed_unsigned_comparator

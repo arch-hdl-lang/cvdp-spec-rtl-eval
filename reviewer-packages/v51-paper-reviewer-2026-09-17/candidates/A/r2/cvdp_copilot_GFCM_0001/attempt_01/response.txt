@@ -1,0 +1,3 @@
+Done — I implemented glitch_free_mux.arch and verified it builds.
+
+Design notes: the module uses per-clock enable registers (clk1_en, clk2_en) and per-domain sampled sel registers to detect sel changes on the first rising edge of the driving domain. On a detected change, the current clock is disabled at the next rising edge of that clock; the other clock is enabled on its next rising edge after the disable, ensuring glitch-free switching. Reset is asynchronous active-low and drives clkout low. The file is ./glitch_free_mux.arch.

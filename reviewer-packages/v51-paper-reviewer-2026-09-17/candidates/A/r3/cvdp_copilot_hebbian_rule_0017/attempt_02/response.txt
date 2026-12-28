@@ -1,0 +1,16 @@
+Repair hypothesis: the FSM used the default (active-high) reset polarity while the spec requires an asynchronous active-low (negedge) reset. The test pulses rst low; with the wrong polarity the FSM could be held in/reset or mis-sampled, causing the next_state vs present_state mismatch.
+
+What I changed
+- Declared the reset port as active-low: port rst: in Reset<Async, Low>;
+- Kept all reg reset clauses as reset rst => 0 so async negedge reset drives registers to zero.
+- Rebuilt the ARCH to SV (arch build + lint) — Verilator lint passed.
+
+Arch advice
+- Query run: arch_advise "Reset<Async, Low>" — results confirmed the correct syntax/polarity and influenced this fix.
+
+Files updated
+- Overwrote ./hebb_gates.arch with the corrected candidate.
+- Added ./repair_ledger.md with the hypothesis, change log, and arch_advise evidence.
+
+Next step
+- Please re-run the evaluator. If the same failure persists I'll inspect timing/state-update sequencing and transitions next.

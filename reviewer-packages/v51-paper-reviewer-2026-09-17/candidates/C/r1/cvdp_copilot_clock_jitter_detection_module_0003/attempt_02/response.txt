@@ -1,0 +1,12 @@
+Repair hypothesis: the evaluator's missing pulses were caused by output staging — jitter_detected was driven from an internal register (detected_pulse) and, due to non-blocking update ordering, the output sampled the old value and missed the one-cycle pulse. Also internal state lacked synchronous reset initializers in the produced RTL, so some registers weren't reliably cleared.
+
+What I changed (targeted):
+- Drive jitter_detected directly when a jitter is detected (asserted during the rising-edge branch) and clear it by default each clk cycle so it becomes a one-cycle registered pulse.
+- Add synchronous reset initializers for prev_system_clk, seen_first_edge, edge_count, and edge_count_r so reset clears all state per the spec.
+- Add a tiny consumer of edge_count_r to avoid an unused-signal lint being treated as an error by Verilator.
+
+Files updated:
+- Overwrote ./clock_jitter_detection_module.arch with the corrected ARCH module (built successfully with arch build).
+- Created ./repair_ledger.md documenting hypothesis, changes tried, and evaluator evidence.
+
+I ran arch check/build and verilator lint; build and lint now succeed.

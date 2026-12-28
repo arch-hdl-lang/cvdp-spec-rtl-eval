@@ -1,0 +1,24 @@
+/// binary_to_one_hot_decoder_sequential.arch
+/// Parameterized sequential binary-to-one-hot decoder.
+module binary_to_one_hot_decoder_sequential
+  param BINARY_WIDTH: const = 5;
+  param OUTPUT_WIDTH: const = 32 where OUTPUT_WIDTH >= (1 << BINARY_WIDTH);
+
+  port i_binary_in: in UInt<BINARY_WIDTH>;
+  port i_clk:       in Clock<SysDomain>;
+  port i_rstb:      in Reset<Async, Low>;
+  port o_one_hot_out: out UInt<OUTPUT_WIDTH>;
+
+  // Registered state holds the one-hot vector. Async active-low reset -> all zeros.
+  reg state_r: UInt<OUTPUT_WIDTH> reset i_rstb => 0;
+
+  // Output reflects the registered state (visible the same cycle the register updates).
+  let o_one_hot_out = state_r;
+
+  seq on i_clk rising
+    // Sample input at the rising edge and update the one-hot state the same edge.
+    // onehot(index) width is inferred from the destination (state_r); if index >= OUTPUT_WIDTH
+    // the result will be all zeros, matching the safe/invalid-input behavior.
+    state_r <= onehot(i_binary_in);
+  end seq
+end module binary_to_one_hot_decoder_sequential

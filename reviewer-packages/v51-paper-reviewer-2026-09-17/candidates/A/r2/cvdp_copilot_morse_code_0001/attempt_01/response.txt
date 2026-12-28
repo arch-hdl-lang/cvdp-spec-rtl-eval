@@ -1,0 +1,3 @@
+Done — I implemented morse_encoder.arch and type-checked it successfully.
+
+Design decisions: combinational, immediate mapping implemented with a comb + unique match that builds a 14-bit combined value ([13:10]=length, [9:0]=right-aligned morse bits) and slices it to the two outputs. Unknown inputs default to zero. The file includes brief ARCH doc comments and preserves the required interface names.

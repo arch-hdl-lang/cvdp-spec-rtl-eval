@@ -1,0 +1,135 @@
+//! ---
+//! spec_md: doc/specs/data_bus_controller.md
+//! tags: [ready_valid, arbitration, single_slave]
+//! ---
+//!
+//! Single-slave data bus controller: accepts transactions from two independent
+//! masters (m0, m1) using ready/valid and forwards them to a single slave.
+//! First-come-first-served ordering is preserved when masters assert valid on
+//! different cycles; simultaneous arrivals are resolved by the AFINITY
+//! parameter (0 -> m0 wins, 1 -> m1 wins). Design latency is one cycle: a
+//! successful master handshake in cycle t produces s_valid/s_data visible in
+//! cycle t+1.
+
+/// Data bus controller for two masters -> one slave arbitration.
+module data_bus_controller
+  param AFINITY: const = 0; // 0 selects m0 on simultaneous arrivals, 1 selects m1
+
+  port clk:   in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+
+  // Master 0
+  port m0_ready: out Bool;      // ready to master 0
+  port m0_valid: in Bool;
+  port m0_data: in UInt<32>;
+
+  // Master 1
+  port m1_ready: out Bool;      // ready to master 1
+  port m1_valid: in Bool;
+  port m1_data: in UInt<32>;
+
+  // Slave side (1-cycle latency outputs)
+  port s_ready: in Bool;                             // slave ready
+  port s_valid: out pipe_reg<Bool, 1>;              // visible next cycle
+  port s_data: out pipe_reg<UInt<32>, 1>;          // visible next cycle
+
+  // Internal state: pending request (first-come) and one-cycle inflight marker
+  reg pending_valid: Bool reset rst_n => false;
+  reg pending_sel: UInt<1> reset rst_n => 0;   // 0 => m0, 1 => m1
+  reg pending_data: UInt<32> reset rst_n => 0;
+  reg inflight: Bool reset rst_n => false;     // set when a transfer is scheduled, cleared next cycle
+
+  // Combinational ready outputs derived from slave ready and internal state.
+  // A master sees ready only when slave is currently ready and this master is
+  // the selected/oldest requester and no transfer is already inflight.
+  let m0_ready = s_ready && !inflight && (
+      (pending_valid && pending_sel == 0) ||
+      (!pending_valid && (
+         (m0_valid && !m1_valid) ||
+         (m0_valid && m1_valid && AFINITY == 0)
+      ))
+    );
+
+  let m1_ready = s_ready && !inflight && (
+      (pending_valid && pending_sel == 1) ||
+      (!pending_valid && (
+         (m1_valid && !m0_valid) ||
+         (m0_valid && m1_valid && AFINITY == 1)
+      ))
+    );
+
+  default seq on clk rising;
+
+  seq
+    // Default: clear any scheduled pipe outputs unless we schedule below.
+    s_valid@1 <= false;
+    s_data@1 <= 0;
+
+    // If a transfer was previously scheduled (inflight), clear the flag now
+    // so only one outstanding scheduled transfer exists at a time.
+    if inflight
+      inflight <= false;
+    end if
+
+    // Immediate acceptance: if nothing pending/inflight and slave is ready,
+    // accept a present valid now and schedule the slave output for next cycle.
+    if !inflight && !pending_valid && s_ready
+      if m0_valid && !m1_valid
+        s_valid@1 <= true;
+        s_data@1 <= m0_data;
+        inflight <= true;
+      elsif m1_valid && !m0_valid
+        s_valid@1 <= true;
+        s_data@1 <= m1_data;
+        inflight <= true;
+      elsif m0_valid && m1_valid
+        if AFINITY == 0
+          s_valid@1 <= true;
+          s_data@1 <= m0_data;
+          inflight <= true;
+        else
+          s_valid@1 <= true;
+          s_data@1 <= m1_data;
+          inflight <= true;
+        end if
+      end if
+    end if
+
+    // Capture arrival order into pending when no inflight and nothing accepted
+    // this cycle. Masters keep asserting valid until their ready is true, so the
+    // first master to present valid when we had no pending becomes the owner.
+    if !inflight && !pending_valid
+      // If either master held valid but slave not ready (s_ready == 0), latch
+      // the requester so it will be served first when s_ready becomes true.
+      if (m0_valid || m1_valid) && !s_ready
+        if m0_valid && !m1_valid
+          pending_sel <= 0;
+          pending_data <= m0_data;
+          pending_valid <= true;
+        elsif m1_valid && !m0_valid
+          pending_sel <= 1;
+          pending_data <= m1_data;
+          pending_valid <= true;
+        elsif m0_valid && m1_valid
+          if AFINITY == 0
+            pending_sel <= 0;
+            pending_data <= m0_data;
+          else
+            pending_sel <= 1;
+            pending_data <= m1_data;
+          end if
+          pending_valid <= true;
+        end if
+      end if
+    end if
+
+    // If a pending request exists and slave is ready, schedule it for transfer
+    if !inflight && pending_valid && s_ready
+      s_valid@1 <= true;
+      s_data@1 <= pending_data;
+      inflight <= true;
+      pending_valid <= false;
+    end if
+  end seq
+
+end module data_bus_controller

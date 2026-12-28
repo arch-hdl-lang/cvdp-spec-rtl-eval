@@ -1,0 +1,105 @@
+// verilator lint_off SYMRSVDWORD
+module ttc_counter_lite
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port axi_addr: in UInt<4>;
+  port axi_wdata: in UInt<32>;
+  port axi_write_en: in Bool;
+  port axi_read_en: in Bool;
+  port axi_rdata: out UInt<32>;
+  port interrupt: out Bool;
+
+  // Registers (lower 16 bits used for counter/registers)
+  reg count_r: UInt<16> reset reset => 0;
+  reg match_value_r: UInt<16> reset reset => 0;
+  reg reload_value_r: UInt<16> reset reset => 0;
+
+  // Control bits
+  reg enable_r: Bool reset reset => 0;
+  reg interval_r: Bool reset reset => 0;
+  reg irq_enable_r: Bool reset reset => 0;
+
+  // Status / event flags
+  reg irq_r: Bool reset reset => 0;        // sticky interrupt flag; cleared by write to status
+  // dummy wire to consume upper bits of axi_wdata (silence lint warnings)
+  wire _unused_hi: UInt<16>;
+  default seq on clk rising;
+
+  seq
+    // AXI-Lite write sampling (synchronous write)
+    if axi_write_en
+      if axi_addr == 1
+        match_value_r <= axi_wdata[15:0];
+      elsif axi_addr == 2
+        reload_value_r <= axi_wdata[15:0];
+      elsif axi_addr == 3
+        // Control register: [2]=irq_enable, [1]=interval_mode, [0]=enable
+        enable_r <= axi_wdata[0];
+        interval_r <= axi_wdata[1];
+        irq_enable_r <= axi_wdata[2];
+      elsif axi_addr == 4
+        // Writing the status register clears the interrupt
+        irq_r <= 0;
+      end if
+    end if
+
+    // Match detection (based on current count)
+    // One-cycle match pulse (not exposed externally)
+    // (no dedicated register required beyond irq handling)
+
+    // Sticky interrupt: set on match when interrupts enabled
+    if (count_r == match_value_r) && irq_enable_r
+      irq_r <= 1;
+    end if
+
+    // Counter update behavior
+    if enable_r
+      if (count_r == match_value_r)
+        if interval_r
+          // interval mode: reload on match
+          count_r <= reload_value_r;
+        else
+          // non-interval: hold at match value
+          count_r <= count_r;
+        end if
+      else
+        // count up when enabled and not at match
+        count_r <= count_r +% 1;
+      end if
+    end if
+
+  end seq
+
+  // Read path and outputs (combinational)
+  comb
+    // silence unused upper write-data bits for lint tools
+    _unused_hi = axi_wdata[31:16];
+
+    // interrupt output reflects the sticky interrupt flag
+    interrupt = irq_r;
+
+    // AXI read: present register data when read enable asserted
+    if axi_read_en
+      if axi_addr == 0
+        // Count register (lower 16 bits valid)
+        axi_rdata = count_r.zext<32>();
+      elsif axi_addr == 1
+        axi_rdata = match_value_r.zext<32>();
+      elsif axi_addr == 2
+        axi_rdata = reload_value_r.zext<32>();
+      elsif axi_addr == 3
+        // Control register: [2]=irq_enable, [1]=interval, [0]=enable
+        axi_rdata = {29'd0, irq_enable_r, interval_r, enable_r};
+      elsif axi_addr == 4
+        // Status register: bit0 = interrupt asserted
+        axi_rdata = irq_r.zext<32>();
+      else
+        axi_rdata = 0;
+      end if
+    else
+      axi_rdata = 0;
+    end if
+  end comb
+
+end module ttc_counter_lite
+// verilator lint_on SYMRSVDWORD

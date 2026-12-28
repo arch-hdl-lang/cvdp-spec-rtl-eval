@@ -1,0 +1,12 @@
+I've written and built the ARCH RTL: ./clock_jitter_detection_module.arch
+
+Design decisions (brief):
+- Synchronous design sampled on posedge clk; system_clk rising edges detected by sampling previous value.
+- Synchronous reset (Reset<Sync>) clears counters and state.
+- edge_count (UInt<16>) measures clk cycles between sampled rising edges; edge_count_r stores the previous interval.
+- A one-cycle output pulse (jitter_detected as out pipe_reg<Bool,1>) is generated when the absolute difference between the measured interval and JITTER_THRESHOLD exceeds 1 (tolerance ±1).
+- The first observed interval establishes the baseline (no check on first interval).
+- Chose a 16-bit counter width for safe headroom and used wrapping arithmetic for safe sizing.
+
+Tooling note:
+- I ran arch_advise with query "clock jitter detection" (feature=true); it returned related prior module examples and influenced the structure and naming (baseline-first behavior, one-cycle pulse semantics). The ARCH source compiles and lints successfully (arch build + verilator lint).

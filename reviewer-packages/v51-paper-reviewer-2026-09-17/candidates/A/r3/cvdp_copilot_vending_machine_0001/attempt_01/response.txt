@@ -1,0 +1,13 @@
+I implemented vending_machine.arch as an ARCH fsm (top-level fsm vending_machine) and built/verified it.
+
+Design notes:
+- Used an ARCH fsm to model the required states (IDLE, ITEM_SELECTION, PAYMENT_VALIDATION, DISPENSING_ITEM, RETURN_CHANGE, RETURN_MONEY).
+- Edge-detected item_button, cancel, and coin insertions with prev_* registers so only rising edges register (prevents held signals repeating).
+- Item selection is accepted only when item_selected changes (prevents accepting a previously-held selection when entering selection).
+- Prices mapped 1→5, 2→10, 3→15, 4→20; item_price is presented immediately on valid selection.
+- Coin validation accepts only 1,2,5,10; invalid-coin triggers error+return_money as specified.
+- coins_accum is a 6-bit accumulator (ACC_W=6) sized for totals; arithmetic/comparisons resize operands to avoid width mismatches.
+- dispense_item, return_change, error, and return_money are one-cycle pulses driven by state comb logic; change_amount and dispense_item_id are set per spec.
+- Asynchronous reset clears all regs to IDLE.
+
+Tooling note: I called arch_advise ("fsm syntax", feature=true) for construct guidance before/while implementing; it confirmed FSM usage and comb/seq idioms and influenced the use of state-local comb/seq patterns and edge detectors. I then type-checked and built the module (arch build + Verilator lint passed). The file vending_machine.arch is saved in the workspace.

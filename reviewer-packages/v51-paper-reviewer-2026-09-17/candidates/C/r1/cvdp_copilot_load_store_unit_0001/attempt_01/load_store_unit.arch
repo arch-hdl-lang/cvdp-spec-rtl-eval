@@ -1,0 +1,144 @@
+fsm load_store_unit
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+
+  // Data-cache interface
+  port dmem_req_o: out Bool;
+  port dmem_gnt_i: in Bool;
+  port dmem_req_addr_o: out UInt<32>;
+  port dmem_req_we_o: out Bool;
+  port dmem_req_be_o: out UInt<4>;
+  port dmem_req_wdata_o: out UInt<32>;
+  port dmem_rvalid_i: in Bool;
+  port dmem_rsp_rdata_i: in UInt<32>;
+
+  // Execution stage interface
+  port ex_if_req_i: in Bool;
+  port ex_if_we_i: in Bool;
+  port ex_if_type_i: in UInt<2>;
+  port ex_if_wdata_i: in UInt<32>;
+  port ex_if_addr_base_i: in UInt<32>;
+  port ex_if_addr_offset_i: in UInt<32>;
+  port ex_if_ready_o: out Bool;
+
+  // Writeback interface
+  port wb_if_rdata_o: out UInt<32>;
+  port wb_if_rvalid_o: out Bool;
+
+  // Local registers for latched request and internal state
+  reg lat_addr: UInt<32> reset rst_n => 0;
+  reg lat_we: Bool reset rst_n => 0;
+  reg lat_be: UInt<4> reset rst_n => 0;
+  reg lat_wdata: UInt<32> reset rst_n => 0;
+  reg wb_data_lat: UInt<32> reset rst_n => 0;
+
+  // Effective address and byte-enable calculation (combinational)
+  let eff_addr: UInt<32> = ex_if_addr_base_i +% ex_if_addr_offset_i;
+  let addr_lsb: UInt<2> = eff_addr[1:0];
+  let computed_be: UInt<4> = match ex_if_type_i
+    2 => match addr_lsb
+      0 => 4'b1111
+      _ => 0
+    end match
+    1 => match addr_lsb
+      0 => 4'b0011
+      2 => 4'b1100
+      _ => 0
+    end match
+    0 => match addr_lsb
+      0 => 4'b0001
+      1 => 4'b0010
+      2 => 4'b0100
+      _ => 4'b1000
+    end match
+    _ => 0
+  end match;
+
+  let addr_aligned: Bool = match ex_if_type_i
+    2 => addr_lsb == 0
+    1 => (addr_lsb == 0) or (addr_lsb == 2)
+    0 => true
+    _ => false
+  end match;
+
+  state [Idle, ReqSent, WaitLoadData, WBIssue]
+  default state Idle;
+
+  // combinational defaults applied every state
+  default
+    comb
+      // default outputs — most states drive these low/zero
+      dmem_req_o = false;
+      dmem_req_addr_o = 0;
+      dmem_req_we_o = false;
+      dmem_req_be_o = 0;
+      dmem_req_wdata_o = 0;
+      wb_if_rvalid_o = false;
+      wb_if_rdata_o = wb_data_lat; // preserved until updated
+      ex_if_ready_o = false;
+    end comb
+  end default
+
+  state Idle
+    // latch request when accepted (sampled at clock edge before transition)
+    seq on clk rising
+      if ex_if_req_i and ex_if_ready_o and addr_aligned
+        lat_addr <= eff_addr;
+        lat_we <= ex_if_we_i;
+        lat_be <= computed_be;
+        lat_wdata <= ex_if_wdata_i;
+        // lat_type not needed; type encoded via lat_be/lat_we
+      end if
+    end seq
+
+    comb
+      ex_if_ready_o = true; // ready to accept
+    end comb
+
+    -> ReqSent when ex_if_req_i and ex_if_ready_o and addr_aligned;
+  end state Idle
+
+  state ReqSent
+    // assert request to dmem; these signals are visible while in this state
+    comb
+      dmem_req_o = true;
+      dmem_req_addr_o = lat_addr;
+      dmem_req_we_o = lat_we;
+      dmem_req_be_o = lat_be;
+      dmem_req_wdata_o = lat_wdata;
+      ex_if_ready_o = false;
+    end comb
+
+    // transitions: when grant observed, stores complete and loads move to wait for data
+    -> Idle when dmem_gnt_i and lat_we;           // store complete -> go idle next cycle
+    -> WaitLoadData when dmem_gnt_i and not lat_we; // load granted -> wait for rvalid
+  end state ReqSent
+
+  state WaitLoadData
+    // after grant we deassert req (default comb clears dmem_req_o)
+    comb
+      ex_if_ready_o = false;
+    end comb
+
+    // latch incoming read data when rvalid observed (sample now so wb can be issued next cycle)
+    seq on clk rising
+      if dmem_rvalid_i
+        wb_data_lat <= dmem_rsp_rdata_i;
+      end if
+    end seq
+
+    -> WBIssue when dmem_rvalid_i;
+  end state WaitLoadData
+
+  state WBIssue
+    // issue writeback valid and present latched data (one-cycle)
+    comb
+      wb_if_rvalid_o = true;
+      wb_if_rdata_o = wb_data_lat;
+      ex_if_ready_o = true; // ready one cycle after response
+    end comb
+
+    -> Idle; // after issuing one-cycle WB, return to idle
+  end state WBIssue
+
+end fsm load_store_unit

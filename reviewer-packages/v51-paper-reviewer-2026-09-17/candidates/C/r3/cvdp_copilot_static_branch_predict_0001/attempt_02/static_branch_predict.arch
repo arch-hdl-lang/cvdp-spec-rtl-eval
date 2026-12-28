@@ -1,0 +1,62 @@
+/// static_branch_predict.arch
+/// Combinational static branch predictor for RV32I-like branch/jump encodings.
+module static_branch_predict
+  port fetch_rdata_i: in UInt<32>;
+  port fetch_pc_i:     in UInt<32>;
+  port fetch_valid_i:  in Bool;
+  // auxiliary input expected by the testbench (unused here)
+  port register_addr_i: in UInt<5>;
+
+  port predict_branch_taken_o: out Bool;
+  port predict_branch_pc_o:    out UInt<32>;
+
+  // Local opcode constants
+  local param OPCODE_BRANCH: UInt<7> = 7'h63;
+  local param OPCODE_JAL:    UInt<7> = 7'h6F;
+  local param OPCODE_JALR:   UInt<7> = 7'h67;
+
+  // Instruction alias
+  let instr: UInt<32> = fetch_rdata_i;
+  let opcode: UInt<7> = instr[6:0];
+  // reference register_addr_i to avoid unused-port warnings in downstream tools
+  let _reg_addr_used: UInt<5> = register_addr_i;
+  let _reg32: UInt<32> = _reg_addr_used.resize<32>();
+
+  // Instruction type predicates
+  let instr_j: Bool  = opcode == OPCODE_JAL;   // JAL (J-type)
+  let instr_jr: Bool = opcode == OPCODE_JALR;  // JALR (I-type immediate)
+  let instr_b: Bool  = opcode == OPCODE_BRANCH; // B-type (branch)
+
+  // J-type immediate (imm[20|10:1|11|19:12|0]) → 21 bits then sign-extend to 32
+  let imm_j_bits: UInt<21> = { instr[31], instr[19:12], instr[20], instr[30:21], 1'b0 };
+  let imm_j_type_s: SInt<32> = imm_j_bits.sext<32>();
+  let imm_j_type: UInt<32> = unsigned(imm_j_type_s);
+
+  // I-type immediate for JALR (instr[31:20]) 12-bit sign-extend
+  let imm_i_bits: UInt<12> = instr[31:20];
+  let imm_i_type_s: SInt<32> = imm_i_bits.sext<32>();
+  let imm_i_type: UInt<32> = unsigned(imm_i_type_s);
+
+  // B-type immediate (imm[12|10:5|4:1|11|0]) → 13 bits then sign-extend to 32
+  let imm_b_bits: UInt<13> = { instr[31], instr[7], instr[30:25], instr[11:8], 1'b0 };
+  let imm_b_type_s: SInt<32> = imm_b_bits.sext<32>();
+  let imm_b_type: UInt<32> = unsigned(imm_b_type_s);
+
+  // Select branch/jump immediate based on decoded opcode
+  let branch_imm: UInt<32> = instr_j  ? imm_j_type
+                              : instr_jr ? imm_i_type
+                              : instr_b  ? imm_b_type
+                              : 0;
+
+  // For branch instructions, static prediction: taken when offset sign is negative
+  // imm_b_type_s[31] is the sign bit of the sign-extended immediate
+  let instr_b_taken: Bool = imm_b_type_s[31];
+
+  // Prediction outputs: jumps always predicted taken; conditional branches predicted
+  // taken when their sign-extended immediate is negative. Also require fetch_valid_i.
+  let predict_branch_taken_o = fetch_valid_i & (instr_j | instr_jr | (instr_b & instr_b_taken));
+
+  // Predicted PC: pc + sign-extended immediate (wrapping add keeps 32-bit width)
+  let predict_branch_pc_o = fetch_pc_i +% branch_imm +% (_reg32 *% 0);
+
+end module static_branch_predict

@@ -1,0 +1,72 @@
+module data_bus_controller
+  param AFINITY: const = 0 where AFINITY == 0 or AFINITY == 1;
+
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+
+  port m0_ready: out Bool;
+  port m0_valid: in Bool;
+  port m0_data: in UInt<32>;
+
+  port m1_ready: out Bool;
+  port m1_valid: in Bool;
+  port m1_data: in UInt<32>;
+
+  port s_ready: in Bool;
+  port s_valid: out Bool;
+  port s_data: out UInt<32>;
+
+  // Internal registers: two-stage queue to achieve 1-cycle latency
+  reg default: reset rst_n => 0;
+  reg pending: Bool;      // transaction accepted this cycle, will be presented next
+  reg send: Bool;         // presenting to slave this cycle (s_valid)
+  reg data_r: UInt<32>;   // captured data
+
+  // Combinational outputs
+  wire masters_ready: Bool;
+  comb
+    masters_ready = s_ready and not pending and not send;
+    m0_ready = masters_ready;
+    m1_ready = masters_ready;
+    s_valid = send;
+    s_data = data_r;
+  end comb
+
+  default seq on clk rising;
+  seq
+    // Clear the send/pending when slave accepts the presented transaction
+    if send and s_ready
+      send <= false;
+      pending <= false;
+    else
+      // Move pending into send stage (1-cycle latency)
+      send <= pending;
+
+      // Accept new transaction only when no transaction is pending or being sent
+      if not pending and not send and masters_ready
+        // Both masters drive: use AFINITY to pick one
+        if m0_valid and m1_valid
+          if AFINITY == 0
+            pending <= true;
+            data_r <= m0_data;
+          else
+            pending <= true;
+            data_r <= m1_data;
+          end if
+        elsif m0_valid
+          pending <= true;
+          data_r <= m0_data;
+        elsif m1_valid
+          pending <= true;
+          data_r <= m1_data;
+        else
+          // no new accept
+          pending <= pending;
+        end if
+      else
+        // keep pending as-is (either already set, or not ready)
+        pending <= pending;
+      end if
+    end if
+  end seq
+end module data_bus_controller

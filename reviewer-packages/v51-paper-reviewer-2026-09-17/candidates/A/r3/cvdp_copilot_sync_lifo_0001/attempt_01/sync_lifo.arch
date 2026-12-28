@@ -1,0 +1,73 @@
+//! ---
+//! spec_md: doc/specs/sync_lifo.md
+//! tags: [lifo, stack, sync]
+//! ---
+//! Synchronous LIFO (stack) with parameterizable data width and depth.
+
+/// Synchronous LIFO (last-in, first-out) memory.
+///
+/// Push when write_en is asserted and the stack is not full; pop when read_en
+/// is asserted and the stack is not empty. Synchronous reset clears stack and
+/// output.
+module sync_lifo
+  param DATA_WIDTH: const = 8;
+  param ADDR_WIDTH: const = 3;
+  local param DEPTH: const = (1 << ADDR_WIDTH);
+
+  port clock: in Clock<SysDomain>;
+  // synchronous active-high reset (named rst in this ARCH source)
+  port rst: in Reset<Sync, High>;
+
+  port write_en: in Bool;
+  port read_en: in Bool;
+  port data_in: in UInt<DATA_WIDTH>;
+
+  port empty: out Bool;
+  port full: out Bool;
+  port data_out: out pipe_reg<UInt<DATA_WIDTH>, 1> reset rst => 0;
+
+  // stack pointer: needs one extra bit to represent depth (0..DEPTH)
+  reg sp: UInt<ADDR_WIDTH + 1> reset rst => 0;
+  // memory array, cleared on reset
+  reg mem: Vec<UInt<DATA_WIDTH>, DEPTH> reset rst => 0;
+
+  // typed depth for width-consistent compares
+  let depth_val: UInt<ADDR_WIDTH + 1> = DEPTH.resize<ADDR_WIDTH + 1>();
+
+  // combinational helpers
+  let not_empty: Bool = (sp != 0);
+  let not_full: Bool = (sp != depth_val);
+  let do_read: Bool = read_en && not_empty;
+  let do_write: Bool = write_en && not_full;
+
+  // precomputed indices (sample previous-pointer values for the cycle)
+  let top_idx_expr: UInt<ADDR_WIDTH> = (sp -% 1).resize<ADDR_WIDTH>();
+  let wr_idx_expr: UInt<ADDR_WIDTH> = sp.resize<ADDR_WIDTH>();
+
+  default seq on clock rising;
+
+  seq
+    if do_read && !do_write
+      // pop: output the current top (sp-1) and decrement pointer
+      data_out <= mem[top_idx_expr];
+      sp <= sp -% 1;
+
+    elsif do_write && !do_read
+      // push: write at current pointer and increment
+      mem[wr_idx_expr] <= data_in;
+      sp <= sp +% 1;
+
+    elsif do_read && do_write
+      // simultaneous pop and push: return old top, write new data into that slot,
+      // depth unchanged
+      data_out <= mem[top_idx_expr];
+      mem[top_idx_expr] <= data_in;
+      // sp unchanged
+    end if
+  end seq
+
+  // combinational status outputs (drive existing ports)
+  let empty = (sp == 0);
+  let full = (sp == depth_val);
+
+end module sync_lifo

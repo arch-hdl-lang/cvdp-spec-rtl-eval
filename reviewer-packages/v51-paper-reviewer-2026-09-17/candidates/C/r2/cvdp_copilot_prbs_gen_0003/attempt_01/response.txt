@@ -1,0 +1,11 @@
+I implemented cvdp_prbs_gen.arch as a parameterized ARCH module.
+
+Design summary:
+- Module cvdp_prbs_gen with params CHECK_MODE (0=generator,1=checker), POLY_LENGTH, POLY_TAP, WIDTH.
+- Synchronous reset (rst sampled on rising clk) initializes internal LFSR to all-ones and data_out to all-ones.
+- Generator mode (CHECK_MODE==0): the POLY LFSR is stepped WIDTH times (feedback = lfsr[POLY_LENGTH-1] ^ lfsr[POLY_TAP-1]); the serial LSB shifted out each step is collected into a WIDTH-wide vector and emitted. LFSR state advances by WIDTH steps.
+- Checker mode (CHECK_MODE==1): in comb logic the expected WIDTH bits are generated as in generator mode and compared bitwise to data_in; data_out is the per-bit XOR (non-zero indicates error). The local LFSR is updated by shifting in data_in bits (loads the received stream).
+- Outputs are registered with 1-cycle latency (pipe_reg<...,1>), matching the synchronous sampling/one-cycle latency requirement.
+- Implemented entirely in ARCH, typechecked and built (arch check/build succeeded).
+
+Saved file: ./cvdp_prbs_gen.arch.

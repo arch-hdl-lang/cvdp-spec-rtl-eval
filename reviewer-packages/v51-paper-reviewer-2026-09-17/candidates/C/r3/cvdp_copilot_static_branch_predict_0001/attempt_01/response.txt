@@ -1,0 +1,13 @@
+I implemented the combinational static branch predictor in ARCH and verified it builds cleanly.
+
+Design decisions (brief):
+- Combinational module static_branch_predict with inputs fetch_rdata_i, fetch_pc_i, fetch_valid_i and outputs predict_branch_taken_o, predict_branch_pc_o.
+- Decodes RV32I JAL (opcode 6F), JALR (67), and B-type branches (63). Compressed forms are expected pre-decompressed to these encodings.
+- Extracts J-type, I-type, and B-type immediates, sign-extends them to 32 bits, and computes predicted target as fetch_pc_i + sign-extended immediate (wrapping add).
+- Prediction rule: JAL/JALR always predicted taken; conditional branches predicted taken when the sign-extended offset is negative (imm[31]==1). Output gated by fetch_valid_i.
+
+Files produced:
+- static_branch_predict.arch (top-level ARCH module)
+- static_branch_predict.sv (generated SystemVerilog)
+
+I ran arch check/build and linted the generated SV with Verilator; all checks passed.

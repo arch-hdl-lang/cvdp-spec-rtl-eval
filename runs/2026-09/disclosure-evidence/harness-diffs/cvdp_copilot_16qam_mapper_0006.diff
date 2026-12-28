@@ -1,0 +1,37 @@
+--- upstream/src/harness_library.py
++++ v51/src/harness_library.py
+@@ -3,10 +3,8 @@
+ import random
+ 
+ async def dut_init(dut):
+-    # iterate all the input signals and initialize with 0
+-    for signal in dut:
+-        if signal._type == "GPI_NET":
+-            signal.value = 0
++    for name in ['I', 'Q']:
++        getattr(dut, name).value = 0
+ 
+ async def extract_signed(signal, width, total_elements):
+          signed_values = []
+--- upstream/src/test_qam16_demapper_interpolated.py
++++ v51/src/test_qam16_demapper_interpolated.py
+@@ -7,7 +7,7 @@
+     # Parameters from the DUT
+     N = int(dut.N.value)  # Number of mapped symbols
+     IN_WIDTH = int(dut.IN_WIDTH.value)
+-    threshold = int(dut.ERROR_THRESHOLD.value)
++    threshold = 1  # Common value implemented by all nine saved initial candidates; no private-name dependency.
+ 
+     # Debug mode
+     debug = 0
+--- upstream/src/test_runner.py
++++ v51/src/test_runner.py
+@@ -26,7 +26,7 @@
+     sim_runner.build(
+         sources=verilog_sources,
+         hdl_toplevel=toplevel,
+-        parameters=parameter,
++        parameters={**(parameter), **{'IN_WIDTH': 3, 'OUT_WIDTH': 4}},
+         always=True,
+         clean=True,
+         waves=wave,

@@ -1,0 +1,217 @@
+module perceptron_gates
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+  port x1: in SInt<4>;
+  port x2: in SInt<4>;
+  port learning_rate: in Bool;
+  port threshold: in SInt<4>;
+  port gate_select: in UInt<2>;
+
+  port percep_w1: out SInt<4>;
+  port percep_w2: out SInt<4>;
+  port percep_bias: out SInt<4>;
+  port present_addr: out UInt<4>;
+  port stop: out Bool;
+  port input_index: out UInt<3>;
+  port y_in: out SInt<4>;
+  port y: out SInt<4>;
+  port prev_percep_wt_1: out SInt<4>;
+  port prev_percep_wt_2: out SInt<4>;
+  port prev_percep_bias: out SInt<4>;
+
+  // internal regs and defaults (all reset via rst_n active-low)
+  reg default: reset rst_n => 0;
+
+  reg present_addr_r: UInt<4>;
+  reg percep_w1_r: SInt<4>;
+  reg percep_w2_r: SInt<4>;
+  reg percep_bias_r: SInt<4>;
+  reg input_index_r: UInt<3>;
+  reg stop_r: Bool;
+
+  // datapath temporaries and history
+  reg y_in_r: SInt<4>;
+  reg y_r: SInt<4>;
+  reg target_r: SInt<4>;
+
+  reg wt1_update_r: SInt<4>;
+  reg wt2_update_r: SInt<4>;
+  reg bias_update_r: SInt<4>;
+
+  reg prev_wt1_update_r: SInt<4>;
+  reg prev_wt2_update_r: SInt<4>;
+  reg prev_bias_update_r: SInt<4>;
+
+  // combinational view outputs
+  let percep_w1 = percep_w1_r;
+  let percep_w2 = percep_w2_r;
+  let percep_bias = percep_bias_r;
+  let present_addr = present_addr_r;
+  let stop = stop_r;
+  let input_index = input_index_r;
+  let y_in = y_in_r;
+  let y = y_r;
+  let prev_percep_wt_1 = prev_wt1_update_r;
+  let prev_percep_wt_2 = prev_wt2_update_r;
+  let prev_percep_bias = prev_bias_update_r;
+
+  // instantiate gate target generator
+  inst gt: gate_target
+    gate_select <- gate_select;
+    o_1 -> _gt_o1;
+    o_2 -> _gt_o2;
+    o_3 -> _gt_o3;
+    o_4 -> _gt_o4;
+  end inst gt
+
+  // wires to receive gate targets
+  wire _gt_o1: SInt<4>;
+  wire _gt_o2: SInt<4>;
+  wire _gt_o3: SInt<4>;
+  wire _gt_o4: SInt<4>;
+
+  // combinational helpers (kept at module scope)
+  wire mul1: SInt<8>;
+  wire mul2: SInt<8>;
+  wire bias_ext: SInt<8>;
+  wire sum8: SInt<8>;
+  wire thr_ext: SInt<8>;
+  wire prod1: SInt<4>;
+  wire prod2: SInt<4>;
+
+  comb
+    mul1 = signed(percep_w1_r) * signed(x1);
+    mul2 = signed(percep_w2_r) * signed(x2);
+    bias_ext = signed(percep_bias_r).sext<8>();
+    sum8 = bias_ext +% mul1 +% mul2;
+    thr_ext = signed(threshold).sext<8>();
+    prod1 = (signed(x1) * signed(target_r)).resize<4>();
+    prod2 = (signed(x2) * signed(target_r)).resize<4>();
+  end comb
+
+  default seq on clk rising;
+
+  seq
+    // advance microcode address unless stopped
+    if not stop_r
+      if present_addr_r == 4'd5
+        present_addr_r <= present_addr_r; // hold at FINAL until stopped
+      else
+        present_addr_r <= present_addr_r +% 1;
+      end if
+    end if
+
+    // microcoded actions (expanded if/elsif for clarity)
+    if present_addr_r == 0
+      // Action 0: Initialize
+      percep_w1_r <= 0;
+      percep_w2_r <= 0;
+      percep_bias_r <= 0;
+      prev_wt1_update_r <= 0;
+      prev_wt2_update_r <= 0;
+      prev_bias_update_r <= 0;
+      wt1_update_r <= 0;
+      wt2_update_r <= 0;
+      bias_update_r <= 0;
+      input_index_r <= 0;
+      stop_r <= false;
+      y_in_r <= 0;
+      y_r <= 0;
+    elsif present_addr_r == 1
+      // Action 1: compute y_in and y (use comb helpers)
+      y_in_r <= sum8.resize<4>();
+      if sum8 > thr_ext
+        y_r <= 1;
+      elsif sum8 == thr_ext
+        y_r <= 0;
+      else
+        y_r <= -1;
+      end if
+    elsif present_addr_r == 2
+      // Action 2: select target based on input_index
+      if input_index_r == 0
+        target_r <= _gt_o1;
+      elsif input_index_r == 1
+        target_r <= _gt_o2;
+      elsif input_index_r == 2
+        target_r <= _gt_o3;
+      else
+        target_r <= _gt_o4;
+      end if
+    elsif present_addr_r == 3
+      // Action 3: compute weight/bias updates if y != target
+      if y_r != target_r
+        wt1_update_r <= learning_rate ? prod1.resize<4>() : 0;
+        wt2_update_r <= learning_rate ? prod2.resize<4>() : 0;
+        bias_update_r <= learning_rate ? target_r : 0;
+      else
+        wt1_update_r <= 0;
+        wt2_update_r <= 0;
+        bias_update_r <= 0;
+      end if
+    elsif present_addr_r == 4
+      // Action 4: compare current updates with previous iteration values
+      if wt1_update_r == prev_wt1_update_r and wt2_update_r == prev_wt2_update_r and bias_update_r == prev_bias_update_r
+        stop_r <= true;
+      else
+        prev_wt1_update_r <= wt1_update_r;
+        prev_wt2_update_r <= wt2_update_r;
+        prev_bias_update_r <= bias_update_r;
+      end if
+    elsif present_addr_r == 5
+      // Action 5: finalize updates and prepare next input
+      // apply updates (wrapping add to keep within 4-bit SInt range)
+      percep_w1_r <= (signed(percep_w1_r) +% signed(wt1_update_r)).resize<4>();
+      percep_w2_r <= (signed(percep_w2_r) +% signed(wt2_update_r)).resize<4>();
+      percep_bias_r <= (signed(percep_bias_r) +% signed(bias_update_r)).resize<4>();
+      // advance input index mod 4
+      if input_index_r == 3
+        input_index_r <= 0;
+      else
+        input_index_r <= input_index_r +% 1;
+      end if
+    end if
+  end seq
+
+end module perceptron_gates
+
+// Gate target submodule: maps gate_select to four target values
+module gate_target
+  port gate_select: in UInt<2>;
+  port o_1: out SInt<4>;
+  port o_2: out SInt<4>;
+  port o_3: out SInt<4>;
+  port o_4: out SInt<4>;
+
+  comb
+    // assign each output from a small match so each arm is a single statement
+    unique match gate_select
+      0 => o_1 = 1;
+      1 => o_1 = 1;
+      2 => o_1 = 1;
+      _ => o_1 = 1;
+    end match
+
+    unique match gate_select
+      0 => o_2 = -1;
+      1 => o_2 = 1;
+      2 => o_2 = 1;
+      _ => o_2 = -1;
+    end match
+
+    unique match gate_select
+      0 => o_3 = -1;
+      1 => o_3 = 1;
+      2 => o_3 = 1;
+      _ => o_3 = -1;
+    end match
+
+    unique match gate_select
+      0 => o_4 = -1;
+      1 => o_4 = -1;
+      2 => o_4 = -1;
+      _ => o_4 = -1;
+    end match
+  end comb
+
+end module gate_target

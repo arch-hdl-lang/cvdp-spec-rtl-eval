@@ -1,0 +1,3 @@
+Repair hypothesis: the generator produced bits LSB-first while the test harness expects MSB-first; this caused the cycle-0 mismatches and checker errors. I verified reset behavior matches the spec (synchronous active‑high; prbs_reg and data_out set to all ones on rst) and did not change it.
+
+Change applied: remapped the combinational LFSR stepping so each generated bit is taken from the PRBS MSB (tmp_reg[POLY_LENGTH-1]) and the feedback is inserted into the MSB; checker comparisons use the same MSB-first mapping. Verilator lint passes and the file compiles with Icarus locally.

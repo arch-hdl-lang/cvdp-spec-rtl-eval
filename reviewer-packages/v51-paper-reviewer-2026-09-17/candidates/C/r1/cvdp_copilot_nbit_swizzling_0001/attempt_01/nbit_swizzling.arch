@@ -1,0 +1,57 @@
+module nbit_swizzling
+  param DATA_WIDTH: const = 64 where DATA_WIDTH >= 16 and (DATA_WIDTH % 8) == 0;
+
+  // Ports
+  port data_in: in UInt<DATA_WIDTH>;
+  port sel: in UInt<2>;
+  port data_out: out UInt<DATA_WIDTH>;
+
+  // Internal combinational wire driven by the comb block and exported on data_out
+  wire out_w: UInt<DATA_WIDTH>;
+
+  comb
+    // Select behavior based on sel; each arm assigns every bit of out_w
+    unique match sel
+      0 =>
+        // Reverse entire input
+        for i in 0..DATA_WIDTH-1
+          out_w[i] = data_in[DATA_WIDTH - 1 - i];
+        end for
+
+      1 =>
+        // Two equal sections, reverse bits within each half independently
+        for section in 0..1
+          for i in 0..(DATA_WIDTH / 2) - 1
+            out_w[section * (DATA_WIDTH / 2) + i] = data_in[section * (DATA_WIDTH / 2) + ((DATA_WIDTH / 2) - 1 - i)];
+          end for
+        end for
+
+      2 =>
+        // Four equal sections
+        for section in 0..3
+          for i in 0..(DATA_WIDTH / 4) - 1
+            out_w[section * (DATA_WIDTH / 4) + i] = data_in[section * (DATA_WIDTH / 4) + ((DATA_WIDTH / 4) - 1 - i)];
+          end for
+        end for
+
+      3 =>
+        // Eight equal sections
+        for section in 0..7
+          for i in 0..(DATA_WIDTH / 8) - 1
+            out_w[section * (DATA_WIDTH / 8) + i] = data_in[section * (DATA_WIDTH / 8) + ((DATA_WIDTH / 8) - 1 - i)];
+          end for
+        end for
+
+      _ =>
+        // Default: passthrough (assign every bit to avoid mixed whole/partial writes)
+        for i in 0..DATA_WIDTH-1
+          out_w[i] = data_in[i];
+        end for
+    end match
+  end comb
+
+  // Drive output port from the internal wire
+  comb
+    data_out = out_w;
+  end comb
+end module nbit_swizzling

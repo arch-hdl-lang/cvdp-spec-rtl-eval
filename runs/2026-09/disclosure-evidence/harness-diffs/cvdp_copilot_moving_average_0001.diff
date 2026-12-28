@@ -1,0 +1,15 @@
+--- upstream/src/harness_library.py
++++ v51/src/harness_library.py
+@@ -20,10 +20,8 @@
+ 
+ 
+ async def dut_init(dut):
+-    # iterate all the input signals and initialize with 0
+-    for signal in dut:
+-        if signal._type == "GPI_NET":
+-            signal.value = 0
++    for name in ['clk', 'reset', 'data_in']:
++        getattr(dut, name).value = 0
+ 
+ async def calculate_moving_average(data_queue, current_sum, new_data, window):
+     if len(data_queue) < window:

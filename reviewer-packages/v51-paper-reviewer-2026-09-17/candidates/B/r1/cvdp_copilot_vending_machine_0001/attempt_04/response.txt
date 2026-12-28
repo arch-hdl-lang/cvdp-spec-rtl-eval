@@ -1,0 +1,5 @@
+Hypothesis: the evaluator missed the one-cycle error pulse when a coin was inserted in IDLE because the detection lived only in the combinational next-state logic and a combinational/sequential ordering/timing interaction sometimes prevented the pulse from being visible at the post-edge check.
+
+What I changed: I added a synchronous (posedge) check for the "coin inserted while in IDLE with no item selection" case. On that clock edge the design now immediately asserts the one-cycle error pulse, captures the inserted coin for return, and transitions to RETURN_MONEY. This avoids the combinational/seq ordering hazard while preserving the specified two-cycle behavior (error pulse, then return_money next cycle). I also kept the RETURN_CHANGE/dispense logic fixes from prior attempts and verified reset remains asynchronous, active-high, and clears all state and pulses.
+
+Local checks: Verilator lint (--lint-only -Wall) passes. I committed the updated vending_machine.sv and recorded the repair hypothesis and changes in repair_ledger.md.

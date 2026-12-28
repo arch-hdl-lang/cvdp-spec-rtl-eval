@@ -1,0 +1,9 @@
+Repair hypothesis: the failing Icarus runs were caused by zero-width casts produced when expressions like $clog2(...) evaluate to 0 (e.g. when a dimension product is 1). That generated illegal SV cast sizes and then truncation/width warnings. Reset was not applicable (design is purely combinational), so I did not change reset behavior.
+
+What I changed
+- Added local minimum-width params (IDX_*, ROW_IDX_W, COL_B_IDX_W) that use a ternary to force at least 1 bit when $clog2(...) would be 0.
+- Tightened helper function argument widths to those minimal index widths to avoid unused-bit/truncation warnings.
+- Resized the slice-start operand inline so the subtraction uses matched widths and avoids width-expansion warnings.
+- Rebuilt and linted: arch check OK, arch build produced matrix_multiplier.sv, and verilator --lint-only -Wall reports no errors.
+
+The file ./matrix_multiplier.arch has been overwritten with the corrected candidate and repair_ledger.md updated with this attempt.

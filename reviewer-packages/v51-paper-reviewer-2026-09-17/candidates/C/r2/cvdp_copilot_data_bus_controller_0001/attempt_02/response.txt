@@ -1,0 +1,10 @@
+Repair hypothesis: the black-box testbench could not find the slave-ready port (s_ready) because my previous candidate used different port names (m0_read/m1_read/s_read). I updated the ARCH top-level ports and all internal references to exactly match the specification's signal names (m0_ready, m1_ready, s_ready). Reset semantics already matched the spec (rst_n is asynchronous active-low) and the design preserves one-cycle latency via a pending->send pipeline stage. I updated repair_ledger.md with the change and rebuilt successfully (arch build produced data_bus_controller.sv; verilator lint passed).
+
+What I changed:
+- Renamed ports: m0_read -> m0_ready, m1_read -> m1_ready, s_read -> s_ready.
+- Updated all internal references (masters_ready calculation and seq logic).
+- Kept one-cycle latency queue: accept into pending, present as s_valid via send on the next cycle.
+- Arbitration: when both masters assert valid same cycle, choose based on param AFINITY (0 -> m0, 1 -> m1).
+- Masters' ready is driven by s_ready AND no pending/send, so the slave's ready is transferred to masters as required.
+
+Files updated: ./data_bus_controller.arch (final candidate), ./repair_ledger.md.

@@ -1,0 +1,11 @@
+Repair hypothesis: the LSU was deasserting ex_if_ready immediately when accepting a request (in S_IDLE), which violated the spec's "one-cycle latency" for deasserting ready and could have disrupted the testbench handshake so dmem_req_o wasn't observed when expected. Fix: keep ex_if_ready asserted during the accept cycle and move the ready deassert into the next cycle (S_REQ). No other protocol changes.
+
+What I changed
+- Delayed ex_if_ready deassertion: removed immediate clearing in S_IDLE and set ex_ready_r <= 0 in S_REQ.
+- Left dmem request sequencing otherwise unchanged (dmem_req asserted when in S_REQ, using captured pending fields).
+
+Checks
+- Ran Verilator lint (no issues).
+- iverilog invocation on this host produced a preprocessor error unrelated to the RTL; the harness uses iverilog during evaluation.
+
+I updated repair_ledger.md with the hypothesis, change made, and evidence.

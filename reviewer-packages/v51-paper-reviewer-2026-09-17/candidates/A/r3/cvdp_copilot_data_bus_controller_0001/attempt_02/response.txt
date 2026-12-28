@@ -1,0 +1,16 @@
+Repair hypothesis: the test failed because the DUT used s_read/m0_read/m1_read port names while the cocotb harness expects s_ready/m0_ready/m1_ready; I corrected the port names to match the evaluator. I also confirmed reset polarity/timing (async active-low rst_n) already matched the spec, so I did not change reset behavior.
+
+What I changed
+- Renamed ports to m0_ready, m1_ready, s_ready and updated internal signals/lets to use those names.
+- Preserved one-cycle latency by capturing accepted transactions into s_valid_r/s_data_r and exposing s_valid/s_data from those registers.
+- Kept async active-low reset (rst_n) and reset defaults (0).
+
+Tooling notes
+- Queried arch_advise("ready valid", feature=true) (returned matches including the current design; no change required).
+- Rewrote ./data_bus_controller.arch and ran arch build + lint successfully; SystemVerilog emitted.
+
+Files updated
+- ./data_bus_controller.arch (complete ARCH module)
+- ./repair_ledger.md (brief notes about diagnosis and fixes)
+
+I followed the ready-valid arbitration rules and AFINITY tie-break policy; masters' ready mirrors slave ready when granted, and simultaneous valid beats are resolved by AFINITY.

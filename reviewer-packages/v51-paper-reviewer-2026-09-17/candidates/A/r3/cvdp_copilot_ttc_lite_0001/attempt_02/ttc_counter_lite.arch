@@ -1,0 +1,114 @@
+//! ---
+//! spec_md: doc/specs/ttc_counter_lite.md
+//! tags: [ttc, timer, axi-lite, interrupt]
+//! refs:
+//!   - "cvdp_copilot_ttc_lite_0001"
+//! ---
+//!
+//! Lightweight TTC (timer/counter) with an AXI-Lite register interface.
+/// Lightweight timer/counter with AXI-Lite control, interval mode, reload, and interrupt status.
+module ttc_counter_lite
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port axi_addr: in UInt<4>;
+  port axi_wdata: in UInt<32>;
+  port axi_write_en: in Bool;
+  port axi_read_en: in Bool;
+  port axi_rdata: out UInt<32>;
+  port interrupt: out Bool;
+
+  //! Simple AXI-Lite register map: count, match, reload, control, status.
+  default seq on clk rising;
+
+  // --- Registers ---
+  reg count_r: UInt<32> reset reset => 0;
+  reg match_value_r: UInt<32> reset reset => 0;
+  reg reload_value_r: UInt<32> reset reset => 0;
+  reg control_r: UInt<32> reset reset => 0; // bit0: enable, bit1: interval_mode, bit2: interrupt_enable
+  reg status_r: UInt<32> reset reset => 0;  // bit0: interrupt status (sticky)
+  reg match_flag_r: Bool reset reset => false;
+  reg interrupt_r: Bool reset reset => false;
+
+  // --- Combinational helpers ---
+  let count_lo: UInt<16> = count_r[15:0];
+  let match_lo: UInt<16> = match_value_r[15:0];
+  let match_now: Bool = count_lo == match_lo;
+
+  let enabled: Bool = control_r[0] == 1;
+  let interval_mode: Bool = control_r[1] == 1;
+  let interrupt_enable: Bool = control_r[2] == 1;
+
+  // Read multiplex
+  wire read_data: UInt<32>;
+  comb
+    if axi_addr == 0
+      read_data = count_r;
+    elsif axi_addr == 1
+      read_data = match_value_r;
+    elsif axi_addr == 2
+      read_data = reload_value_r;
+    elsif axi_addr == 3
+      read_data = control_r;
+    elsif axi_addr == 4
+      read_data = status_r;
+    else
+      read_data = 0;
+    end if
+  end comb
+
+  // Drive read data only when read enable is asserted
+  let axi_rdata = axi_read_en ? read_data : 0;
+
+  // Drive external interrupt port from internal register
+  let interrupt = interrupt_r;
+
+  // --- Sequential behavior ---
+  seq
+    if reset
+      count_r <= 0;
+      match_value_r <= 0;
+      reload_value_r <= 0;
+      control_r <= 0;
+      status_r <= 0;
+      match_flag_r <= false;
+      interrupt_r <= false;
+    else
+      // Handle register writes (synchronized on clk)
+      if axi_write_en
+        if axi_addr == 1
+          match_value_r <= axi_wdata;
+        elsif axi_addr == 2
+          reload_value_r <= axi_wdata;
+        elsif axi_addr == 3
+          control_r <= axi_wdata;
+        elsif axi_addr == 4
+          // writing status clears the sticky interrupt
+          status_r <= 0;
+        end if
+      end if
+
+      // Counter operation
+      if enabled
+        if match_now
+          match_flag_r <= true;
+          // set sticky status bit 0
+          status_r <= status_r | 1;
+          if interval_mode
+            // reload to configured reload value on match
+            count_r <= reload_value_r;
+          else
+            // hold at match value (do not increment)
+            count_r <= count_r;
+          end if
+        else
+          // normal increment (wrap) when enabled
+          count_r <= count_r +% 1;
+        end if
+      end if
+
+      // Interrupt output updates: asserted when sticky status set and interrupts enabled
+      interrupt_r <= ((status_r & 1) != 0) && interrupt_enable;
+    end if
+  end seq
+
+end module ttc_counter_lite

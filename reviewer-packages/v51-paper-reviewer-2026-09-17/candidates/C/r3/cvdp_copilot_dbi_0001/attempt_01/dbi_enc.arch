@@ -1,0 +1,67 @@
+// DBI encoder: splits 40-bit input into two 20-bit groups, compares each
+// group against previous codeword group (previous cycle's output), and
+// inverts the group when more than 10 bits differ. Active-low async reset.
+module dbi_enc
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+  port data_in: in UInt<40>;
+  port data_out: out pipe_reg<UInt<40>, 1> reset rst_n => 0;
+  port dbi_cntrl: out pipe_reg<UInt<2>, 1> reset rst_n => 0;
+
+  // Stored previous codeword (previous cycle's data_out)
+  reg prev_r: UInt<40> reset rst_n => 0;
+
+  // Combinational intermediates
+  wire g1_cur: UInt<20>;
+  wire g0_cur: UInt<20>;
+  wire prev_g1: UInt<20>;
+  wire prev_g0: UInt<20>;
+  wire xor1_w: UInt<20>;
+  wire xor0_w: UInt<20>;
+  wire diff1_count: UInt<5>;
+  wire diff0_count: UInt<5>;
+  wire ctrl_next: UInt<2>;
+  wire out_next: UInt<40>;
+  wire c1: Bool;
+  wire c0: Bool;
+  wire out_g1: UInt<20>;
+  wire out_g0: UInt<20>;
+
+  // Slice current and previous groups
+  let g1_cur = data_in[39:20];
+  let g0_cur = data_in[19:0];
+  let prev_g1 = prev_r[39:20];
+  let prev_g0 = prev_r[19:0];
+
+  comb
+    xor1_w = g1_cur ^ prev_g1;
+    xor0_w = g0_cur ^ prev_g0;
+
+    // popcount of differing bits (20-bit groups) into 5-bit counters
+    diff1_count = 0;
+    diff0_count = 0;
+    for i in 0..19
+      diff1_count = diff1_count +% xor1_w[i];
+      diff0_count = diff0_count +% xor0_w[i];
+    end for
+
+    // control bits: set when more than 10 bits differ
+    // ctrl_next[1] -> group1 (MSBs), ctrl_next[0] -> group0 (LSBs)
+    c1 = diff1_count > 10;
+    c0 = diff0_count > 10;
+    ctrl_next = {c1, c0};
+
+    // generate output groups (invert when corresponding control is high)
+    out_g1 = c1 ? ~g1_cur : g1_cur;
+    out_g0 = c0 ? ~g0_cur : g0_cur;
+    out_next = {out_g1, out_g0};
+  end comb
+
+  // Register updates: outputs are registered (synchronized to destination clk)
+  seq on clk rising
+    data_out@1 <= out_next;
+    dbi_cntrl@1 <= ctrl_next;
+    // previous codeword updated to the current transmitted codeword
+    prev_r <= out_next;
+  end seq
+end module dbi_enc

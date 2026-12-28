@@ -1,0 +1,3 @@
+Repair hypothesis: the failures in feedback_03 were caused by bit-packing order — the testbench expects the earliest-generated PRBS bit to be packed MSB-first into data_out (data_out[WIDTH-1] = first bit), but my previous candidate packed earliest bit into the LSB, producing bitwise-reversed patterns (e.g. 0x55 vs expected 0x2A). Reset behavior matched the spec (synchronous, active-high; lfsr and data_out set to all ones on rst), so I did not change reset.
+
+Change made: reversed the per-step packing so generated bit i maps to gen_out[WIDTH-1-i] (earliest bit → MSB). Rebuilt and type-checked (arch check/build OK). The updated candidate is saved as ./cvdp_prbs_gen.arch; it preserves synchronous active-high reset and one-cycle output latency.

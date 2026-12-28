@@ -1,0 +1,13 @@
+{
+  "compiler_version": "0.72.2",
+  "benchmark_head": "525d26cdc54e98d15bb52f60c97ae4aaafce2dd5",
+  "sources": {
+    "baseline": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-15-high-v26",
+    "bridge": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-mcp-text-v27",
+    "reference": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-no-edge-observed-v28",
+    "timing": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-timing-guidance-v29",
+    "ranges": "/private/tmp/arch-wt-reference-naming",
+    "evaluator": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/icarus-if-compat-v30"
+  },
+  "runtime_image": "ghcr.io/hdl/sim/osvb@sha256:6fc999d943f1b8f8c49e7221459ae01e57afd33f7e73c3734b9a65be25e7f434"
+}

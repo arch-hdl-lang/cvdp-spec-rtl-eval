@@ -1,0 +1,42 @@
+//! ---
+//! spec_md: doc/specs/sync_pos_neg_edge_detector.md
+//! tags: [edge-detection, sync, reset]
+//! refs: []
+//! ---
+//!
+//! Synchronous positive and negative edge detector for a glitch-free, debounced input.
+/// Detects rising and falling edges of i_detection_signal and emits one-cycle pulses.
+module sync_pos_neg_edge_detector
+  //! Simple synchronous edge detector. Uses a 1-flop history to detect edges
+  //! and produces one-cycle synchronous pulses on detection. Asynchronous active-low reset.
+
+  port i_clk: in Clock<SysDomain>;
+  port i_rstb: in Reset<Async, Low>;
+  port i_detection_signal: in Bool;
+  port o_positive_edge_detected: out pipe_reg<Bool, 1>;
+  port o_negative_edge_detected: out pipe_reg<Bool, 1>;
+
+  // One-bit history register to hold previous sampled value of the input
+  reg prev_sample: Bool reset i_rstb => 0;
+
+  default seq on i_clk rising;
+
+  seq
+    // Detect rising edge: current input high and previous sample low
+    if i_detection_signal && !prev_sample
+      o_positive_edge_detected <= 1;
+    else
+      o_positive_edge_detected <= 0;
+    end if
+
+    // Detect falling edge: current input low and previous sample high
+    if !i_detection_signal && prev_sample
+      o_negative_edge_detected <= 1;
+    else
+      o_negative_edge_detected <= 0;
+    end if
+
+    // Update history
+    prev_sample <= i_detection_signal;
+  end seq
+end module sync_pos_neg_edge_detector

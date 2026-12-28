@@ -1,0 +1,3 @@
+Repair hypothesis: the harness failed because port names didn't match the evaluator's expectations — I used m0_read/m1_read/s_read but the test expects m0_ready/m1_ready/s_ready. Reset behavior matched the spec (asynchronous active-low rst_n), so no reset changes were needed.
+
+Fix implemented: renamed ports and internal signals (m0_read→m0_ready, m1_read→m1_ready, s_read→s_ready) and updated all uses. Maintained one-cycle latency with a two-entry queue; simultaneous arrivals are resolved by the AFINITY parameter; slave ready is forwarded to the selected master. Verilator lint passes locally. I recorded the diagnosis and change in repair_ledger.md.

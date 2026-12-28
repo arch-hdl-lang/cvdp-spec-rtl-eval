@@ -1,0 +1,82 @@
+// ARCH implementation of a two-master bus arbiter
+// - Priority: req2 over req1 when both asserted
+// - Asynchronous active-high reset
+// - Registered grants updated from the computed next state
+
+module cvdp_copilot_bus_arbiter
+  port reset: in Reset<Async, High>;
+  port clk:   in Clock<SysDomain>;
+  port req1:  in Bool;
+  port req2:  in Bool;
+  // Registered outputs (match Verilog "output reg")
+  port reg grant1: out Bool reset reset => 0;
+  port reg grant2: out Bool reset reset => 0;
+
+  // State encodings (sized literals used inline to avoid cross-width warnings)
+
+  // State register
+  reg state: UInt<3> reset reset => 3'b000;
+
+  // Combinational next-state logic
+  wire next_state: UInt<3>;
+  comb
+    // default hold
+    next_state = state;
+
+    if state == 3'b000
+      // prioritize req2 when both asserted
+      if req2
+        next_state = 3'b010;
+      elsif req1
+        next_state = 3'b001;
+      else
+        next_state = 3'b000;
+      end if
+
+    elsif state == 3'b001
+      // if req2 arrives, switch to GRANT_2 (higher priority)
+      if req2
+        next_state = 3'b010;
+      // if req1 deasserts, move to CLEAR to drop grant before IDLE/other
+      elsif not req1
+        next_state = 3'b011;
+      else
+        next_state = 3'b001;
+      end if
+
+    elsif state == 3'b010
+      // hold while req2 asserted; if req2 deasserts and req1 is
+      // still active, transfer directly to GRANT_1 (no extra clear
+      // cycle). Otherwise go to CLEAR to drop grants.
+      if not req2
+        if req1
+          next_state = 3'b001;
+        else
+          next_state = 3'b011;
+        end if
+      else
+        next_state = 3'b010;
+      end if
+
+    elsif state == 3'b011
+      // after clearing, respond to requests (req2 still prioritized)
+      if req2
+        next_state = 3'b010;
+      elsif req1
+        next_state = 3'b001;
+      else
+        next_state = 3'b000;
+      end if
+
+    end if
+  end comb
+
+  // Sequential update: state and registered grants update on clock edge.
+  seq on clk rising
+    state <= next_state;
+    // drive grants from the *next* state as required by the spec
+    grant1 <= (next_state == 3'b001);
+    grant2 <= (next_state == 3'b010);
+  end seq
+
+end module cvdp_copilot_bus_arbiter

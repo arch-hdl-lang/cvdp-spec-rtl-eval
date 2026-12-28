@@ -1,0 +1,75 @@
+//! ---
+//! spec_md: doc/specs/matrix_multiplier.md
+//! tags: [matrix, multiplier, combinational]
+//! ---
+//!
+//! Parameterized combinational matrix multiplier. Multiplies matrix_a (ROW_A x COL_A)
+//! with matrix_b (ROW_B x COL_B). Flattening follows the convention in the problem
+//! statement: the element with smallest row/col indices (e.g. a11) is at the LSB.
+
+/// Parameterized combinational matrix multiplier.
+module matrix_multiplier
+  param ROW_A: const = 4;
+  param COL_A: const = 4;
+  param ROW_B: const = 4;
+  param COL_B: const = 4;
+  param INPUT_DATA_WIDTH: const = 8;
+  // default sized to hold products and summed accumulation across COL_A terms
+  param OUTPUT_DATA_WIDTH: const = 2 * INPUT_DATA_WIDTH + $clog2(COL_A);
+
+  // Flattened input vectors: LSB holds element (row=0,col=0), MSB holds last element
+  port matrix_a: in UInt<ROW_A * COL_A * INPUT_DATA_WIDTH>;
+  port matrix_b: in UInt<ROW_B * COL_B * INPUT_DATA_WIDTH>;
+  port matrix_c: out UInt<ROW_A * COL_B * OUTPUT_DATA_WIDTH>;
+
+  // index widths for flat element indexing (separate per-matrix to avoid wrap)
+  local param IDX_W_A: const = $clog2(ROW_A * COL_A + 1);
+  local param IDX_W_B: const = $clog2(ROW_B * COL_B + 1);
+  local param IDX_W_C: const = $clog2(ROW_A * COL_B + 1);
+
+  // Internal storage for computed elements as a flat vector indexed by idx = r*COL_B + c
+  wire c_elems: unpacked Vec<UInt<OUTPUT_DATA_WIDTH>, ROW_A * COL_B>;
+
+  // temporary wires used inside unrolled loops (declare here; assigned in comb)
+  wire idx_w: UInt<IDX_W_C>;
+  wire a_idx_w: UInt<IDX_W_A>;
+  wire b_idx_w: UInt<IDX_W_B>;
+  wire a_elem_w: UInt<INPUT_DATA_WIDTH>;
+  wire b_elem_w: UInt<INPUT_DATA_WIDTH>;
+  wire prod_w: UInt<INPUT_DATA_WIDTH * 2>;
+  wire prod_ext_w: UInt<OUTPUT_DATA_WIDTH>;
+
+  // combinational computation
+  comb
+    for r in 0..(ROW_A - 1)
+      for c in 0..(COL_B - 1)
+        idx_w = (r * COL_B + c);
+        // initialize accumulation for this element
+        c_elems[idx_w] = 0;
+        for k in 0..(COL_A - 1)
+          // compute indices into flattened inputs
+          a_idx_w = (r * COL_A + k);
+          b_idx_w = (k * COL_B + c);
+
+          // extract elements
+          a_elem_w = matrix_a[(a_idx_w * INPUT_DATA_WIDTH) + INPUT_DATA_WIDTH - 1 : (a_idx_w * INPUT_DATA_WIDTH)];
+          b_elem_w = matrix_b[(b_idx_w * INPUT_DATA_WIDTH) + INPUT_DATA_WIDTH - 1 : (b_idx_w * INPUT_DATA_WIDTH)];
+
+          // multiply and widen then accumulate
+          prod_w = a_elem_w *% b_elem_w;
+          prod_ext_w = prod_w.zext<OUTPUT_DATA_WIDTH>();
+          c_elems[idx_w] = c_elems[idx_w] + prod_ext_w;
+        end for
+      end for
+    end for
+
+    // pack computed elements back into flattened matrix_c
+    for r in 0..(ROW_A - 1)
+      for c in 0..(COL_B - 1)
+        idx_w = (r * COL_B + c);
+        matrix_c[(idx_w * OUTPUT_DATA_WIDTH) + OUTPUT_DATA_WIDTH - 1 : (idx_w * OUTPUT_DATA_WIDTH)] = c_elems[idx_w];
+      end for
+    end for
+  end comb
+
+end module matrix_multiplier

@@ -1,0 +1,5 @@
+Repair hypothesis: iverilog failed because present_state_r (and next_state_r) were referenced before they were declared. Reset behavior already matched the spec (active-low asynchronous negedge rst) so I did not change it.
+
+Fix applied: moved the declarations of present_state_r and next_state_r ahead of their uses, then re-ran lint/compile checks (verilator lint-only passes; iverilog shows only a non-fatal warning about unique case handling). Also added repair_ledger.md recording the diagnosis and change.
+
+Design decisions: Moore FSM with 11 encoded states, active-low asynchronous reset, signed 4-bit weights/bias and modular arithmetic, inputs/sample latched on STATE_1 and updates applied on STATE_8, combinational gate_target submodule for target selection. The corrected RTL is saved as ./hebb_gates.sv.

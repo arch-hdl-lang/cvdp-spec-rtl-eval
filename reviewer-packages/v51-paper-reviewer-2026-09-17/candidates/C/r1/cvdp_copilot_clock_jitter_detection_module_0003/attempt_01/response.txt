@@ -1,0 +1,3 @@
+I implemented clock_jitter_detection_module.arch per the spec.
+
+Design notes: synchronous (posedge clk) sampling of system_clk with a prev_system_clk register; a CNT_W-sized cycle counter counts clk cycles between sampled rising edges and is reset on each detected rising edge. The first observed rising edge seeds the baseline; on each subsequent rising edge the measured interval is compared to JITTER_THRESHOLD with a ±1 tolerance; a one-cycle pulse is produced on output jitter_detected when the absolute deviation > 1. Synchronous reset clears all state.

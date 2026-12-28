@@ -1,0 +1,1 @@
+I implemented the axis_upscale module, linted with Verilator and compiled with Icarus (both succeed). The design uses a single registered output stage (skid buffer) with combinational bypass when empty; formatting obeys dfmt_enable/dfmt_type/dfmt_se, active-low synchronous reset clears the register and forces outputs to zero.

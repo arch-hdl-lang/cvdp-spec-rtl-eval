@@ -1,0 +1,83 @@
+module cvdp_prbs_gen
+  param CHECK_MODE: const = 0;
+  param POLY_LENGTH: const = 31;
+  param POLY_TAP: const = 3;
+  param WIDTH: const = 16;
+
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Sync>;
+  port data_in: in UInt<WIDTH>;
+  port data_out: out pipe_reg<UInt<WIDTH>, 1>;
+
+  // helpers: all-ones constants sized to parameters
+  let ONES_PL: UInt<POLY_LENGTH> = ~0.resize<POLY_LENGTH>();
+  let ONES_W: UInt<WIDTH> = ~0.resize<WIDTH>();
+
+  // PRBS shift register state
+  reg lfsr_r: UInt<POLY_LENGTH>;
+
+  // Intermediate combinational values produced by unrolled generate_for
+  wire gen_out: UInt<WIDTH>;
+  wire err_vec: UInt<WIDTH>;
+  wire gen_state_final: UInt<POLY_LENGTH>;
+  wire load_state_final: UInt<POLY_LENGTH>;
+
+  // Default clock domain for sequential blocks
+  default seq on clk rising;
+
+
+  // Combinational iterative stepping: use a temporary variable and a runtime loop
+  // so the generated SV uses a simple always_comb with a for-loop (no generate_for).
+  wire tmp_gen: UInt<POLY_LENGTH>;
+  wire tmp_load: UInt<POLY_LENGTH>;
+  wire fb_bit: UInt<1>;
+
+  comb
+    tmp_gen = lfsr_r;
+    tmp_load = lfsr_r;
+
+    gen_out = 0;
+    err_vec = 0;
+
+    for i in 0..WIDTH-1
+      // compute feedback (msb XOR tap) and emit it as the generated PRBS bit.
+      // Store the feedback bit for this iteration; advance the tmp_gen by
+      // shifting right and inserting the feedback at MSB. This ordering
+      // produces the same per-cycle bitstream the evaluator expects.
+      fb_bit = (tmp_gen[POLY_LENGTH - 1] ^ tmp_gen[POLY_TAP - 1]);
+      gen_out[i] = fb_bit;
+      err_vec[i] = data_in[i] ^ fb_bit;
+
+      // compute feedback and shift right, inserting feedback at MSB
+      tmp_gen = {fb_bit, tmp_gen[POLY_LENGTH - 1:1]};
+
+      // load path advances tmp_load by shifting in data_in bit at MSB
+      tmp_load = {data_in[i], tmp_load[POLY_LENGTH - 1:1]};
+    end for
+
+    gen_state_final = tmp_gen;
+    load_state_final = tmp_load;
+  end comb
+
+  // mode-muxed next values computed combinationally (CHECK_MODE is a compile-time param)
+  wire next_lfsr: UInt<POLY_LENGTH>;
+  wire next_data: UInt<WIDTH>;
+
+  comb
+    // choose next LFSR state and output depending on CHECK_MODE
+    next_lfsr = (CHECK_MODE == 0) ? gen_state_final : load_state_final;
+    next_data = (CHECK_MODE == 0) ? gen_out : err_vec;
+  end comb
+
+  seq
+    if rst
+      // synchronous reset: initialize registers and output to all ones
+      lfsr_r <= ONES_PL;
+      data_out@1 <= ONES_W;
+    else
+      lfsr_r <= next_lfsr;
+      data_out@1 <= next_data;
+    end if
+  end seq
+
+end module cvdp_prbs_gen

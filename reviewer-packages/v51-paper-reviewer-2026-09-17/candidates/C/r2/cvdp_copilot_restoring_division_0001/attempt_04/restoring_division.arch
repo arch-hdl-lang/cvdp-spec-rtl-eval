@@ -1,0 +1,107 @@
+/* verilator lint_off SYNCASYNCNET */
+/// Restoring-division unit implementing unsigned restoring division.
+/// Parameterized by WIDTH; performs iterative restoring division over WIDTH iterations.
+fsm restoring_division
+  param WIDTH: const = 6;
+
+  // Clock and active-low asynchronous reset
+  port clk:  in Clock<SysDomain>;
+  port rst:  in Reset<Async, Low>;
+
+  port start:    in Bool;
+  port dividend: in UInt<WIDTH>;
+  port divisor:  in UInt<WIDTH>;
+
+  port quotient: out UInt<WIDTH>;
+  port remainder: out UInt<WIDTH>;
+  port valid:    out Bool;
+
+  // Local widths and counters
+  local param REM_W: const = WIDTH + 1;
+  local param COUNT_W: const = $clog2(WIDTH + 1);
+
+  // Datapath registers (reset to zero)
+  reg dividend_sh: UInt<WIDTH> reset rst => 0;
+  reg divisor_r:   UInt<WIDTH> reset rst => 0;
+  reg rem_sh:      UInt<REM_W> reset rst => 0;
+  reg quotient_sh: UInt<WIDTH> reset rst => 0;
+  reg cnt:         UInt<COUNT_W> reset rst => 0;
+  // Finish flag set when the final iteration has been started; used to
+  // produce a one-cycle valid pulse in the following cycle without
+  // relying on subtle transition ordering of updated counters.
+  reg finished_r:  Bool reset rst => false;
+
+  // Combinational helpers (visible to seq blocks): shifted remainder candidate and
+  // zero-extended divisor for the comparison/subtract step.
+  let next_rem: UInt<REM_W> = (rem_sh << 1) | dividend_sh[WIDTH - 1].zext<REM_W>();
+  let divisor_ext: UInt<REM_W> = divisor_r.zext<REM_W>();
+
+  // Outputs are driven by the FSM's default comb (below).  See fsm default block.
+
+  // FSM controlling the iterative restoring division
+  state [IDLE, RUN, DONE]
+  default state IDLE;
+
+  // Default combinational outputs applied in every state unless overridden.
+  default
+    comb
+      quotient = quotient_sh;
+      remainder = rem_sh.trunc<WIDTH>();
+      valid = false;
+    end comb
+  end default
+
+    state IDLE
+      // Capture inputs on the cycle start is asserted and move to RUN
+      seq on clk rising
+        if start
+          dividend_sh <= dividend;
+          divisor_r   <= divisor;
+          rem_sh      <= 0;
+          quotient_sh <= 0;
+          cnt <= WIDTH.resize<COUNT_W>();
+          finished_r <= false;
+        end if
+      end seq
+
+      -> RUN when start;
+    end state IDLE
+
+    state RUN
+      // Iterative step: shift-in next dividend bit, attempt subtract, set quotient bit
+      seq on clk rising
+        if cnt != 0
+          // shift dividend left to bring next bit to MSB on subsequent iteration
+          dividend_sh <= dividend_sh << 1;
+
+          if next_rem >= divisor_ext
+            rem_sh <= next_rem -% divisor_ext;           // keep subtraction result
+            quotient_sh <= (quotient_sh << 1) | 1;
+          else
+            rem_sh <= next_rem;                          // restore (keep shifted value)
+            quotient_sh <= (quotient_sh << 1);          // append 0
+          end if
+
+          // schedule counter decrement and set finished flag when this
+          // iteration is the final one (cnt == 1). finished_r will be
+          // visible in the following clock cycle so DONE can assert then.
+          finished_r <= (cnt == 1);
+          cnt <= cnt -% 1;
+        end if
+      end seq
+
+      // Transition to DONE one cycle after the final iteration by
+      // observing finished_r (which was set during the last iteration).
+      -> DONE when finished_r;
+      -> RUN when !finished_r;    // otherwise remain in RUN
+    end state RUN
+
+    state DONE
+      comb
+        valid = true;
+      end comb
+
+      // Return to IDLE unconditionally next cycle (single-cycle valid pulse)
+      -> IDLE;
+    end state DONE
+end fsm restoring_division

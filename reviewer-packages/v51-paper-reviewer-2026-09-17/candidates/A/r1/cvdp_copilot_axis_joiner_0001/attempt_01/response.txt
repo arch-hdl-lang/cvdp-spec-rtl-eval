@@ -1,0 +1,22 @@
+I wrote ./axis_joiner.arch and built/lin ted it successfully.
+
+What I implemented
+- Top-level ARCH module axis_joiner (exports axis_joiner.sv).
+- Three AXIS inputs (tdata[7:0], tvalid, tready, tlast) merged to one AXIS output (tdata/tvalid/tready/tlast plus tuser[1:0]).
+- Priority arbitration (1 → 2 → 3) while idle; once a stream is selected, the module services that stream until its packet tlast is transferred.
+- One-deep internal buffer (buf_valid + buf_tdata/tlast/tuser) to tolerate downstream de-assertion of m_axis_tready and ensure lossless transfer of an in-flight beat.
+- Busy flag is asserted whenever not idle or the buffer holds data.
+- Asynchronous active-high reset used to initialize state and buffer.
+- TAGs: 1, 2, 3 encoded into m_axis_tuser (2 bits).
+
+Notes on design choices and housekeeping
+- I called arch_advise with feature=true ("axis stream joiner fsm arbitration buffer tuser tag"); it returned a related AXIS design reference (axis_upscale). That advice was used only as a protocol/design reference and did not change the core arbitration/buffering approach.
+- I inspected module and fsm syntax (get_construct_syntax) before coding.
+- I implemented the FSM as an explicit 2-bit state register inside the module rather than using a top-level ARCH fsm construct because the required top-level artifact is a module named axis_joiner; a separate top-level fsm would not produce the required single-module top-level and nesting a top-level fsm construct inside the module is not the intended usage. The explicit state reg preserves the FSM semantics and timing required by the spec.
+- Built and linted with arch_build_and_lint; Verilator lint passed.
+
+Files produced
+- axis_joiner.arch (source)
+- axis_joiner.sv (generated)
+
+If you want, I can (1) adjust arbitration to true round-robin, (2) make the buffer deeper, or (3) expose configurable tag widths.

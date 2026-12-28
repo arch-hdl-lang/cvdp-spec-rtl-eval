@@ -1,0 +1,3 @@
+Done — I implemented and checked qam16_mapper_interpolated.arch.
+
+Design notes: combinational module, parameterized N (even), IN_WIDTH=4 and OUT_WIDTH=3 preserved as ports/params. Each 4-bit symbol maps MSBs→I and LSBs→Q using levels {-3,-1,1,3}; pairwise interpolants are arithmetic means (sum via OUT_WIDTH+1 then >>1). Outputs I and Q are packed as (N + N/2) samples of OUT_WIDTH bits in the requested order (symbol, interpolant, next symbol). I ran ARCH typecheck and Verilator lint; build passes.

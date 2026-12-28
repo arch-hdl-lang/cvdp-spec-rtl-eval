@@ -1,0 +1,5 @@
+Hypothesis: a write-to-clear and a match could both schedule nonblocking updates to match_flag in the same clock edge; the later nonblocking assignment (match set) could override the clear, so a status-clear write did not appear cleared on immediate readback. Reset behavior already matched the spec (async active-high, clears regs).
+
+Change made: refactored the sequential logic to compute next_* temporaries and commit them once at the clock edge so writes (including status clear) take precedence over match handling in the same cycle. Added a one-cycle clear_mask suppression and lint pragmas. Verilator lint now passes locally.
+
+I updated ./ttc_counter_lite.sv with this fix and noted the repair in repair_ledger.md.

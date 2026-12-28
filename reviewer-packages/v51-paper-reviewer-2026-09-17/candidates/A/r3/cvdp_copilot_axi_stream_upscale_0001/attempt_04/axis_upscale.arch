@@ -1,0 +1,72 @@
+//! ---
+//! spec_md: doc/specs/axis_upscale.md
+//! tags: [axi_stream, upsizer, sign_extend]
+//! ---
+//!
+//! Upsize 24-bit AXI-stream payloads to 32-bit with optional MSB inversion
+//! and sign/zero extension controlled by dfmt_enable/dfmt_type/dfmt_se.
+
+/// AXI stream upscaler (24 -> 32 bits) with one registered output stage.
+/// Applies optional MSB inversion (dfmt_type) and sign extension (dfmt_se)
+/// when dfmt_enable is asserted. Synchronous active-low reset clears outputs.
+module axis_upscale
+  port clk: in Clock<SysDomain>;
+  port resetn: in Reset<Sync, Low>;
+
+  port dfmt_enable: in Bool;
+  port dfmt_type: in Bool;
+  port dfmt_se: in Bool;
+
+  port s_axis_valid: in Bool;
+  port s_axis_data: in UInt<24>;
+  port m_axis_ready: in Bool;
+
+  port s_axis_ready: out Bool;
+  port m_axis_valid: out pipe_reg<Bool, 1> reset resetn => false;
+  port m_axis_data: out pipe_reg<UInt<32>, 1> reset resetn => 0;
+
+  /// Single-stage registered output (stage) that holds an accepted beat
+  /// until the master accepts it. s_axis_ready is deasserted when stage
+  /// is occupied to prevent zero-cycle bypass or duplication.
+  reg stage_valid: Bool reset resetn => false;
+  reg stage_data: UInt<32> reset resetn => 0;
+
+  // Combinational ready: accept only when stage is free.
+  let s_axis_ready = !stage_valid;
+
+  // Formatting: compute fbit (optionally inverted MSB), upper replication,
+  // and the 32-bit formatted word.
+  let msb: Bool = s_axis_data[23];
+  let fbit: Bool = dfmt_type ? !msb : msb;
+  let upper: UInt<8> = dfmt_se ? {8{fbit}} : 0;
+  let lower: UInt<24> = {fbit, s_axis_data[22:0]};
+  let zero8: UInt<8> = 0;
+  let formatted: UInt<32> = dfmt_enable ? {upper, lower} : {zero8, s_axis_data};
+
+  let accept: Bool = s_axis_valid && s_axis_ready;
+
+  default seq on clk rising;
+  seq
+    // Default: drive registered outputs from the stage.
+    m_axis_data@1 <= stage_data;
+    m_axis_valid@1 <= stage_valid;
+
+    if (accept)
+      // On accept, capture the formatted word into the stage and also
+      // drive the registered outputs next cycle so the new beat appears
+      // on m_axis_data/m_axis_valid without a zero-cycle bypass.
+      stage_data <= formatted;
+      stage_valid <= true;
+
+      m_axis_data@1 <= formatted;
+      m_axis_valid@1 <= true;
+
+    elsif (stage_valid && m_axis_ready)
+      // Master accepted the staged beat this cycle; clear the stage and
+      // deassert the output in the next cycle.
+      stage_valid <= false;
+      m_axis_valid@1 <= false;
+    end if
+  end seq
+
+end module axis_upscale

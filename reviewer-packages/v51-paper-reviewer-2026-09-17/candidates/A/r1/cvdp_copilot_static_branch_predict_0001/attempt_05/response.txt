@@ -1,0 +1,1 @@
+Hypothesis: the testbench drives register_addr_i with a 32-bit value; our prior port was UInt<5] causing an OverflowError. I widened register_addr_i to UInt<32> and rebuilt. The ARCH now builds and lints cleanly.

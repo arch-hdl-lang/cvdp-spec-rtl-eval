@@ -1,0 +1,17 @@
+I've written and type-checked cvdp_copilot_bus_arbiter.arch and built the SystemVerilog output successfully.
+
+Design decisions (brief):
+- Implemented as an ARCH fsm named cvdp_copilot_bus_arbiter (top-level) with states IDLE, GRANT_1, GRANT_2, CLEAR.
+- Ports: async active-high reset (Reset<Async>), clk (Clock<SysDomain>), req1/req2 inputs, grant1/grant2 as 1-cycle pipe_reg outputs with reset-driven default deassert.
+- Priority: req2 is checked first in transitions so GRANT_2 wins simultaneous requests.
+- CLEAR state used to deassert grants when requests are released.
+- Grants are updated in sequential state bodies so they are registered and reset asynchronously.
+
+arch_advise call:
+- Query: "fsm arbiter priority req2 req1" (feature=true). It returned related priority/arbiter examples (priority-encoder, AXIS joiner) that confirmed the priority-by-order pattern; that guidance influenced checking for a simple priority-by-order FSM and using the CLEAR intermediary state.
+
+Files produced:
+- cvdp_copilot_bus_arbiter.arch (source)
+- cvdp_copilot_bus_arbiter.sv (generated)
+
+If you want, I can run a quick local Icarus simulation copy or adjust output timing/latency behavior.

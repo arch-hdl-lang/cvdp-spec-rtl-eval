@@ -1,0 +1,1 @@
+I've implemented cascaded_adder.arch, followed the two-cycle latency (capture input when i_valid, compute combinational cascaded sum, then register output), used active-low asynchronous reset rst_n, and sized outputs to IN_DATA_WIDTH + $clog2(IN_DATA_NS). The source compiles (arch check/build) and Verilator lint passes.

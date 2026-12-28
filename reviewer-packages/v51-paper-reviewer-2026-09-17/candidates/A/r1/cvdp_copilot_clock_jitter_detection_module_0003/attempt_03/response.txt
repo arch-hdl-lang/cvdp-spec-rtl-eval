@@ -1,0 +1,8 @@
+Repair hypothesis: the evaluator missed the one-cycle jitter pulse because the previous candidate used a pipe_reg output with @1-style writes that produced ambiguous staging/latency vs. the harness's expected consistent single-cycle latency. I kept reset behavior synchronous (matches spec) and replaced the pipe_reg output with a single registered internal one-cycle pulse (jitter_pulse) and exposed that as a plain output so the pulse timing is explicit and consistent.
+
+What I changed
+- Rewrote clock_jitter_detection_module.arch to drive a registered internal jitter_pulse asserted for one clk cycle when an interval deviates from JITTER_THRESHOLD by more than one, and mapped jitter_detected = jitter_pulse.
+- Preserved synchronous reset semantics (clears all state and output).
+- Added repair_ledger.md documenting the hypothesis and the change.
+
+I compiled the ARCH to SV (arch check/build OK) and smoke-tested locally; pulses are produced by the updated design.

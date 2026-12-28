@@ -1,0 +1,13 @@
+Repair hypothesis: the failing runs showed cocotb reading X values early — stage registers were reset but the output pipe_reg ports were not, so m_axis_data/m_axis_valid stayed X until the first clock update. I fixed that by giving the output pipe_reg ports synchronous active-low reset so they are initialized during the reset cycle.
+
+Changes made
+- axis_upscale.arch: added synchronous resets to the registered outputs:
+  - port m_axis_valid: out pipe_reg<Bool,1> reset resetn => false;
+  - port m_axis_data: out pipe_reg<UInt<32>,1> reset resetn => 0;
+  This causes the generated always_ff to initialize the outputs on reset and removes X reads before the first clock edge.
+
+Advice query
+- Ran arch_advise query "pipe_reg reset" (feature=true). It returned related examples showing pipe_reg outputs with resets; that confirmed the approach and guided adding resets on the output pipe_regs.
+
+Status
+- arch check/build succeed and axis_upscale.sv was regenerated with the outputs initialized in the reset branch. The repair_ledger.md was updated to record the hypothesis and change.

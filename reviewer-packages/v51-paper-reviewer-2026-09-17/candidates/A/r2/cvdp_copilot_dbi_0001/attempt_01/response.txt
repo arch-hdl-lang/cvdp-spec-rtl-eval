@@ -1,0 +1,5 @@
+I implemented dbi_enc.arch and verified it compiles/lints.
+
+Design notes: asynchronous active-low reset; splits data_in[39:0] into two 20-bit groups, compares each group to a stored prev_data (initialized to 0), counts differing bits with a small runtime for-loop popcount, sets dbi_cntrl[1]/[0] when the per-group diff count > 10, generates per-group inverted-or-pass-through codewords, emits data_out and dbi_cntrl as 1-cycle pipe_reg outputs, and stores next_out into prev_data for the next comparison.
+
+I ran arch_advise with query "dbi encoder data bus inversion popcount xor 20-bit group" (feature=true); it returned prior DBI encoder examples which guided the module-level structure and reset/prev-data handling. The file ./dbi_enc.arch is written and built successfully.

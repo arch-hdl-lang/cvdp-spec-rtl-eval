@@ -1,0 +1,109 @@
+{
+  "problem": "cvdp_copilot_unpacker_one_hot_0001",
+  "top_module": "unpack_one_hot",
+  "passed": true,
+  "row": {
+    "problem": "cvdp_copilot_unpacker_one_hot_0001",
+    "top_module": "unpack_one_hot",
+    "candidate": "runs/2026-09/gpt5-mini-cumulative-v51/runs/arch-full/run3/cvdp_copilot_unpacker_one_hot_0001/attempt_01/unpack_one_hot.arch",
+    "archived_first_pass": "pass",
+    "archived_final": "pass",
+    "archived_passing_attempt": "0",
+    "arch_build_ok": "True",
+    "sim_result": "pass",
+    "wall_time_s": "2.8",
+    "sv_identical": "False",
+    "outcome_changed": "False",
+    "runtime": "osvb-docker",
+    "lane": "arch",
+    "seeds": "1,2,3,4,5",
+    "seed_results": "pass,pass,pass,pass,pass",
+    "draw_dependent": "False",
+    "first_pass_multiseed": "pass,pass,pass,pass,pass",
+    "final_multiseed": "pass,pass,pass,pass,pass",
+    "passing_attempt": 0,
+    "attempts": 0,
+    "artifact_followups": 0,
+    "initial_raw_artifact": "pass",
+    "initial_final_artifact": "pass",
+    "tokens_in": 33264,
+    "tokens_out": 15210,
+    "cache_write": null,
+    "cache_read": 449280,
+    "wall_s": 168.1
+  },
+  "attempts": [
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 0,
+        "raw_check": "pass",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "pass",
+              "sha256": "22ff7ac6d4946415063a15752f947a635fdadf9d39cda2ebae3acba3bacb6c7a",
+              "wall_s": 0.01895733387209475
+            },
+            "cumulative_usage": {
+              "totalTokens": 497754,
+              "inputTokens": 482544,
+              "cachedInputTokens": 449280,
+              "outputTokens": 15210,
+              "reasoningOutputTokens": 9024
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_unpacker_one_hot_0001",
+      "top_module": "unpack_one_hot",
+      "attempt": 1,
+      "kind": "first_pass",
+      "prompt_sha256": "9f593695b989276ef86607f01417e5d57224a555df183ec4e7af14e23fe01f5d",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0b18f-1a55-7ff1-a899-74f89cec18e9"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 164.9,
+      "usage": {
+        "input_tokens": 33264,
+        "output_tokens": 15210,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 449280
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "mcp__arch-hdl-release-v0722__get_construct_syntax",
+        "mcp__arch-hdl-release-v0722__get_construct_syntax",
+        "mcp__arch-hdl-release-v0722__get_construct_syntax",
+        "mcp__arch-hdl-release-v0722__get_construct_syntax",
+        "mcp__arch-hdl-release-v0722__read_arch_file",
+        "mcp__arch-hdl-release-v0722__read_arch_file",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__arch_advise",
+        "mcp__arch-hdl-release-v0722__arch_build_and_lint"
+      ],
+      "n_tool_calls": 13,
+      "arch_advise_calls": 1,
+      "candidate_present": true,
+      "candidate_sha256": "22ff7ac6d4946415063a15752f947a635fdadf9d39cda2ebae3acba3bacb6c7a",
+      "gate": {
+        "status": "pass",
+        "seed_results": "pass,pass,pass,pass,pass",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 3.2
+      }
+    }
+  ]
+}

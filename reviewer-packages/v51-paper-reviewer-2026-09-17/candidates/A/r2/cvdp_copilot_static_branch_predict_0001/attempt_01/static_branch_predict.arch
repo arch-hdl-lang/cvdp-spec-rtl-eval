@@ -1,0 +1,58 @@
+//! ---
+//! spec_md: doc/specs/static_branch_predict.md
+//! tags: [branch, jump, riscv, predictor]
+//! ---
+//!
+//! Static combinational branch/jump predictor for RV32I/RV32C (compressed instructions
+//! are provided in their 32-bit uncompressed equivalent). Predicts taken when
+//! a jump (JAL/JALR/C.J/C.JAL) or when a conditional branch has a negative offset.
+
+/// Static branch/jump predictor (combinational).
+///
+/// Inputs: fetch_rdata_i (32-bit instruction), fetch_pc_i (current PC), fetch_valid_i.
+/// Outputs: predict_branch_taken_o, predict_branch_pc_o (pc + sign-extended imm)
+module static_branch_predict
+  port fetch_rdata_i: in UInt<32>;
+  port fetch_pc_i: in UInt<32>;
+  port fetch_valid_i: in Bool;
+
+  port predict_branch_taken_o: out Bool;
+  port predict_branch_pc_o: out UInt<32>;
+
+  //! Local opcode constants (typed to avoid width-expansion warnings)
+  local param OPCODE_BRANCH: UInt<7> = 7'h63;
+  local param OPCODE_JAL: UInt<7> = 7'h6F;
+  local param OPCODE_JALR: UInt<7> = 7'h67;
+
+  // Alias for instruction
+  let instr: UInt<32> = fetch_rdata_i;
+  let opcode: UInt<7> = instr[6:0];
+
+  // Instruction class detection (uncompressed or uncompressed-equivalent)
+  let instr_j: Bool = opcode == OPCODE_JAL;
+  let instr_jr: Bool = opcode == OPCODE_JALR; // JALR/I-type immediate
+  let instr_b: Bool = opcode == OPCODE_BRANCH;
+
+  // Immediate extraction and sign-extension per RISC-V encoding
+  // J-type: { imm[20], imm[10:1], imm[11], imm[19:12], 1'b0 }
+  let imm_j_type: UInt<32> = {{12{instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0};
+
+  // B-type: { imm[12], imm[10:5], imm[4:1], imm[11], 1'b0 }
+  // sign-extend from bit imm[12] (instr[31])
+  let imm_b_type: UInt<32> = {{19{instr[31]}}, instr[31], instr[7], instr[30:25], instr[11:8], 1'b0};
+
+  // I-type (JALR) immediate: instr[31:20] sign-extended
+  let imm_i_type: UInt<32> = {{20{instr[31]}}, instr[31:20]};
+
+  // Select the immediate according to the detected instruction class
+  let branch_imm: UInt<32> = instr_j ? imm_j_type : (instr_jr ? imm_i_type : (instr_b ? imm_b_type : 0));
+
+  // Branch taken heuristic: jumps always taken; conditional branches taken when offset is negative
+  let instr_b_taken: Bool = instr_b && imm_b_type[31];
+  let predicted_taken: Bool = fetch_valid_i && (instr_j || instr_jr || instr_b_taken);
+
+  // Outputs (combinational)
+  let predict_branch_taken_o = predicted_taken;
+  let predict_branch_pc_o = fetch_pc_i +% branch_imm;
+
+end module static_branch_predict

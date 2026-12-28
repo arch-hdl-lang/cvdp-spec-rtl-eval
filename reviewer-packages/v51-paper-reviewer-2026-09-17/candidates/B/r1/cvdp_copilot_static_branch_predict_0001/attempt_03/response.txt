@@ -1,0 +1,5 @@
+Hypothesis: the testbench expects the predicted target address to be driven whenever a supported control-transfer instruction is fetched (fetch_valid_i==1), even when the static prediction is "not taken". My previous candidate zeroed predict_branch_pc_o whenever predict_branch_taken_o was 0, causing the mismatch.
+
+Change made: always drive predict_branch_pc_o = fetch_pc_i + branch_imm for supported instructions (JAL, JALR, B-type) when fetch_valid_i is asserted; keep predict_branch_taken_o per spec (jumps always taken, branches taken if offset sign is negative). Also preserved the register_addr_i input required by the harness.
+
+All done in ./static_branch_predict.sv; code lints with Verilator and compiles with Icarus (per local checks).

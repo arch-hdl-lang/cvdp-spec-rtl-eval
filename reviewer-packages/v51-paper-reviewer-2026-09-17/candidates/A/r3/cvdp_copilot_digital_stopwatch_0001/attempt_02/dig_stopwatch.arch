@@ -1,0 +1,109 @@
+//! ---
+//! spec_md: doc/specs/dig_stopwatch.md
+//! tags: [stopwatch, clock-divider, counters]
+//! refs: []
+//! ---
+//!
+//! Digital stopwatch: counts seconds/minutes and sets an hour flag when one hour elapses.
+//! Produces a one-clock-cycle pulse once per second derived from the input clock frequency
+//! parameter CLK_FREQ. Async active-high reset; start_stop gates counting while preserving
+//! partial progress of the internal divider.
+
+/// Digital stopwatch module. Counts 0..59 seconds, 0..59 minutes and sets hour=1 after one hour.
+module dig_stopwatch
+  param CLK_FREQ: const = 50000000;
+
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port start_stop: in Bool;
+
+  port seconds: out UInt<6>;
+  port minutes: out UInt<6>;
+  port hour: out Bool;
+
+  //! Implementation notes:
+  //! - Internal cycle counter counts up to CLK_FREQ-1 when running; a single-cycle pulse
+  //!   is generated when the counter wraps, and counters update on that event.
+  //! - When hour becomes 1 the stopwatch holds at 1 hour, 0 minutes, 0 seconds until reset.
+  //! - Pausing (start_stop low) freezes the divider and time counters so partial progress resumes.
+
+  local param DIV: const = CLK_FREQ;
+  local param CNT_W: const = $clog2(DIV + 1);
+  let DIV_MAX: UInt<CNT_W> = (DIV - 1).trunc<CNT_W>();
+
+  reg div_count: UInt<CNT_W> reset reset => 0;
+  reg sec_r: UInt<6> reset reset => 0;
+  reg min_r: UInt<6> reset reset => 0;
+  reg hour_r: Bool reset reset => false;
+  reg running: Bool reset reset => false;
+
+  default seq on clk rising;
+
+  // sample control input and drive divider/counters
+  // We compute a one-clock sec_tick when the divider reaches DIV_MAX while running.
+  seq
+    // sample run/stop control every clock; this preserves paused partial divider state
+    running <= start_stop;
+
+    // divider: only advance while running and before hour reached
+    if hour_r
+      // once hour is reached hold divider and time at 1:00:00
+      div_count <= div_count;
+    else
+      if running
+        if div_count == DIV_MAX
+          div_count <= 0;
+        else
+          div_count <= div_count +% 1;
+        end if
+      else
+        div_count <= div_count;
+      end if
+    end if
+  end seq
+
+  // second tick derived from current divider state and running.
+  // Use the pre-update value of div_count (tested above) to atomically update time
+  // on the same clock edge the divider wrapped.
+  let sec_tick: Bool = (div_count == DIV_MAX) && running && !hour_r;
+
+  seq
+    if reset
+      // handled by reg reset clauses; keep explicit hold here for clarity
+      sec_r <= sec_r;
+    else
+      if hour_r
+        // hold at 1:00:00 when hour reached
+        sec_r <= 0;
+        min_r <= 0;
+        hour_r <= hour_r;
+      else
+        if sec_tick
+          // one-second event: increment time
+          if sec_r == 59
+            sec_r <= 0;
+            if min_r == 59
+              min_r <= 0;
+              hour_r <= true;
+            else
+              min_r <= min_r +% 1;
+            end if
+          else
+            sec_r <= sec_r +% 1;
+          end if
+        else
+          // no second event: hold current time
+          sec_r <= sec_r;
+          min_r <= min_r;
+          hour_r <= hour_r;
+        end if
+      end if
+    end if
+  end seq
+
+  // output bindings
+  let seconds = sec_r;
+  let minutes = min_r;
+  let hour = hour_r;
+
+end module dig_stopwatch

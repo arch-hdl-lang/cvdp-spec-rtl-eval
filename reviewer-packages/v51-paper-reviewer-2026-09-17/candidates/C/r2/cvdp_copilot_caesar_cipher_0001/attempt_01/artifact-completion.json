@@ -1,0 +1,38 @@
+{
+  "max_followups": 2,
+  "followups_used": 1,
+  "raw_check": "missing",
+  "final_check": "pass",
+  "turns": [
+    {
+      "turn": 0,
+      "check": {
+        "status": "missing",
+        "feedback": "Required file ./caesar_cipher.arch is missing. Save the complete implementation to that file.",
+        "wall_s": 0.0
+      },
+      "cumulative_usage": {
+        "totalTokens": 13109,
+        "inputTokens": 10432,
+        "cachedInputTokens": 0,
+        "outputTokens": 2677,
+        "reasoningOutputTokens": 1984
+      }
+    },
+    {
+      "turn": 1,
+      "check": {
+        "status": "pass",
+        "sha256": "d8005f083dc61dfc82fee08271ba02f5d97062992751f37f624f08029093a44e",
+        "wall_s": 0.016855916008353233
+      },
+      "cumulative_usage": {
+        "totalTokens": 172866,
+        "inputTokens": 161938,
+        "cachedInputTokens": 138624,
+        "outputTokens": 10928,
+        "reasoningOutputTokens": 6208
+      }
+    }
+  ]
+}

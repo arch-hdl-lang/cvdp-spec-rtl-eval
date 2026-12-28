@@ -1,0 +1,78 @@
+//! ---
+//! spec_md: doc/specs/unpack_one_hot.md
+//! tags: [unpack, one_hot, sign_extend]
+//! refs:
+//!   - "cvdp_copilot_unpacker_one_hot_0001"
+//! ---
+//!
+//! Unpack and sign/zero-extend segments from a 256-bit source into a 512-bit
+//! destination according to a 3-bit one-hot selector and a size flag.
+
+/// Flexible unpacker: expands packed fields from `source_reg` into
+/// byte-aligned lanes in `destination_reg` under one-hot control.
+module unpack_one_hot
+  port sign: in UInt<1>;
+  port size: in UInt<1>;
+  port one_hot_selector: in UInt<3>;
+  port source_reg: in UInt<256>;
+  port destination_reg: out UInt<512>;
+
+  // 64-byte vector to build the 512-bit destination
+  wire byte_lane: Vec<UInt<8>, 64>;
+  wire tmp_dest: UInt<512>;
+
+  // Combinational logic: compute each byte lane based on selector/size
+  comb
+    // Assign each byte lane according to the active mode
+    for i in 0..64-1
+
+      unique match one_hot_selector
+        3'b001 => // each 1-bit -> 8-bit (use 64 LSB bits of source)
+          if sign == 1
+            byte_lane[i] = unsigned(signed(source_reg[i]).sext<8>());
+          else
+            byte_lane[i] = source_reg[i].zext<8>();
+          end if
+        3'b010 => // each 2-bit -> 8-bit (use 128 LSB bits of source)
+          if sign == 1
+            byte_lane[i] = unsigned(signed(source_reg[(i * 2) +: 2]).sext<8>());
+          else
+            byte_lane[i] = source_reg[(i * 2) +: 2].zext<8>();
+          end if
+        3'b100 => // size-dependent: size==1 -> 8-bit -> 16-bit words; size==0 -> 4-bit -> 8-bit
+          if size == 1
+            if (i % 2) == 0
+              byte_lane[i] = ((sign == 1)
+                ? unsigned(signed(source_reg[(i / 2) * 8 +: 8]).sext<16>())[7:0]
+                : source_reg[(i / 2) * 8 +: 8].zext<16>()[7:0]);
+            else
+              byte_lane[i] = ((sign == 1)
+                ? unsigned(signed(source_reg[(i / 2) * 8 +: 8]).sext<16>())[15:8]
+                : source_reg[(i / 2) * 8 +: 8].zext<16>()[15:8]);
+            end if
+          else
+            if sign == 1
+              byte_lane[i] = unsigned(signed(source_reg[(i * 4) +: 4]).sext<8>());
+            else
+              byte_lane[i] = source_reg[(i * 4) +: 4].zext<8>();
+            end if
+          end if
+        _ => // default: direct map lower 32 bytes of source into low half; rest zero
+          if i < 32
+            byte_lane[i] = source_reg[(i * 8) +: 8];
+          else
+            byte_lane[i] = 8'b0;
+          end if
+      end match
+    end for
+
+    // Assemble the 64 byte lanes into the 512-bit destination (LSB: byte 0)
+    tmp_dest = 0;
+    for i in 0..64-1
+      tmp_dest = tmp_dest | (byte_lane[i].zext<512>() << (i * 8));
+    end for
+
+    // Drive output
+    destination_reg = tmp_dest;
+  end comb
+end module unpack_one_hot

@@ -1,0 +1,85 @@
+module data_bus_controller
+  param AFINITY: const = 0 where AFINITY == 0 or AFINITY == 1;
+
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+
+  port m0_read: out Bool;
+  port m0_valid: in Bool;
+  port m0_data: in UInt<32>;
+
+  port m1_read: out Bool;
+  port m1_valid: in Bool;
+  port m1_data: in UInt<32>;
+
+  port s_read: in Bool;
+  port s_valid: out Bool;
+  port s_data: out UInt<32>;
+
+  default seq on clk rising;
+
+  // internal buffer and staging registers
+  reg buf_valid: Bool reset rst_n => false;
+  reg buf_data: UInt<32> reset rst_n => 0;
+
+  reg s_valid_r: Bool reset rst_n => false;
+  reg s_data_r: UInt<32> reset rst_n => 0;
+
+  // combinational selection and ready/accept signals
+  wire sel_m0: Bool;
+  wire can_accept: Bool;
+  wire selected_data: UInt<32>;
+  wire accepted: Bool;
+
+  comb
+    // decide which master to service when both present
+    if m0_valid && !m1_valid
+      sel_m0 = true;
+    elsif !m0_valid && m1_valid
+      sel_m0 = false;
+    elsif m0_valid && m1_valid
+      sel_m0 = (AFINITY == 0) ? true : false;
+    else
+      sel_m0 = false;
+    end if
+
+    // only accept when no buffered transaction exists and slave reports ready
+    can_accept = !buf_valid && s_read;
+
+    // master ready outputs: transferred from slave ready but gated by selection and buffer availability
+    m0_read = can_accept && sel_m0 && m0_valid;
+    m1_read = can_accept && (!sel_m0) && m1_valid;
+
+    // what data would be captured if accepted now
+    selected_data = sel_m0 ? m0_data : m1_data;
+
+    // accepted this cycle if selected master is presented and ready
+    accepted = (m0_read && m0_valid) || (m1_read && m1_valid);
+  end comb
+
+  seq
+    // stage the output: s_valid_r and s_data_r reflect buffer from previous cycle
+    s_valid_r <= buf_valid;
+    s_data_r <= buf_data;
+
+    // clear buffer when slave accepts the staged output
+    if s_valid_r && s_read
+      buf_valid <= false;
+    elsif accepted
+      // capture incoming transaction into buffer
+      buf_valid <= true;
+      buf_data <= selected_data;
+    end if
+  end seq
+
+  // output ports driven from staged registers (one-cycle latency)
+  comb
+    s_valid = s_valid_r;
+    s_data = s_data_r;
+  end comb
+
+  // simple sanity assertion: AFINITY must be 0 or 1 (redundant with where but helpful)
+  // parameter range enforced by where-clause; no run-time assertion included to
+  // avoid mixing async reset usage in generated properties.
+
+end module data_bus_controller

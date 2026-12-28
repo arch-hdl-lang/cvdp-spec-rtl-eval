@@ -1,0 +1,30 @@
+module sync_pos_neg_edge_detector
+  // Asynchronous active-low reset (i_rstb), clocked on i_clk rising edge.
+  port i_clk: in Clock<SysDomain>;
+  port i_rstb: in Reset<Async, Low>;
+  port i_detection_signal: in Bool;
+  // Outputs are one-cycle pulses when an edge is detected; registered (1-cycle latency)
+  port o_positive_edge_detected: out pipe_reg<Bool, 1> reset i_rstb => 0;
+  port o_negative_edge_detected: out pipe_reg<Bool, 1> reset i_rstb => 0;
+
+  // Internal register holds previous sampled input value
+  reg default: reset i_rstb => 0;
+  reg prev_r: Bool;
+
+  // Compute edges using the stored previous sample (combinational)
+  let pos: Bool = i_detection_signal and not prev_r;
+  let neg: Bool = not i_detection_signal and prev_r;
+
+  // Use the clock domain provided by i_clk
+  default seq on i_clk rising;
+
+  seq
+    // Drive one-cycle output pulses (assign to the 1-cycle pipe_reg taps)
+    o_positive_edge_detected@1 <= pos;
+    o_negative_edge_detected@1 <= neg;
+
+    // Update previous-sample register
+    prev_r <= i_detection_signal;
+  end seq
+
+end module sync_pos_neg_edge_detector

@@ -1,0 +1,61 @@
+//! ---
+//! spec_md: doc/specs/data_width_converter.md
+//! tags: [data_width_converter, aggregation, concat]
+//! ---
+//!
+//! 32->128 data width converter: collects four consecutive 32-bit inputs
+//! when data_valid is asserted and emits a 128-bit concatenation with
+//! a one-cycle-valid pulse. Async active-high reset clears internal state.
+
+/// Data-width converter: collects four 32-bit words and emits a 128-bit
+/// concatenation once four valid inputs have been received.
+module data_width_converter
+  //! Aggregates four sequential 32-bit samples into a single 128-bit word.
+
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port data_in: in UInt<32>;
+  port data_valid: in Bool;
+  port o_data_out: out pipe_reg<UInt<128>, 1>;
+  port o_data_out_valid: out pipe_reg<Bool, 1>;
+
+  // local parameter for counter width (needs to hold 0..3)
+  local param COUNT_W: const = $clog2(4);
+
+  // internal storage for the four 32-bit lanes
+  reg cnt: UInt<COUNT_W> reset reset => 0;
+  reg lane0: UInt<32> reset reset => 0;
+  reg lane1: UInt<32> reset reset => 0;
+  reg lane2: UInt<32> reset reset => 0;
+
+  // default sequential clock
+  default seq on clk rising;
+
+  seq
+    // default next: clear the output-valid unless explicitly set below
+    o_data_out_valid@1 <= false;
+
+    if data_valid
+      if cnt == 0
+        lane0 <= data_in;
+        cnt <= cnt +% 1;
+      elsif cnt == 1
+        lane1 <= data_in;
+        cnt <= cnt +% 1;
+      elsif cnt == 2
+        lane2 <= data_in;
+        cnt <= cnt +% 1;
+      elsif cnt == 3
+        // assemble: first-received in MSB chunk, last-received in LSB chunk
+        // o_data_out and its valid are produced one cycle later (@1)
+        o_data_out@1 <= { lane0, lane1, lane2, data_in };
+        o_data_out_valid@1 <= true;
+        // prepare for next packet
+        cnt <= 0;
+        lane0 <= 0;
+        lane1 <= 0;
+        lane2 <= 0;
+      end if
+    end if
+  end seq
+end module data_width_converter

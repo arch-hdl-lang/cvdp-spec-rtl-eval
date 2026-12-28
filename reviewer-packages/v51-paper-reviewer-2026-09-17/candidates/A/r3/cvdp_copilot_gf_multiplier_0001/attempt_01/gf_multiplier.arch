@@ -1,0 +1,60 @@
+//! ---
+//! spec_md: doc/specs/gf_multiplier.md
+//! tags: [gf, gf2m, multiplier]
+//! ---
+//!
+//! 4-bit Galois-field multiplier for GF(2^4) using irreducible polynomial x^4 + x + 1 (0b10011).
+
+/// 4-bit GF(2^4) multiplier using polynomial x^4 + x + 1.
+module gf_multiplier
+  port A: in UInt<4>;
+  port B: in UInt<4>;
+  port result: out UInt<4>;
+
+  /// Multiply-by-x (xtime) in GF(2^4) with poly x^4 + x + 1 (0b10011).
+  function xtime(a: UInt<4>) -> UInt<4>
+    // widen before shift to capture overflow bit
+    let a5: UInt<5> = a.zext<5>();
+    let shifted: UInt<5> = a5 << 1;
+    // polynomial as 5-bit constant for conditional reduction
+    let poly5: UInt<5> = 0b10011;
+    let reduced: UInt<5> = shifted ^ poly5;
+    // if overflow (bit 4 set) use reduced low 4 bits, else use shifted low 4 bits
+    if shifted[4] == 1
+      return reduced[3:0];
+    end if
+    return shifted[3:0];
+  end function xtime
+
+  /// GF(2^4) multiply (combinational): precompute successive xtime powers and
+  /// xor selected terms according to B's bits.
+  function gf_mul(a: UInt<4>, b: UInt<4>) -> UInt<4>
+    let m0: UInt<4> = a;
+    let m1: UInt<4> = xtime(m0);
+    let m2: UInt<4> = xtime(m1);
+    let m3: UInt<4> = xtime(m2);
+
+    // conditional selection of terms: include mi when corresponding b bit is 1
+    let t0: UInt<4> = 0;
+    if b[0] == 1
+      let t0 = m0;
+    end if
+    let t1: UInt<4> = 0;
+    if b[1] == 1
+      let t1 = m1;
+    end if
+    let t2: UInt<4> = 0;
+    if b[2] == 1
+      let t2 = m2;
+    end if
+    let t3: UInt<4> = 0;
+    if b[3] == 1
+      let t3 = m3;
+    end if
+
+    return t0 ^ t1 ^ t2 ^ t3;
+  end function gf_mul
+
+  // Drive combinational output directly from the pure function
+  let result = gf_mul(A, B);
+end module gf_multiplier

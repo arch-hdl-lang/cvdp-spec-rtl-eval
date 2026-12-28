@@ -1,0 +1,335 @@
+/// Thermostat controller FSM: switches between heating and cooling based on
+/// temperature feedback. Respects async active-low reset, enable, and a
+/// latched fault that is cleared by i_clr. Outputs are registered (synchronous
+/// to i_clk) and asynchronously reset.
+
+fsm thermostat
+
+  port i_clk: in Clock<SysDomain>;
+  port i_rst: in Reset<Async, Low>;
+
+  port i_temp_feedback: in UInt<6>; // [5]=full_cold .. [0]=full_hot
+  port i_fan_on: in Bool;
+  port i_enable: in Bool;
+  port i_fault: in Bool;
+  port i_clr: in Bool;
+
+  port o_heater_full: out pipe_reg<Bool, 1> reset i_rst => false;
+  port o_heater_medium: out pipe_reg<Bool, 1> reset i_rst => false;
+  port o_heater_low: out pipe_reg<Bool, 1> reset i_rst => false;
+
+  port o_aircon_full: out pipe_reg<Bool, 1> reset i_rst => false;
+  port o_aircon_medium: out pipe_reg<Bool, 1> reset i_rst => false;
+  port o_aircon_low: out pipe_reg<Bool, 1> reset i_rst => false;
+
+  port o_fan: out pipe_reg<Bool, 1> reset i_rst => false;
+
+  port o_state: out pipe_reg<UInt<3>, 1> reset i_rst => 3'b011; // AMBIENT on reset
+
+  state [HEAT_LOW, HEAT_MED, HEAT_FULL, AMBIENT, COOL_LOW, COOL_MED, COOL_FULL]
+  default state AMBIENT;
+
+  // internal latched fault: once set by i_fault, remains until i_clr (or reset)
+  reg fault_latched: Bool reset i_rst => false;
+
+  // internal wires for next-output computation
+  wire nh_full_h: Bool;
+  wire nh_med_h: Bool;
+  wire nh_low_h: Bool;
+  wire nc_full_c: Bool;
+  wire nc_med_c: Bool;
+  wire nc_low_c: Bool;
+  wire nf: Bool;
+  wire state_code: UInt<3>;
+  // next-state code: encode the state the FSM will take on the next clock
+  // (used so the registered o_state reflects the new state after the edge)
+  wire ns_code: UInt<3>;
+
+  // Default assignments: compute next-output values from current state and\n  // overriding conditions (fault or disabled).  These comb results are
+  // written into the registered outputs in the seq block below.
+  default
+
+    comb
+      // default next-output values (all zero)
+      nh_full_h = false; // heater full
+      nh_med_h  = false;
+      nh_low_h  = false;
+      nc_full_c = false; // aircon full
+      nc_med_c  = false;
+      nc_low_c  = false;
+      nf        = false; // fan
+
+      // map state -> active output (state_r is compiler-provided)
+      match state
+        HEAT_LOW  => nh_low_h  = true;
+        HEAT_MED  => nh_med_h  = true;
+        HEAT_FULL => nh_full_h = true;
+        AMBIENT   => nh_full_h = nh_full_h;
+        COOL_LOW  => nc_low_c  = true;
+        COOL_MED  => nc_med_c  = true;
+        COOL_FULL => nc_full_c = true;
+      end match
+
+      // fan is on if any heater/aircon output active OR user-requested fan
+      nf = i_fan_on || nh_full_h || nh_med_h || nh_low_h || nc_full_c || nc_med_c || nc_low_c;
+
+      // Overrides: fault or disabled force all outputs (including fan) to 0
+      if fault_latched || !i_enable
+        nh_full_h = false; nh_med_h = false; nh_low_h = false;
+        nc_full_c = false; nc_med_c = false; nc_low_c = false;
+        nf = false;
+      end if
+
+      // encode present state for internal/debug use
+      state_code = 3'b000;
+      match state
+        HEAT_LOW  => state_code = 3'b000;
+        HEAT_MED  => state_code = 3'b001;
+        HEAT_FULL => state_code = 3'b010;
+        AMBIENT   => state_code = 3'b011;
+        COOL_LOW  => state_code = 3'b100;
+        COOL_MED  => state_code = 3'b101;
+        COOL_FULL => state_code = 3'b110;
+      end match
+
+      // compute the *next* state encoding using the same prioritized guards
+      // as the FSM transitions so that o_state (a registered output) will
+      // reflect the new state on the following clock edge.
+      ns_code = 3'b011; // default AMBIENT
+      match state
+        HEAT_LOW =>
+          if i_clr
+            ns_code = 3'b011;
+          elsif !i_enable && !i_clr
+            ns_code = 3'b011;
+          elsif !fault_latched && i_enable && i_temp_feedback[5]
+            ns_code = 3'b010; // HEAT_FULL
+          elsif !fault_latched && i_enable && i_temp_feedback[4]
+            ns_code = 3'b001; // HEAT_MED
+          elsif !fault_latched && i_enable && i_temp_feedback[3]
+            ns_code = 3'b000; // HEAT_LOW
+          elsif !fault_latched && i_enable && i_temp_feedback[0]
+            ns_code = 3'b110; // COOL_FULL
+          elsif !fault_latched && i_enable && i_temp_feedback[1]
+            ns_code = 3'b101; // COOL_MED
+          elsif !fault_latched && i_enable && i_temp_feedback[2]
+            ns_code = 3'b100; // COOL_LOW
+          end if
+        HEAT_MED =>
+          if i_clr
+            ns_code = 3'b011;
+          elsif !i_enable && !i_clr
+            ns_code = 3'b011;
+          elsif !fault_latched && i_enable && i_temp_feedback[5]
+            ns_code = 3'b010;
+          elsif !fault_latched && i_enable && i_temp_feedback[4]
+            ns_code = 3'b001;
+          elsif !fault_latched && i_enable && i_temp_feedback[3]
+            ns_code = 3'b000;
+          elsif !fault_latched && i_enable && i_temp_feedback[0]
+            ns_code = 3'b110;
+          elsif !fault_latched && i_enable && i_temp_feedback[1]
+            ns_code = 3'b101;
+          elsif !fault_latched && i_enable && i_temp_feedback[2]
+            ns_code = 3'b100;
+          end if
+        HEAT_FULL =>
+          if i_clr
+            ns_code = 3'b011;
+          elsif !i_enable && !i_clr
+            ns_code = 3'b011;
+          elsif !fault_latched && i_enable && i_temp_feedback[5]
+            ns_code = 3'b010;
+          elsif !fault_latched && i_enable && i_temp_feedback[4]
+            ns_code = 3'b001;
+          elsif !fault_latched && i_enable && i_temp_feedback[3]
+            ns_code = 3'b000;
+          elsif !fault_latched && i_enable && i_temp_feedback[0]
+            ns_code = 3'b110;
+          elsif !fault_latched && i_enable && i_temp_feedback[1]
+            ns_code = 3'b101;
+          elsif !fault_latched && i_enable && i_temp_feedback[2]
+            ns_code = 3'b100;
+          end if
+        AMBIENT =>
+          if i_clr
+            ns_code = 3'b011;
+          elsif !i_enable && !i_clr
+            ns_code = 3'b011;
+          elsif !fault_latched && i_enable && i_temp_feedback[5]
+            ns_code = 3'b010;
+          elsif !fault_latched && i_enable && i_temp_feedback[4]
+            ns_code = 3'b001;
+          elsif !fault_latched && i_enable && i_temp_feedback[3]
+            ns_code = 3'b000;
+          elsif !fault_latched && i_enable && i_temp_feedback[0]
+            ns_code = 3'b110;
+          elsif !fault_latched && i_enable && i_temp_feedback[1]
+            ns_code = 3'b101;
+          elsif !fault_latched && i_enable && i_temp_feedback[2]
+            ns_code = 3'b100;
+          end if
+        COOL_LOW =>
+          if i_clr
+            ns_code = 3'b011;
+          elsif !i_enable && !i_clr
+            ns_code = 3'b011;
+          elsif !fault_latched && i_enable && i_temp_feedback[5]
+            ns_code = 3'b010;
+          elsif !fault_latched && i_enable && i_temp_feedback[4]
+            ns_code = 3'b001;
+          elsif !fault_latched && i_enable && i_temp_feedback[3]
+            ns_code = 3'b000;
+          elsif !fault_latched && i_enable && i_temp_feedback[0]
+            ns_code = 3'b110;
+          elsif !fault_latched && i_enable && i_temp_feedback[1]
+            ns_code = 3'b101;
+          elsif !fault_latched && i_enable && i_temp_feedback[2]
+            ns_code = 3'b100;
+          end if
+        COOL_MED =>
+          if i_clr
+            ns_code = 3'b011;
+          elsif !i_enable && !i_clr
+            ns_code = 3'b011;
+          elsif !fault_latched && i_enable && i_temp_feedback[5]
+            ns_code = 3'b010;
+          elsif !fault_latched && i_enable && i_temp_feedback[4]
+            ns_code = 3'b001;
+          elsif !fault_latched && i_enable && i_temp_feedback[3]
+            ns_code = 3'b000;
+          elsif !fault_latched && i_enable && i_temp_feedback[0]
+            ns_code = 3'b110;
+          elsif !fault_latched && i_enable && i_temp_feedback[1]
+            ns_code = 3'b101;
+          elsif !fault_latched && i_enable && i_temp_feedback[2]
+            ns_code = 3'b100;
+          end if
+        COOL_FULL =>
+          if i_clr
+            ns_code = 3'b011;
+          elsif !i_enable && !i_clr
+            ns_code = 3'b011;
+          elsif !fault_latched && i_enable && i_temp_feedback[5]
+            ns_code = 3'b010;
+          elsif !fault_latched && i_enable && i_temp_feedback[4]
+            ns_code = 3'b001;
+          elsif !fault_latched && i_enable && i_temp_feedback[3]
+            ns_code = 3'b000;
+          elsif !fault_latched && i_enable && i_temp_feedback[0]
+            ns_code = 3'b110;
+          elsif !fault_latched && i_enable && i_temp_feedback[1]
+            ns_code = 3'b101;
+          elsif !fault_latched && i_enable && i_temp_feedback[2]
+            ns_code = 3'b100;
+          end if
+      end match
+    end comb
+
+    // update registered outputs and the fault latch on clock edge
+    seq on i_clk rising
+      // latch/clear fault
+      if i_fault
+        fault_latched <= true;
+      elsif i_clr
+        fault_latched <= false;
+      end if
+
+      // write registered outputs (1-cycle pipe_reg latency)
+      o_heater_full@1 <= nh_full_h;
+      o_heater_medium@1 <= nh_med_h;
+      o_heater_low@1 <= nh_low_h;
+
+      o_aircon_full@1 <= nc_full_c;
+      o_aircon_medium@1 <= nc_med_c;
+      o_aircon_low@1 <= nc_low_c;
+
+      o_fan@1 <= nf;
+
+      o_state@1 <= ns_code;
+    end seq
+
+  end default
+
+  // State transitions: prioritized via mutually-exclusive guards. i_clr
+  // forces AMBIENT on the next clock; while fault_latched is set the FSM holds
+  // (no temperature-driven transitions).
+
+  state HEAT_LOW
+    -> AMBIENT when i_clr;
+    -> AMBIENT when !i_enable && !i_clr;
+    -> HEAT_FULL when !fault_latched && i_enable && i_temp_feedback[5];
+    -> HEAT_MED  when !fault_latched && i_enable && i_temp_feedback[4];
+    -> HEAT_LOW  when !fault_latched && i_enable && i_temp_feedback[3];
+    -> COOL_FULL when !fault_latched && i_enable && i_temp_feedback[0];
+    -> COOL_MED  when !fault_latched && i_enable && i_temp_feedback[1];
+    -> COOL_LOW  when !fault_latched && i_enable && i_temp_feedback[2];
+  end state HEAT_LOW
+
+  state HEAT_MED
+    -> AMBIENT when i_clr;
+    -> AMBIENT when !i_enable && !i_clr;
+    -> HEAT_FULL when !fault_latched && i_enable && i_temp_feedback[5];
+    -> HEAT_MED  when !fault_latched && i_enable && i_temp_feedback[4];
+    -> HEAT_LOW  when !fault_latched && i_enable && i_temp_feedback[3];
+    -> COOL_FULL when !fault_latched && i_enable && i_temp_feedback[0];
+    -> COOL_MED  when !fault_latched && i_enable && i_temp_feedback[1];
+    -> COOL_LOW  when !fault_latched && i_enable && i_temp_feedback[2];
+  end state HEAT_MED
+
+  state HEAT_FULL
+    -> AMBIENT when i_clr;
+    -> AMBIENT when !i_enable && !i_clr;
+    -> HEAT_FULL when !fault_latched && i_enable && i_temp_feedback[5];
+    -> HEAT_MED  when !fault_latched && i_enable && i_temp_feedback[4];
+    -> HEAT_LOW  when !fault_latched && i_enable && i_temp_feedback[3];
+    -> COOL_FULL when !fault_latched && i_enable && i_temp_feedback[0];
+    -> COOL_MED  when !fault_latched && i_enable && i_temp_feedback[1];
+    -> COOL_LOW  when !fault_latched && i_enable && i_temp_feedback[2];
+  end state HEAT_FULL
+
+  state AMBIENT
+    -> AMBIENT when i_clr; // idempotent
+    -> AMBIENT when !i_enable && !i_clr;
+    -> HEAT_FULL when !fault_latched && i_enable && i_temp_feedback[5];
+    -> HEAT_MED  when !fault_latched && i_enable && i_temp_feedback[4];
+    -> HEAT_LOW  when !fault_latched && i_enable && i_temp_feedback[3];
+    -> COOL_FULL when !fault_latched && i_enable && i_temp_feedback[0];
+    -> COOL_MED  when !fault_latched && i_enable && i_temp_feedback[1];
+    -> COOL_LOW  when !fault_latched && i_enable && i_temp_feedback[2];
+  end state AMBIENT
+
+  state COOL_LOW
+    -> AMBIENT when i_clr;
+    -> AMBIENT when !i_enable && !i_clr;
+    -> HEAT_FULL when !fault_latched && i_enable && i_temp_feedback[5];
+    -> HEAT_MED  when !fault_latched && i_enable && i_temp_feedback[4];
+    -> HEAT_LOW  when !fault_latched && i_enable && i_temp_feedback[3];
+    -> COOL_FULL when !fault_latched && i_enable && i_temp_feedback[0];
+    -> COOL_MED  when !fault_latched && i_enable && i_temp_feedback[1];
+    -> COOL_LOW  when !fault_latched && i_enable && i_temp_feedback[2];
+  end state COOL_LOW
+
+  state COOL_MED
+    -> AMBIENT when i_clr;
+    -> AMBIENT when !i_enable && !i_clr;
+    -> HEAT_FULL when !fault_latched && i_enable && i_temp_feedback[5];
+    -> HEAT_MED  when !fault_latched && i_enable && i_temp_feedback[4];
+    -> HEAT_LOW  when !fault_latched && i_enable && i_temp_feedback[3];
+    -> COOL_FULL when !fault_latched && i_enable && i_temp_feedback[0];
+    -> COOL_MED  when !fault_latched && i_enable && i_temp_feedback[1];
+    -> COOL_LOW  when !fault_latched && i_enable && i_temp_feedback[2];
+  end state COOL_MED
+
+  state COOL_FULL
+    -> AMBIENT when i_clr;
+    -> AMBIENT when !i_enable && !i_clr;
+    -> HEAT_FULL when !fault_latched && i_enable && i_temp_feedback[5];
+    -> HEAT_MED  when !fault_latched && i_enable && i_temp_feedback[4];
+    -> HEAT_LOW  when !fault_latched && i_enable && i_temp_feedback[3];
+    -> COOL_FULL when !fault_latched && i_enable && i_temp_feedback[0];
+    -> COOL_MED  when !fault_latched && i_enable && i_temp_feedback[1];
+    -> COOL_LOW  when !fault_latched && i_enable && i_temp_feedback[2];
+  end state COOL_FULL
+
+end fsm thermostat

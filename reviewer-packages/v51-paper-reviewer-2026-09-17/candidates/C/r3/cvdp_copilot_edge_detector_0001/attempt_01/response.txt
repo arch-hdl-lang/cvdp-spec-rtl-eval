@@ -1,0 +1,1 @@
+I've implemented sync_pos_neg_edge_detector.arch, ran arch check/build, and linted the generated SV. Design: a 1-bit register samples i_detection_signal; combinational comparisons detect rising/falling edges; outputs are 1-cycle pipe_reg pulses assigned on the clock's rising edge. Asynchronous active-low reset (i_rstb) clears registers and outputs.

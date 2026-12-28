@@ -1,0 +1,49 @@
+//! ---
+//! spec_md: doc/specs/palindrome_detect.md
+//! tags: [palindrome, stream, shift-register]
+//! ---
+//!
+//! 3-bit palindrome detector: asserts `palindrome_detected` when three
+//! consecutive input bits form a palindrome (bit[t] == bit[t-2]).
+
+/// Top-level 3-bit palindrome detector.
+/// Detects a length-3 palindrome on a serial bit stream with synchronous
+/// active-high reset. Output is a 1-cycle registered indication aligned
+/// with the sampled window (one-cycle output latency).
+module palindrome_detect
+  param N: const = 3;
+
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Sync, High>;
+  port bit_stream: in Bool;
+  port palindrome_detected: out pipe_reg<Bool, 1>;
+
+  // Local width for a small saturating counter that tracks how many bits
+  // have been observed (keeps detection inactive until at least N samples).
+  local param COUNT_W: const = $clog2(N + 2);
+
+  // Shift register holding the most recent N bits; LSB = newest sample.
+  reg shift_r: UInt<N> reset reset => 0;
+
+  // Count of received samples, saturates at N.
+  reg count_r: UInt<COUNT_W> reset reset => 0;
+
+  // Next-state combinational helpers.
+  let next_shift: UInt<N> = { shift_r[N - 2 : 0], bit_stream };
+  let next_count: UInt<COUNT_W> = (count_r < N.resize<COUNT_W>()) ? (count_r +% 1) : count_r;
+  let next_valid: Bool = next_count >= N.resize<COUNT_W>();
+  let next_pal_raw: Bool = (next_shift[0] == next_shift[2]);
+  let next_pal: Bool = next_valid && next_pal_raw;
+
+  default seq on clk rising;
+
+  seq
+    // Update state registers synchronously with active-high reset semantics.
+    shift_r <= next_shift;
+    count_r <= next_count;
+
+    // Drive the 1-cycle registered output: becomes visible one cycle after
+    // the sampled window is formed (aligned with shift_r update semantics).
+    palindrome_detected <= next_pal;
+  end seq
+end module palindrome_detect

@@ -1,0 +1,3 @@
+I've implemented restoring_division.arch and built it successfully.
+
+Design notes: parameter WIDTH (default 6); radix-2 restoring division implemented as a multi-cycle shift–subtract–restore loop that produces one quotient bit per clock; inputs sampled on start, outputs (quotient, remainder, valid) are registered with 1-cycle latency and valid pulses for one cycle on completion. Reset is active-low asynchronous (rst: Reset<Async, Low>). The design uses WIDTH iterations, samples MSB-first from a shifting dividend register, and uses a W+1-bit shift-subtract with an extra top bit to detect borrow and restore when needed. The file saved as ./restoring_division.arch and arch build completed without errors (minor reset-guard warnings).

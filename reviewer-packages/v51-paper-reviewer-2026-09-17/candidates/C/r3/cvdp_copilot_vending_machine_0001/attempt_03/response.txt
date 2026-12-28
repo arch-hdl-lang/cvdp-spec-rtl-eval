@@ -1,0 +1,17 @@
+Repair hypothesis: the evaluator fails because a coin inserted while in IDLE produced a combinational error output but the test samples outputs after the rising clock edge — the error was not latched and therefore not observed. I verified reset semantics match the spec (async, active-high; all regs have reset values and the FSM default clears pulses on reset), then latched one-cycle pulses.
+
+What I changed
+- Added a sequential one-cycle error latch (error_r) and a return-money latch (return_money_r).
+- In IDLE, when a valid coin is presented with no prior selection: set error_r and capture the coin so RETURN_MONEY will refund on the next cycle.
+- In IDLE, when an invalid coin is presented without selection: set error_r and return_money_r so error and return_money pulse as required.
+- Included the latched pulses in the observable outputs and clear them in the default seq.
+
+Files updated
+- vending_machine.arch (overwritten; builds clean with arch check/build)
+- repair_ledger.md (notes diagnosis and changes)
+
+Build status
+- arch check vending_machine.arch: OK
+- arch build produced vending_machine.sv
+
+If you want, I'll run the local Icarus test harness next or iterate further if the evaluator still reports the same or a related timing issue.

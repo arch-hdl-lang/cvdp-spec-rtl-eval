@@ -1,0 +1,14 @@
+Repair hypothesis: the prior candidate reversed at byte granularity and computed bytes_per_section = BYTES / sections, which became zero or fractional for widths like 40 (BYTES=5) when sections>BYTES; that produced incorrect source indices. Also the use of a `unique match` without a wildcard left sel=X unhandled and produced X-valued outputs (ValueError). I corrected both issues.
+
+What I changed
+- Replaced byte-granular approach with bit-granular mapping: for each output bit i, compute its section and the source bit index inside that section, then assign data_out[i] = data_in[src]. This handles sections of arbitrary bit widths (works for sel=0/1/2/3).
+- Replaced `unique match` with `match` + `_` wildcard default so sel unknown/X is handled (defaults to full-word reverse), avoiding X-driven unassigned outputs.
+- Widened temporary section signals to 32 bits (sections_w, section_width_w) to avoid Verilator WIDTHEXPAND/WIDTHTRUNC lint warnings.
+
+Reset check
+- The spec requires a purely combinational module; there is no reset signal in the interface and none was added. That matches the spec.
+
+Status
+- I overwrote ./nbit_swizzling.arch with the corrected implementation and ran arch check + arch build_and_lint. The compiler wrote nbit_swizzling.sv and Verilator lint passed.
+
+Files changed: ./nbit_swizzling.arch (top-level module nbit_swizzling).

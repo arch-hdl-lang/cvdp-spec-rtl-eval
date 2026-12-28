@@ -1,0 +1,7 @@
+Hypothesis: the REQ staging added an extra cycle such that the testbench did not observe dmem_req_o when it expected; I therefore changed the acceptance path so a valid EX request drives dmem_req and its fields on the same clock edge the request is accepted (and kept grant/rsp sequencing to clear/respond one cycle later).
+
+Reset check: reset is asynchronous active-low as required; all state and outputs are cleared on !rst_n.
+
+Change summary: when IDLE accepts ex_if_req_i && valid_access the LSU now captures fields and asserts dmem_req_o/dmem_req_* in that same acceptance clock edge; grant_seen still causes the request outputs to be cleared on the following edge, and load responses are delivered to WB with the specified one-cycle latency.
+
+The updated RTL (saved as ./load_store_unit.sv) compiles (iverilog -g2012) and lints (verilator --lint-only -Wall).

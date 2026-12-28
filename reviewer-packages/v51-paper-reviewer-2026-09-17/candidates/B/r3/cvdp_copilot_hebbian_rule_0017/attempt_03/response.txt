@@ -1,0 +1,13 @@
+Repair hypothesis: the separate gate_target submodule produced partially-unknown multi-bit target values under Icarus/iverilog (upper bits became X), which propagated into the arithmetic and caused w1/w2/bias to become X. I kept the async active-low reset as specified and focused on the gate/target path.
+
+What I changed
+- Replaced the external gate_target with in-module combinational logic that yields a 1-bit target_pos (1 => +1, 0 => -1).
+- Rewrote delta computations to use target_pos (delta_w = target_pos ? x : -x) to avoid width/sign mixing.
+- Removed the use of "unique" and avoided local initialized declarations inside always_comb to be compatible with the simulator.
+- Kept asynchronous negative-edge reset and the Moore FSM semantics; captured inputs on the posedge when previous state==STATE_1 and update on the posedge when previous state==STATE_8.
+
+Verification
+- verilator --lint-only -Wall ./hebb_gates.sv runs cleanly locally.
+- iverilog -g2012 ./hebb_gates.sv compiles locally.
+
+The file hebb_gates.sv has been overwritten with the corrected design.

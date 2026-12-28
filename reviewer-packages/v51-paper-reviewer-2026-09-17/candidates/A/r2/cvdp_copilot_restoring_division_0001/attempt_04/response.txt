@@ -1,0 +1,7 @@
+Repair hypothesis: valid was asserting in the same cycle as the final iteration (count_r == 0). The tests expect valid low during the last iteration and to pulse one cycle later after quotient/remainder have settled.
+
+Change made: added a done_r marker set in the finishing iteration (when count_r == 0) and made valid_r the one-cycle delayed version of done_r (valid_r <= done_r). This ensures outputs (q_r, rem_r) update during the final iteration and valid pulses on the next clock. Preserved async active-low reset and existing register timing.
+
+arch_advise query: "restoring division valid timing" returned only local matches (existing module docs) and did not alter the fix.
+
+I updated ./restoring_division.arch (built and linted successfully).

@@ -1,0 +1,89 @@
+//! ---
+//! spec_md: doc/specs/glitch_free_mux.md
+//! tags: [clocking, mux, glitch-free]
+//! refs:
+//!   - "Glitch-free clock switching: disable old clock on its edge, enable new on its edge"
+//! ---
+//!
+//! Glitch-free clock mux that switches between clk1 and clk2 under sel control.
+//! When rst_n is low the output clock is driven low. The switch protocol disables
+//! the current clock on the first rising edge of that clock after sel changes,
+//! then enables the target clock on the first rising edge of the target clock
+//! after the current clock has been disabled. Sel is expected to be synchronous
+//! to one of the input clocks; the design samples sel directly in each domain
+//! so the origin domain reacts on the first rising edge after the change. Remote
+//! enable observations use two-stage synchronization to avoid metastability.
+
+/// Glitch-free clock multiplexer.
+module glitch_free_mux
+  port clk1: in Clock<SysDomain>;
+  port clk2: in Clock<SysDomain>;
+  port sel:  in Bool;                                // assumed synchronous to one source
+  port rst_n: in Reset<Async, Low>;
+  port clkout: out Clock<SysDomain>;
+
+  // Local enables for each source clock. Reset (async low) drives them 0 so
+  // clkout is low during reset.
+  reg clk1_en: Bool reset rst_n => 0 async low;
+  reg clk2_en: Bool reset rst_n => 0 async low;
+
+  // Per-domain last-sample of sel. We sample sel directly (single flop) so the
+  // domain that drives sel observes the change on the first rising edge after
+  // the change, as required by the spec.
+  reg sel1_last: Bool reset rst_n => 0 async low;    // sampled by clk1 domain
+  reg sel2_last: Bool reset rst_n => 0 async low;    // sampled by clk2 domain
+
+  // Two-stage synchronizers for remote enable signals into each domain
+  reg clk2_en_s1: Bool reset rst_n => 0 async low; // clk2_en sampled in clk1 domain
+  reg clk2_en_s2: Bool reset rst_n => 0 async low;
+  reg clk1_en_s1: Bool reset rst_n => 0 async low; // clk1_en sampled in clk2 domain
+  reg clk1_en_s2: Bool reset rst_n => 0 async low;
+
+  // clk1 domain process: sample sel and remote enable, and perform per-domain
+  // enable/disable decisions on clk1 rising edges.
+  seq on clk1 rising
+    // disable rule: if sel now requests the other clock and this domain is
+    // currently enabled, turn off here on this rising edge (first edge after change).
+    if sel != sel1_last && sel && clk1_en
+      clk1_en <= false;
+    // enable rule: if sel requests this domain, it's currently off, and the
+    // other domain is observed off, enable here on this rising edge.
+    elsif not sel && not clk1_en && not clk2_en_s2
+      clk1_en <= true;
+    end if
+
+    // update sample and remote sync chain
+    sel1_last <= sel;
+    clk2_en_s1 <= clk2_en;
+    clk2_en_s2 <= clk2_en_s1;
+  end seq
+
+  // clk2 domain symmetric logic
+  seq on clk2 rising
+    if sel != sel2_last && not sel && clk2_en
+      // sel changed and now requests clk1 -> disable clk2 on this clk2 edge
+      clk2_en <= false;
+    elsif sel && not clk2_en && not clk1_en_s2
+      // sel requests clk2, currently off, and clk1 observed off -> enable
+      clk2_en <= true;
+    end if
+
+    sel2_last <= sel;
+    clk1_en_s1 <= clk1_en;
+    clk1_en_s2 <= clk1_en_s1;
+  end seq
+
+  // Combinational output: prioritized mux. If clk1_en forward clk1; else if
+  // clk2_en forward clk2; else drive low. Also drive low during reset.
+  comb
+    if !rst_n
+      clkout = false;
+    elsif clk1_en
+      clkout = clk1;
+    elsif clk2_en
+      clkout = clk2;
+    else
+      clkout = false;
+    end if
+  end comb
+end module glitch_free_mux

@@ -1,0 +1,80 @@
+/// ---
+/// module: axis_upscale
+/// AXI-stream upsizer: 24-bit input -> 32-bit output with optional
+/// data-formatting (invert MSB, sign/zero extension) and a single registered
+/// output stage. Active-low synchronous reset `resetn` clears output valid/data.
+/// ---
+module axis_upscale
+  port clk: in Clock<SysDomain>;
+  port resetn: in Reset<Sync, Low>;
+
+  // Data-format controls
+  port dfmt_enable: in Bool;
+  port dfmt_type:   in Bool;   // 1 -> invert input MSB when forwarding, 0 -> forward as-is
+  port dfmt_se:     in Bool;   // 1 -> replicate forwarded MSB into bits[31:24], 0 -> zero-extend
+
+  // Slave interface (input)
+  port s_axis_valid: in Bool;
+  port s_axis_data:  in UInt<24>;
+
+  // Master interface (downstream)
+  port m_axis_ready: in Bool;
+
+  // Handshake outputs
+  port s_axis_ready: out Bool;
+
+  // Single registered output stage (pipe_reg provides a clocked output register)
+  port m_axis_valid: out pipe_reg<Bool, 1> reset resetn => false;
+  port m_axis_data:  out pipe_reg<UInt<32>, 1> reset resetn => 0;
+
+  // Combinational formatting of an accepted input beat
+  wire msb: Bool;
+  wire forwarded_msb: Bool;
+  wire upper: UInt<8>;
+  wire next_data: UInt<32>;
+  wire accept_in: Bool;
+  wire out_valid_pre: Bool;
+
+  comb
+    // read the pre-update value of the registered output slot
+    out_valid_pre = m_axis_valid@1;
+
+    // compute forwarded MSB according to dfmt_type
+    msb = s_axis_data[23];
+    forwarded_msb = dfmt_type ? not msb : msb;
+
+    // upper byte is either replicated forwarded_msb when dfmt_enable & dfmt_se,
+    // or zero otherwise (including dfmt_enable == false)
+    if dfmt_enable
+      if dfmt_se
+        upper = {8{forwarded_msb}};
+      else
+        upper = 8'h00;
+      end if
+    else
+      upper = 8'h00;
+    end if
+
+    next_data = {upper, s_axis_data};
+
+    // ready to accept when the output slot is free, or when downstream will
+    // accept the current output this cycle (allow same-cycle handoff)
+    s_axis_ready = (not out_valid_pre) or m_axis_ready;
+
+    accept_in = s_axis_valid and s_axis_ready;
+  end comb
+
+  default seq on clk rising;
+
+  seq
+    // update the registered output stage: capture new input when accepted;
+    // clear the slot when downstream accepted it and no new input was captured
+    if accept_in
+      m_axis_data <= next_data;
+      m_axis_valid <= true;
+    elsif (m_axis_valid and m_axis_ready)
+      // master accepted the current output and no new input was accepted
+      m_axis_valid <= false;
+    end if
+  end seq
+end module axis_upscale

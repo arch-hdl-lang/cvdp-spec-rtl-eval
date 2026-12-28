@@ -1,0 +1,15 @@
+--- upstream/src/harness_library.py
++++ v51/src/harness_library.py
+@@ -22,10 +22,8 @@
+     return pwm
+ 
+ async def dut_init(dut):
+-    # iterate all the input signals and initialize with 0
+-    for signal in dut:
+-        if signal._type == "GPI_NET":
+-            signal.value = 0
++    for name in ['data_in', 'sel']:
++        getattr(dut, name).value = 0
+ 
+ # all the element of array dump in to one verable
+ def ary_2_int(arry: list) -> int:

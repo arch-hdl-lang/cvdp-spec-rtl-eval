@@ -1,0 +1,5 @@
+Repair hypothesis: the IDLE state immediately transitioned to RETURN_MONEY when a valid coin was sampled without a prior selection, which violated the public contract requiring an error pulse in the sampled cycle and the refund (return_money) exactly on the following cycle. I verified reset behavior is already asynchronous active-high and was not the cause.
+
+Fix applied: added a latched refund_pending_r flag (reset by rst) and removed the immediate combinational transition on coin presence. On sampling a valid unselected coin the design now latches error_r and refund_pending_r in the sequential block and captures coins_accum_r; the FSM transitions to RETURN_MONEY only when refund_pending_r is seen in the next cycle. Invalid-coin-without-selection still pulses error and return_money immediately per spec. I ran arch check and arch build (both succeed); verilator shows the same non-fatal SYNCASYNCNET warning seen earlier.
+
+Files updated: ./vending_machine.arch (complete candidate) and ./repair_ledger.md (notes).

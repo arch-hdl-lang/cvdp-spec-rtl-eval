@@ -1,0 +1,57 @@
+{
+  "model": "gpt-5-mini-2025-08-07",
+  "requested_effort": "high",
+  "effort": "high",
+  "effective_effort": "high",
+  "effort_choice_confirmed": true,
+  "state": "prepared",
+  "protocol": "task5-gpt5-mini-restoring-v48-lockfix-A-v49",
+  "problems": [
+    {
+      "id": "cvdp_copilot_restoring_division_0001"
+    }
+  ],
+  "generation_replicates": 3,
+  "test_seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "max_repairs": 4,
+  "jobs": 1,
+  "gate_jobs": 2,
+  "concurrent_lanes": 3,
+  "lanes": [
+    "arch-full"
+  ],
+  "selection": "Fresh restoring division only, three repetitions per lane",
+  "learning_store": "empty per repetition; accumulates only inside lane A",
+  "effort_mapping_source": "OpenAI GPT-5 family supports high; verifying actual app-server request via startup response",
+  "dataset_sha256": "04e4e60b6228cd8d33fae0f794c756656eb81f657ff76a227c56f1899e07362c",
+  "provider": "OpenAI API",
+  "pricing_per_million": {
+    "input": 0.25,
+    "cached_input": 0.025,
+    "output": 2.0
+  },
+  "baseline": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-restoring-reset-parser-A-v48",
+  "transport": "codex-app-server-eager-mcp-functions for all lanes",
+  "comparison_caveat": "Fresh candidates; A starts with empty private store in each repetition, without preceding full-benchmark problems; compare descriptively, not a paired causal estimate.",
+  "estimated_api_budget_usd": [
+    35,
+    65
+  ],
+  "started": "2026-09-13T18:13:34.282910-07:00",
+  "source_benchmark": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-full-high-v32",
+  "intervention_source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-perceptron-no-patch-v39",
+  "intervention": [
+    "v48 compiler, prompts, model and evaluator unchanged",
+    "outer learning wrapper uses .router.lock to avoid compiler .lock deadlock"
+  ],
+  "planned": 3,
+  "compiler_source": "/private/tmp/arch-wt-concat-sizing",
+  "compiler_base": "bab8a73f",
+  "compiler_sha256": "1de1e305defc682bb88bbdb70e2f47c58c228a447356c130959c87d8d1972ccb"
+}

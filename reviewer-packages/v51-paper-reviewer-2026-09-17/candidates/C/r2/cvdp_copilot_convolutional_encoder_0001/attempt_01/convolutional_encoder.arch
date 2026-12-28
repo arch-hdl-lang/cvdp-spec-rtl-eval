@@ -1,0 +1,25 @@
+module convolutional_encoder
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+  port data_in: in Bool;
+  // Registered 1-cycle outputs: encoded bits follow the sampled input and previous two bits
+  port encoded_bit1: out pipe_reg<Bool, 1> reset rst => 0;
+  port encoded_bit2: out pipe_reg<Bool, 1> reset rst => 0;
+
+  // shift-register holding previous two input bits: sr[1] = oldest (n-2), sr[0] = n-1
+  reg default: reset rst => 0;
+  reg sr: UInt<2>;
+
+  default seq on clk rising;
+
+  seq
+    // Generator polynomials (K=3): g1 = 111 -> bit = d ^ d[n-1] ^ d[n-2]
+    //                         g2 = 101 -> bit = d ^ d[n-2]
+    encoded_bit1@1 <= (data_in ^ sr[0]) ^ sr[1];
+    encoded_bit2@1 <= data_in ^ sr[1];
+
+    // shift in the newest bit; sr becomes {d, previous_msb}
+    sr <= {data_in, sr[0]};
+  end seq
+
+end module convolutional_encoder

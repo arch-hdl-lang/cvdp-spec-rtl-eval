@@ -1,0 +1,178 @@
+--- upstream/src/harness_library.py
++++ v51/src/harness_library.py
+@@ -14,7 +14,5 @@
+ 
+ 
+ async def dut_init(dut):
+-    # iterate all the input signals and initialize with 0
+-    for signal in dut:
+-        if signal._type == "GPI_NET":
+-            signal.value = 0
++    for name in ['clk', 'system_clk', 'rst']:
++        getattr(dut, name).value = 0
+--- upstream/src/test_clock_jitter_detection.py
++++ v51/src/test_clock_jitter_detection.py
+@@ -1,102 +1,68 @@
++"""Public-port clock contract: +/-1 is acceptable; larger deviations are jitter.
++
++Drive away from clock edges and sample after settling. The prose does not pin
++comparison pipeline latency, so require one consistent latency of 0 or 1 cycle
++across the entire trace. Never infer the oracle from the candidate's internals.
++"""
++import random
+ import cocotb
+-from cocotb.clock import Clock
+-from cocotb.triggers import Timer, RisingEdge, FallingEdge
+-import random
+-import harness_library as hrs_lb
+-
++from cocotb.triggers import Timer
+ 
+ @cocotb.test()
+-async def test_clock_jitter_detection(dut):
+-    """Testbench for clock jitter detection module."""
++async def clock_public_contract(dut):
++    threshold = int(dut.JITTER_THRESHOLD.value)
++    dut.clk.value = 0
++    dut.system_clk.value = 0
++    dut.rst.value = 1
+ 
+-    # Get parameter value from the DUT
+-    JITTER_THRESHOLD = int(dut.JITTER_THRESHOLD.value.to_unsigned())
+-    print(f"JITTER_THRESHOLD = {JITTER_THRESHOLD}")
++    async def step(level, reset=0):
++        dut.system_clk.value = level
++        dut.rst.value = reset
++        await Timer(2, units='ns')
++        dut.clk.value = 1
++        await Timer(2, units='ns')
++        value = int(dut.jitter_detected.value)
++        dut.clk.value = 0
++        return value
+ 
+-    # Start the clock with a random period
+-    clock_period_ns = random.randint(JITTER_THRESHOLD, 100)  # Clock period in nanoseconds
+-    clock_period_sys_ns = JITTER_THRESHOLD * clock_period_ns  # Adjusted system clock period
+-    cocotb.start_soon(Clock(dut.clk, clock_period_ns, units='ns').start())
+-    await FallingEdge(dut.clk)
+-    sys_clk_gen = cocotb.start_soon(Clock(dut.system_clk, clock_period_sys_ns, units='ns').start())
++    assert await step(0, 1) == 0, 'Reset must clear jitter output'
++    actual, expected = [], []
++    last_edge = None
++    cycle = 0
+ 
+-    print("[INFO] System clock generation started.")
+-    print("[INFO] Clocks started.")
++    async def sample(level, edge=False):
++        nonlocal cycle, last_edge
++        event = 0
++        if edge:
++            if last_edge is not None:
++                event = int(abs((cycle - last_edge) - threshold) > 1)
++            last_edge = cycle
++        actual.append(await step(level))
++        expected.append(event)
++        cycle += 1
+ 
+-    # Initialize DUT
+-    await hrs_lb.dut_init(dut)
+-
+-    # Apply reset
+-    await hrs_lb.reset_dut(dut.rst, clock_period_ns)
+-    dut.system_clk.value = 0
+-
+-    # Wait for a couple of clock cycles to stabilize after reset
+-    for _ in range(2):
+-        await RisingEdge(dut.clk)
+-
+-    # Simulate jitter by varying the `system_clk` input
+-    MIN_CYCLES = 100
+-    MAX_CYCLES = 1000
+-    cycle_num = random.randint(MIN_CYCLES, MAX_CYCLES)
+-    start_jitter = random.randint(10, MIN_CYCLES - 2 * JITTER_THRESHOLD)
+-    jitter_cycles = random.randint(1, 5)
+-    counter = 0
+-    sys_clk_r1 = 0
+-    sys_clk_generated = 0
+-    expected_jitter_detected = 0
+-    expected_jitter_detected_r1 = 0
+-
+-    print(f"Running for {cycle_num} cycles...")
+-    print(f"Test setup:")
+-    print(f"Jitter start  : {start_jitter}")
+-    print(f"Jitter cycles : {jitter_cycles}")
+-
+-    for cycle in range(cycle_num):
+-        # Simulate the normal clock behavior
+-        sys_clk = dut.system_clk.value.to_unsigned()
+-        counter += 1
+-
+-        # Introduce jitter for certain cycles
+-        if start_jitter <= cycle <= start_jitter + jitter_cycles:
+-            sys_clk_generated = 1
+-            sys_clk_gen.kill()
+-        elif sys_clk_generated == 1:
+-            await FallingEdge(dut.clk)
+-            sys_clk_gen = cocotb.start_soon(Clock(dut.system_clk, clock_period_sys_ns, units='ns').start())
+-            sys_clk_generated = 0
+-
+-        sys_clk_r2 = sys_clk_r1
+-        await RisingEdge(dut.clk)
+-        sys_clk_r1 = sys_clk
+-        expected_jitter_detected_r1 = expected_jitter_detected
+-
+-        if expected_jitter_detected == 1:
+-            expected_jitter_detected = 0
+-
+-        print(f"sys_clk: {sys_clk}, sys_clk_r2: {sys_clk_r2}")
+-        sys_clk_posedge = sys_clk & ~sys_clk_r2
+-
+-        if sys_clk_posedge == 1:
+-            print(f"Posedge detected, counter: {counter}!")
+-            expected_jitter_detected = int(
+-                counter != JITTER_THRESHOLD and counter != 0 and cycle > JITTER_THRESHOLD
+-            )
+-            if expected_jitter_detected == 1:
+-                print(f"[INFO] Expected Jitter detected at cycle {cycle}!")
+-            counter = 0
+-
+-        # Check if jitter is detected
+-        actual_jitter_detected = dut.jitter_detected.value.to_unsigned()
+-        if actual_jitter_detected == 1:
+-            print(f"[INFO] Actual Jitter detected at cycle {cycle}!")
+-
+-        print(
+-            f"actual_jitter_detected: {actual_jitter_detected}, "
+-            f"expected_jitter_detected_r1: {expected_jitter_detected_r1}"
+-        )
+-        assert actual_jitter_detected == expected_jitter_detected_r1, (
+-            f"actual_jitter_detected ({actual_jitter_detected}) != "
+-            f"expected_jitter_detected_r1 ({expected_jitter_detected_r1})"
+-        )
+-
+-    print("[INFO] Test completed successfully.")
++    await sample(0)
++    await sample(1, True)  # First real edge establishes the baseline.
++    # Exercise both tolerance boundaries, both rejected boundaries, consecutive
++    # abnormal intervals, and randomized intervals. Include early jitter.
++    intervals = [threshold + 2, threshold, threshold - 1, threshold + 1,
++                 threshold - 2, threshold + 2, threshold + 2]
++    intervals += [random.randint(2, threshold + 4) for _ in range(35)]
++    for interval in intervals:
++        for index in range(1, interval):
++            await sample(int(index < max(1, interval // 2)))
++        await sample(1, True)
++    for _ in range(3):
++        await sample(0)
++    matches = [delay for delay in (0, 1)
++               if actual == ([0] * delay + expected)[:len(actual)]]
++    if not matches:
++        details = []
++        for delay in (0, 1):
++            oracle = ([0] * delay + expected)[:len(actual)]
++            i = next(i for i, pair in enumerate(zip(actual, oracle)) if pair[0] != pair[1])
++            details.append(f'latency={delay}: cycle={i}, actual={actual[i]}, expected={oracle[i]}')
++        raise AssertionError('Clock tolerance/pulse contract mismatch: ' + '; '.join(details))
++    assert await step(0, 1) == 0, 'Reset during operation must clear jitter output'
++    for _ in range(3):
++        assert await step(0) == 0, 'Reset must discard previous interval history'

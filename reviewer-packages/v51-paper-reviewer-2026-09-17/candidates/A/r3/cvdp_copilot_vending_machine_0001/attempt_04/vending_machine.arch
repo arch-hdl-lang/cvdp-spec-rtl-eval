@@ -1,0 +1,263 @@
+//! ---
+//! spec_md: doc/specs/vending_machine.md
+//! tags: [vending, fsm, coins]
+//! refs:
+//!   - "Vending machine spec cvdp_copilot_vending_machine_0001"
+//! ---
+//!
+//! Vending machine FSM: handles item selection, coin insertion, dispensing,
+//! change return, cancellation, and error handling per the provided spec.
+
+/// Top-level vending machine FSM.
+/// Implements selection, payment validation, dispense, change, and returns.
+fsm vending_machine
+  // Ports
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+
+  port item_button: in Bool;           // rising-edge toggle to enter selection
+  port item_selected: in UInt<3>;      // 1..4 valid
+  port coin_input: in UInt<4>;         // coin value: 1,2,5,10 (0 means no coin)
+  port cancel: in Bool;                // rising-edge cancel
+
+  port dispense_item: out Bool;
+  port return_change: out Bool;
+  port item_price: out UInt<5>;
+  port change_amount: out UInt<5>;
+  port dispense_item_id: out UInt<3>;
+  port error: out Bool;
+  port return_money: out Bool;
+
+  // Parameters
+  local param ACC_W: const = 6; // accumulator width (covers totals up to 63)
+
+  // Registers and helpers
+  reg prev_item_button: Bool reset rst => false;
+  reg prev_cancel: Bool reset rst => false;
+  reg prev_coin_present: Bool reset rst => false;
+  reg prev_item_selected: UInt<3> reset rst => 0; // snapshot of item_selected at entry
+
+  reg coins_accum: UInt<ACC_W> reset rst => 0;
+  reg selected_id: UInt<3> reset rst => 0;    // latched selection
+  reg item_price_r: UInt<5> reset rst => 0;   // latched price
+
+  // Default outputs: cleared unless a state sets them
+  default
+    comb
+      dispense_item = false;
+      return_change = false;
+      item_price = 0;
+      change_amount = 0;
+      dispense_item_id = 0;
+      error = false;
+      return_money = false;
+    end comb
+  end default
+
+  // State declaration and reset state
+  state [IDLE, ITEM_SELECTION, PAYMENT_VALIDATION, DISPENSING_ITEM, RETURN_CHANGE, RETURN_MONEY]
+  default state IDLE;
+
+  // Helpers as lets (combinational)
+  let coin_present: Bool = coin_input != 0;
+  let coin_rising: Bool = coin_present && not prev_coin_present;
+  let item_button_rising: Bool = item_button && not prev_item_button;
+  let cancel_rising: Bool = cancel && not prev_cancel;
+
+  // widen coin_input for arithmetic
+  let coin_input_w: UInt<ACC_W> = coin_input.resize<ACC_W>();
+  let coin_add: UInt<ACC_W> = coin_rising ? coin_input_w : 0;
+
+  // Price mapping for a given id (combinational expression)
+  // Use nested ternary to avoid 'inside' or other constructs
+  let price_for_sel: UInt<5> =
+    (item_selected == 1) ? 5 :
+    (item_selected == 2) ? 10 :
+    (item_selected == 3) ? 15 :
+    (item_selected == 4) ? 20 : 0;
+
+  // IDLE: wait for item_button rising to enter selection, or detect stray coins
+  state IDLE
+    comb
+      // coin inserted without selection -> error and go to RETURN_MONEY
+      error = false;
+      if item_button_rising
+        // start selection
+      elsif coin_rising
+        error = true;
+      elsif cancel_rising
+        // treat cancel as return path even from IDLE
+        // signal will be asserted in RETURN_MONEY state
+      end if
+    end comb
+
+    // latch edges except item_selected (don't track selection while idle)
+    seq on clk rising
+      prev_item_button <= item_button;
+      prev_cancel <= cancel;
+      prev_coin_present <= coin_present;
+      if coin_rising
+        coins_accum <= coin_input_w;
+      end if
+
+      // snapshot the item_selected value at the moment we enter selection
+      if item_button_rising
+        prev_item_selected <= item_selected;
+      end if
+    end seq
+
+    -> ITEM_SELECTION when item_button_rising;
+    -> RETURN_MONEY when coin_rising || cancel_rising;
+  end state IDLE
+
+  // ITEM_SELECTION: wait for a new selection value different from the entry snapshot; invalid IDs cause error
+  state ITEM_SELECTION
+    comb
+      // detect a new selection (must differ from the snapshot taken when entering selection)
+      if (item_selected != prev_item_selected) && (item_selected >= 1) && (item_selected <= 4)
+        // valid selection: show price and proceed
+        item_price = price_for_sel;
+      elsif (item_selected != prev_item_selected) && (item_selected != 0)
+        // invalid nonzero selection -> error
+        error = true;
+      end if
+    end comb
+
+    seq on clk rising
+      // update edge detectors
+      prev_item_button <= item_button;
+      prev_cancel <= cancel;
+      prev_coin_present <= coin_present;
+      prev_item_selected <= item_selected;
+
+      // latch selection when it changes from the entry snapshot to a valid id
+      if (item_selected != prev_item_selected) && (item_selected >= 1) && (item_selected <= 4)
+        selected_id <= item_selected;
+        item_price_r <= price_for_sel;
+      end if
+    end seq
+
+    -> PAYMENT_VALIDATION when (item_selected != prev_item_selected) && (item_selected >= 1) && (item_selected <= 4);
+    -> RETURN_MONEY when (item_selected != prev_item_selected) && (item_selected != 0) && not ((item_selected >= 1) && (item_selected <= 4));
+    -> RETURN_MONEY when cancel_rising; // immediate cancel
+  end state ITEM_SELECTION
+
+  // PAYMENT_VALIDATION: accept valid coins, validate them, allow cancel
+  state PAYMENT_VALIDATION
+    comb
+      // coin validation: allowed values 1,2,5,10
+      if coin_rising
+        // check for valid coin values
+        if (coin_input == 1) || (coin_input == 2) || (coin_input == 5) || (coin_input == 10)
+          // will accumulate in seq; check if enough to dispense after accumulation
+        else
+          // invalid coin: error + return_money immediately, reset to IDLE
+          error = true;
+          return_money = true;
+        end if
+      end if
+
+      // if already enough (in case previous coins met price) transition
+      if coins_accum >= item_price_r.resize<ACC_W>() && item_price_r != 0
+        // ready to dispense
+      end if
+
+    end comb
+
+    seq on clk rising
+      prev_item_button <= item_button;
+      prev_cancel <= cancel;
+      prev_coin_present <= coin_present;
+      prev_item_selected <= item_selected;
+
+      // handle cancel: transition will go to RETURN_MONEY and error asserted there
+      if cancel_rising
+        // nothing else here; coins_accum preserved for RETURN_MONEY
+      end if
+
+      // handle coin input rising: accept or mark invalid
+      if coin_rising
+        if (coin_input == 1) || (coin_input == 2) || (coin_input == 5) || (coin_input == 10)
+          coins_accum <= coins_accum +% coin_input_w;
+        else
+          // invalid coin: clear accumulator (money will be returned) and keep outputs
+          coins_accum <= 0;
+        end if
+      end if
+    end seq
+
+    // transitions
+    -> DISPENSING_ITEM when (coins_accum +% coin_add) >= item_price_r.resize<ACC_W>() && item_price_r != 0 && coin_rising;
+    // invalid coin: go to IDLE after signaling error and return_money (both set in comb)
+    -> IDLE when coin_rising && not ((coin_input == 1) || (coin_input == 2) || (coin_input == 5) || (coin_input == 10));
+    -> RETURN_MONEY when cancel_rising;
+  end state PAYMENT_VALIDATION
+
+  // DISPENSING_ITEM: pulse dispense_item high for one cycle, then either return change or go IDLE
+  state DISPENSING_ITEM
+    comb
+      dispense_item = true;
+      dispense_item_id = selected_id;
+
+      // compute change (coins_accum may include the last coin already written by seq)
+      if coins_accum > item_price_r.resize<ACC_W>()
+        // will go to RETURN_CHANGE to emit change on next cycle
+      end if
+    end comb
+
+    seq on clk rising
+      // update edges
+      prev_item_button <= item_button;
+      prev_cancel <= cancel;
+      prev_coin_present <= coin_present;
+      prev_item_selected <= item_selected;
+    end seq
+
+    -> RETURN_CHANGE when coins_accum > item_price_r.resize<ACC_W>();
+    -> IDLE when coins_accum <= item_price_r.resize<ACC_W>();
+  end state DISPENSING_ITEM
+
+  // RETURN_CHANGE: one-cycle change return, then reset to IDLE
+  state RETURN_CHANGE
+    comb
+      return_change = true;
+      // change amount is accumulated minus price
+      change_amount = (coins_accum - item_price_r).resize<5>();
+    end comb
+
+    seq on clk rising
+      // clear transaction
+      coins_accum <= 0;
+      selected_id <= 0;
+      item_price_r <= 0;
+      prev_item_button <= item_button;
+      prev_cancel <= cancel;
+      prev_coin_present <= coin_present;
+      prev_item_selected <= item_selected;
+    end seq
+
+    -> IDLE;
+  end state RETURN_CHANGE
+
+  // RETURN_MONEY: signal error (one cycle) and return any accumulated money, then IDLE
+  state RETURN_MONEY
+    comb
+      error = true;
+      return_money = coins_accum > 0;
+    end comb
+
+    seq on clk rising
+      // clear transaction registers
+      coins_accum <= 0;
+      selected_id <= 0;
+      item_price_r <= 0;
+      prev_item_button <= item_button;
+      prev_cancel <= cancel;
+      prev_coin_present <= coin_present;
+      prev_item_selected <= item_selected;
+    end seq
+
+    -> IDLE;
+  end state RETURN_MONEY
+
+end fsm vending_machine

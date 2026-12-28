@@ -1,0 +1,69 @@
+module qam16_mapper_interpolated
+  param N: const = 4 where N >= 2 and (N & 1) == 0;
+  param IN_WIDTH: const = 4;
+  param OUT_WIDTH: const = 3;
+
+  // derived locals
+  local param HALF_N: const = N / 2;
+  local param OUT_ENTRIES: const = N + HALF_N;
+  local param OUT_TOTAL_W: const = OUT_ENTRIES * OUT_WIDTH;
+
+  port bits: in UInt<N * IN_WIDTH>;
+  port I: out SInt<OUT_TOTAL_W>;
+  port Q: out SInt<OUT_TOTAL_W>;
+
+  // intermediate storage
+  wire mappedI: Vec<SInt<OUT_WIDTH>, N>;
+  wire mappedQ: Vec<SInt<OUT_WIDTH>, N>;
+  // interpolated sums/averages need one extra bit to hold the sum
+  local param AVG_W: const = OUT_WIDTH + 1;
+  wire interpI: Vec<SInt<AVG_W>, HALF_N>;
+  wire interpQ: Vec<SInt<AVG_W>, HALF_N>;
+  wire packedI: SInt<OUT_TOTAL_W>;
+  wire packedQ: SInt<OUT_TOTAL_W>;
+
+  comb
+    // map each 4-bit symbol into I/Q signed levels {-3, -1, 1, 3}
+    for i in 0..N-1
+      // MSBs -> I mapping (symbol[3:2]) -- extract 2-bit slice so match covers 0..3
+      unique match (bits[i * IN_WIDTH + 2 +: 2])
+        0 => mappedI[i] = -3;
+        1 => mappedI[i] = -1;
+        2 => mappedI[i] = 1;
+        3 => mappedI[i] = 3;
+      end match
+
+      // LSBs -> Q mapping (low 2 bits)
+      unique match (bits[i * IN_WIDTH +: 2])
+        0 => mappedQ[i] = -3;
+        1 => mappedQ[i] = -1;
+        2 => mappedQ[i] = 1;
+        3 => mappedQ[i] = 3;
+      end match
+    end for
+
+    // compute interpolated values (mean of each adjacent pair)
+    for p in 0..HALF_N-1
+      // compute average of adjacent mapped samples using an explicit wider sum
+      interpI[p] = ((mappedI[2 * p].resize<AVG_W>() + mappedI[2 * p + 1].resize<AVG_W>()) >> 1);
+      interpQ[p] = ((mappedQ[2 * p].resize<AVG_W>() + mappedQ[2 * p + 1].resize<AVG_W>()) >> 1);
+    end for
+
+    // pack outputs in order: sym0, interp01, sym1, sym2, interp23, sym3, ...
+    for p in 0..HALF_N-1
+      packedI[(3 * p + 0) * OUT_WIDTH +: OUT_WIDTH] = mappedI[2 * p];
+      packedQ[(3 * p + 0) * OUT_WIDTH +: OUT_WIDTH] = mappedQ[2 * p];
+
+      // avg is AVG_W bits; shrink to OUT_WIDTH for packing
+      packedI[(3 * p + 1) * OUT_WIDTH +: OUT_WIDTH] = interpI[p].resize<OUT_WIDTH>();
+      packedQ[(3 * p + 1) * OUT_WIDTH +: OUT_WIDTH] = interpQ[p].resize<OUT_WIDTH>();
+
+      packedI[(3 * p + 2) * OUT_WIDTH +: OUT_WIDTH] = mappedI[2 * p + 1];
+      packedQ[(3 * p + 2) * OUT_WIDTH +: OUT_WIDTH] = mappedQ[2 * p + 1];
+    end for
+
+    // drive outputs
+    I = packedI;
+    Q = packedQ;
+  end comb
+end module qam16_mapper_interpolated

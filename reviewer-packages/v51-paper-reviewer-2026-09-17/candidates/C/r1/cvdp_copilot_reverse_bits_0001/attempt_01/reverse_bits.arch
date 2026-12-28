@@ -1,0 +1,14 @@
+// reverse_bits.arch
+// Combinational bit-reversal module: takes 32-bit input num_in and
+// produces 32-bit output num_out with bits reversed (LSB→MSB).
+module reverse_bits
+  port num_in: in UInt<32>;
+  port num_out: out UInt<32>;
+
+  // Combinational mapping: for each output bit i, assign from input bit 31-i
+  comb
+    for i in 0..31
+      num_out[i] = num_in[31 - i];
+    end for
+  end comb
+end module reverse_bits

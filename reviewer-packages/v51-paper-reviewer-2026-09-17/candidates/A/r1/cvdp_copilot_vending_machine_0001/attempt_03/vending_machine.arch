@@ -1,0 +1,196 @@
+//! ---
+//! spec_md: doc/specs/vending_machine.md
+//! tags: [vending, fsm, coins]
+//! refs:
+//!   - "Public contract v3"
+//! ---
+//!
+//!  Simple vending machine: select an item (1..4), insert coins (1,2,5,10),
+//!  dispense item, return change, handle cancel and errors. Resets to IDLE on rst.
+
+/// Top-level vending machine module.
+///
+/// Implements the FSM for selection, payment, dispensing, and refunds.
+module vending_machine
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+
+  // Inputs
+  port item_button: in Bool;                 // rising-edge toggled
+  port item_selected: in UInt<3>;            // 1..4 valid
+  port coin_input: in UInt<4>;               // coin value: 1,2,5,10 (0 = no coin)
+  port cancel: in Bool;                      // rising-edge toggled
+
+  // Outputs (1-cycle pulses use pipe_reg<...,1>)
+  port dispense_item: out pipe_reg<Bool, 1> reset rst => 0;
+  port return_change: out pipe_reg<Bool, 1> reset rst => 0;
+  port item_price: out pipe_reg<UInt<5>, 1> reset rst => 0;
+  port change_amount: out pipe_reg<UInt<5>, 1> reset rst => 0;
+  port dispense_item_id: out pipe_reg<UInt<3>, 1> reset rst => 0;
+  port error: out pipe_reg<Bool, 1> reset rst => 0;
+  port return_money: out pipe_reg<Bool, 1> reset rst => 0;
+
+  // Internal state encoding
+  local param IDLE: const = 0;
+  local param ITEM_SELECTION: const = 1;
+  local param PAYMENT_VALIDATION: const = 2;
+  local param DISPENSING_ITEM: const = 3;
+  local param RETURN_CHANGE: const = 4;
+  local param RETURN_MONEY: const = 5;
+
+  // Internal registers
+  reg state_r: UInt<32> reset rst => IDLE;
+  reg prev_item_button: Bool reset rst => 0;
+  reg prev_cancel: Bool reset rst => 0;
+
+  reg selected_item: UInt<3> reset rst => 0;
+  reg price_r: UInt<5> reset rst => 0;
+  reg coins_accum: UInt<6> reset rst => 0;   // supports sums up to 63
+  reg last_coin: UInt<4> reset rst => 0;
+  reg pending_force_return: Bool reset rst => 0; // causes RETURN_MONEY to pulse return_money even if accum==0
+
+  // combinational edge detectors (module-scope lets)
+  let item_button_rise: Bool = item_button && !prev_item_button;
+  let cancel_rise: Bool = cancel && !prev_cancel;
+  // combinational helpers
+  let total_paid: UInt<6> = coins_accum +% last_coin;
+  let change_calc: UInt<6> = total_paid -% price_r.resize<6>();
+
+  default seq on clk rising;
+  seq
+    // default-clear one-cycle pulse outputs each cycle; they are scheduled
+    // by writing '1' in the previous cycle. Clearing here ensures a single
+    // cycle pulse when we set them conditionally below.
+    dispense_item <= 0;
+    return_change <= 0;
+    error <= 0;
+    return_money <= 0;
+    // state machine (if/elsif style)
+    if state_r == IDLE
+      // start selection on item_button rising edge
+      if item_button_rise
+        state_r <= ITEM_SELECTION;
+        selected_item <= 0;
+        price_r <= 0;
+        coins_accum <= 0;
+        pending_force_return <= 0;
+      elsif coin_input != 0
+        // coin inserted without selection: error then go to RETURN_MONEY
+        error <= 1;
+        state_r <= RETURN_MONEY;
+        pending_force_return <= 1; // force a return_money pulse next cycle
+      end if
+
+    elsif state_r == ITEM_SELECTION
+      if cancel_rise
+        // cancel during selection: error then refund
+        error <= 1;
+        state_r <= RETURN_MONEY;
+        pending_force_return <= (coins_accum > 0);
+      elsif item_selected != 0
+        // validate item id (1..4 valid). Other nonzero IDs (5..7) are invalid
+        if (item_selected == 1) || (item_selected == 2) || (item_selected == 3) || (item_selected == 4)
+          selected_item <= item_selected;
+          // prices: 1->5, 2->10, 3->15, 4->20
+          if item_selected == 1
+            price_r <= 5;
+            item_price <= 5;
+          elsif item_selected == 2
+            price_r <= 10;
+            item_price <= 10;
+          elsif item_selected == 3
+            price_r <= 15;
+            item_price <= 15;
+          else
+            price_r <= 20;
+            item_price <= 20;
+          end if
+          // move to payment
+          state_r <= PAYMENT_VALIDATION;
+        else
+          // invalid selection: error then refund
+          error <= 1;
+          state_r <= RETURN_MONEY;
+          pending_force_return <= (coins_accum > 0);
+        end if
+      end if
+
+    elsif state_r == PAYMENT_VALIDATION
+      if cancel_rise
+        error <= 1;
+        state_r <= RETURN_MONEY;
+        pending_force_return <= (coins_accum > 0);
+      elsif coin_input != 0
+        // validate coin values: 1,2,5,10
+        if (coin_input == 1) || (coin_input == 2) || (coin_input == 5) || (coin_input == 10)
+          // record the last coin and update accumulator
+          last_coin <= coin_input;
+          coins_accum <= coins_accum +% coin_input;
+          // once enough, go dispense: schedule a DISPENSE pulse to appear next cycle
+          if ( (coins_accum +% coin_input) >= price_r.resize<6>() )
+            // schedule the dispense pulse (pipe_reg latency makes it visible next cycle)
+            dispense_item <= 1;
+            dispense_item_id <= item_selected;
+            state_r <= DISPENSING_ITEM;
+          end if
+        else
+          // invalid coin: error + immediate return_money, reset to IDLE
+          error <= 1;
+          return_money <= 1;
+          // clear transaction state
+          coins_accum <= 0;
+          price_r <= 0;
+          selected_item <= 0;
+          state_r <= IDLE;
+        end if
+      end if
+
+    elsif state_r == DISPENSING_ITEM
+      // compute change based on the accepted last_coin + current accumulated value
+      if total_paid >= price_r.resize<6>()
+        if change_calc != 0
+          // present change_amount next cycle when RETURN_CHANGE pulses
+          change_amount <= change_calc.trunc<5>();
+          state_r <= RETURN_CHANGE;
+        else
+          // no change: clear and return to IDLE
+          coins_accum <= 0;
+          price_r <= 0;
+          selected_item <= 0;
+          last_coin <= 0;
+          state_r <= IDLE;
+        end if
+      else
+        // defensive: if somehow less, go back to payment
+        state_r <= PAYMENT_VALIDATION;
+      end if
+
+    elsif state_r == RETURN_CHANGE
+      // pulse return_change with change_amount (already set)
+      return_change <= 1;
+      // clear transaction and go IDLE
+      coins_accum <= 0;
+      price_r <= 0;
+      selected_item <= 0;
+      state_r <= IDLE;
+
+    elsif state_r == RETURN_MONEY
+      // return all accumulated money (or force a pulse if flagged)
+      if (coins_accum > 0) || pending_force_return
+        return_money <= 1;
+      end if
+      // after returning, clear and go IDLE
+      coins_accum <= 0;
+      price_r <= 0;
+      selected_item <= 0;
+      pending_force_return <= 0;
+      state_r <= IDLE;
+
+    end if
+
+    // update edge-detectors at end of cycle
+    prev_item_button <= item_button;
+    prev_cancel <= cancel;
+  end seq
+
+end module vending_machine

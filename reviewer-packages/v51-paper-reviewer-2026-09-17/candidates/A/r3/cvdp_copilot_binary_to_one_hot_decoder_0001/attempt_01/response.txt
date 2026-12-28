@@ -1,0 +1,5 @@
+I implemented binary_to_one_hot_decoder.arch (top-level module binary_to_one_hot_decoder).
+
+Design decisions: combinational module with params BINARY_WIDTH and OUTPUT_WIDTH (defaults 5 and 32). The output is generated procedurally in a comb block that sets each bit _w[i] = (binary_in == i) (so out-of-range indices naturally produce all zeros). Kept interface and timing purely combinational and preserved ARCH doc comments and front-matter.
+
+I called arch_advise(feature=true) with a decoder-related query; it returned prior similar module examples and guided keeping the standard name/behavior and doc comments. The ARCH source was written, type-checked, and built/linted successfully (verilator lint passed). The file saved is ./binary_to_one_hot_decoder.arch.

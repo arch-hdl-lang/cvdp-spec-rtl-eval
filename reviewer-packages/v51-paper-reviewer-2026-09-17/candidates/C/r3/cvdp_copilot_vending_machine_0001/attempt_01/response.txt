@@ -1,0 +1,11 @@
+I've implemented vending_machine.arch as an fsm that matches the spec.
+
+Design decisions (brief):
+- Used an fsm with states IDLE, ITEM_SELECTION, PAYMENT_VALIDATION, DISPENSING_ITEM, RETURN_CHANGE, RETURN_MONEY, CANCEL_ERROR to produce the requested one-cycle pulses and transitions.
+- Rising-edge detection for item_button and cancel is done with prev-item registers so held signals don't retrigger.
+- Item IDs 1–4 map to prices {5,10,15,20} in a combinational helper; item_price is driven immediately on a valid sampling edge.
+- Coin validation accepts only 1,2,5,10 (4-bit); invalid coins assert error and return_money per the contract (invalid during payment asserts error+return_money same cycle; coin-in-IDLE valid triggers error then RETURN_MONEY next cycle).
+- coins_accum_r (6 bits) accumulates valid coin inserts; dispense pulses occur once accumulated >= price; change is computed and returned the following cycle.
+- Cancellation produces a one-cycle error (via CANCEL_ERROR) then RETURN_MONEY refunds accumulated coins; asynchronous rst clears state and registers.
+
+I ran arch check and arch build successfully; vending_machine.sv was emitted.

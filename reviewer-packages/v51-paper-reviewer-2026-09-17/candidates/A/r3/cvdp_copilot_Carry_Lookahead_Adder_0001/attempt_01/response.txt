@@ -1,0 +1,3 @@
+Done — I queried arch_advise (feature=true) for "generate propagate carry lookahead gp module" (found prior GP examples), used the ARCH module construct, and implemented a combinational single-bit GP cell.
+
+Design decisions: combinational outputs (no registers) so generate = A & B, propagate = A | B, and Cout = generate | (propagate & Cin). File saved as ./GP.arch and compiled to GP.sv successfully.

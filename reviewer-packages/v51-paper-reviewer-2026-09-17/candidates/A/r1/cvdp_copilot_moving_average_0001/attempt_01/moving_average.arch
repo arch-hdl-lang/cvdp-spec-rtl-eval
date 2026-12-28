@@ -1,0 +1,66 @@
+//! ---
+//! spec_md: doc/specs/moving_average.md
+//! tags: [moving_average, sliding_window, average]
+//! ---
+//!
+//! 8-sample moving average for a 12-bit unsigned input stream.
+
+/// 8-sample moving-average module.
+///
+/// Outputs the integer average (sum / 8) of the most recent 8 samples.
+module moving_average
+  local param DEPTH: const = 8;
+  local param HEAD_W: const = $clog2(DEPTH);
+  local param CNT_W: const = $clog2(DEPTH + 1);
+  local param SUM_W: const = 12 + $clog2(DEPTH);
+
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Sync>;
+  port data_in: in UInt<12>;
+  port data_out: out pipe_reg<UInt<12>, 1>;
+
+  // synchronous reset default for regs
+  reg default: reset reset => 0;
+
+  reg buffer: Vec<UInt<12>, DEPTH>;
+  reg head: UInt<HEAD_W>;
+  reg count: UInt<CNT_W>;
+  reg sum_r: UInt<SUM_W>;
+
+  // combinational helpers (module scope allowed)
+  let old: UInt<12> = buffer[head];
+  let next_sum: UInt<SUM_W> = sum_r -% old +% data_in;
+
+  default seq on clk rising;
+
+  seq
+    if reset
+      // synchronous reset: clear state and output
+      sum_r <= 0;
+      head <= 0;
+      count <= 0;
+      // buffer elements inherit reg default reset => 0
+      data_out@1 <= 0;
+    else
+      sum_r <= next_sum;
+      buffer[head] <= data_in;
+
+      // advance head pointer (wrap at DEPTH)
+      if head.resize<32>() == DEPTH - 1
+        head <= 0;
+      else
+        head <= (head + 1).trunc<HEAD_W>();
+      end if
+
+      // increment sample count up to DEPTH
+      if count.resize<32>() == DEPTH
+        count <= count;
+      else
+        count <= (count + 1).trunc<CNT_W>();
+      end if
+
+      // output integer average = sum / 8 (shift right by 3)
+      data_out@1 <= (next_sum >> 3).trunc<12>();
+    end if
+  end seq
+end module moving_average

@@ -1,0 +1,7 @@
+I've produced and type-checked the ARCH implementation at ./packet_controller.arch and built the SystemVerilog output successfully.
+
+Design notes (brief):
+- Top-level is an fsm named packet_controller (per spec). It captures 8 RX bytes into b0..b7, validates header 16'hBACD and zero-sum checksum, computes a 16-bit result (opcode 0x00 add, 0x01 sub, else 0), builds a 5-byte response [0xAB,0xCD, result_hi, result_lo, checksum], and drives tx_start_o (high while tx_active) and tx_data_8_o during transmission. Transmission advances on tx_done_tick_i edges.
+- I queried arch_advise ("packet controller checksum opcode fsm"); it returned similar prior examples but did not materially change the implemented design.
+
+File saved: ./packet_controller.arch.

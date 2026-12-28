@@ -1,0 +1,9 @@
+I implemented the thermostat as an ARCH fsm (file: thermostat.arch). Design highlights: 
+
+- Used a first-class fsm with states HEAT_LOW/HEAT_MED/HEAT_FULL/AMBIENT/COOL_LOW/COOL_MED/COOL_FULL and a default reset state AMBIENT.  
+- All actuator outputs (heaters, aircon, fan) are registered (port reg) and asynchronously reset by i_rst (active-low); o_state is a registered 3-bit port driven to the exact encodings required.  
+- Transition priority: disable -> fault (level or latched) -> clear -> cold checks (full→med→low) -> hot checks (full→med→low) -> ambient. i_enable=0, i_fault (or sticky fault_latched), or i_clr force AMBIENT/outputs-off as specified.  
+- Fault latching: i_fault sets a sticky fault register; i_clr clears it at the clock edge and transitions to AMBIENT on the next rising clock.  
+- Fan logic: o_fan is 1 when any HVAC output is active in the state or i_fan_on is asserted, but overridden to 0 when disabled or faulted (these cases drive AMBIENT/outputs-off).
+
+I ran arch check / arch build and produced both the canonical thermostat.sv and a no-auto-asserts .local-icarus/thermostat.sv for linting; the latter passes Verilator lint.

@@ -1,0 +1,8 @@
+Repair hypothesis: the tests failed because the DUT did not expose an input named reset (I used rst), so the testbench couldn't drive reset and internal regs were X. I queried the advice store (arch_advise query "fsm bus arbiter", feature=true) to confirm FSM usage; it returned matches including the current file (no conflicting guidance). I then changed the reset port name from rst -> reset (asynchronous, active-high) and updated the pipe_reg reset references accordingly.
+
+What I changed:
+- Renamed port rst → reset (port reset: in Reset<Async>;).
+- Updated grant1/grant2 pipe_reg reset clauses to use reset.
+- Kept the FSM states/transition behavior and registered outputs as before (req2 priority, CLEAR state, async reset to IDLE and grants low).
+
+Result: wrote ./cvdp_copilot_bus_arbiter.arch and ran the ARCH build/lint; build completed successfully (no errors). The file has the required top-level fsm cvdp_copilot_bus_arbiter with asynchronous active-high reset and req2 priority.

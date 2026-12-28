@@ -1,0 +1,17 @@
+Done — I implemented ttc_counter_lite.arch and built the SystemVerilog.
+
+Design decisions (brief):
+- 16-bit internal counter (exposed in lower 16 bits of 32-bit read registers) to match the spec.
+- Registers: count (read-only, addr 0), match (r/w addr 1), reload (r/w addr 2), control (r/w addr 3, bits: enable=bit0, interval=bit1, intr_en=bit2), status (r/w addr 4 — write clears interrupt).
+- Counter increments when enabled, reloads on match if interval_mode, otherwise holds at match. A latched interrupt_status is set on match and is combined with interrupt_enable to drive the interrupt output; writing status clears the pending interrupt.
+- Simple single-cycle AXI-lite strobes: writes occur when axi_write_en is asserted for the addressed register; reads return a 32-bit word when axi_read_en is asserted.
+- Followed ARCH best-practices (async active-high reset, modular +% increment, proper .resize usage for widths). I ran arch_advise with query "AXI-Lite timer register read write" (feature=true); it returned related examples but did not change core behavior — I used the advice for style/port mapping confirmation.
+
+Files produced:
+- ./ttc_counter_lite.arch (top-level ARCH module)
+- ./ttc_counter_lite.sv (generated SystemVerilog)
+
+If you want, I can:
+- Run a local Icarus testbench build (compatibility build) or
+- Tweak interrupt semantics (edge vs level), or
+- Add write-read handshaking semantics if your AXI-lite master needs multi-cycle transfers.

@@ -1,0 +1,86 @@
+//! ---
+//! spec_md: doc/specs/dbi_enc.md
+//! tags: [dbi, encoder, bus-inversion]
+//! refs: []
+//! ---
+//!
+//! DBI encoder. Splits 40-bit input into two 20-bit groups, compares each group
+//! against the previously transmitted 20-bit group, and inverts that group's
+//! bits when the number of differing bits exceeds 10 (per-group). Produces a
+//! registered 40-bit output and a 2-bit registered control vector.
+
+/// 40-bit Data Bus Inversion (DBI) encoder.
+///
+/// Per-group (20-bit) inversion decision: if more than 10 bits differ vs the
+/// previously transmitted group, invert this group's bits and set the control bit.
+module dbi_enc
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+
+  port data_in: in UInt<40>;
+  // Registered outputs (1-cycle observed latency). Reset to zero when rst_n asserted.
+  port data_out: out pipe_reg<UInt<40>, 1> reset rst_n => 0;
+  port dbi_cntrl: out pipe_reg<UInt<2>, 1> reset rst_n => 0;
+
+  // Stored copy of the previously-transmitted 40-bit word (used for comparisons).
+  reg prev_data: UInt<40> reset rst_n => 0;
+
+  // Internal wires / slices.
+  wire g1_in: UInt<20>;
+  wire g0_in: UInt<20>;
+  wire prev_g1: UInt<20>;
+  wire prev_g0: UInt<20>;
+  wire diff1: UInt<20>;
+  wire diff0: UInt<20>;
+  wire cnt1: UInt<6>;   // up to 20 -> needs 5 bits; use 6 for safety
+  wire cnt0: UInt<6>;
+  wire bit1: UInt<1>;
+  wire bit0: UInt<1>;
+  wire ctrl_bits: UInt<2>;
+  wire next_out: UInt<40>;
+  wire out_g1: UInt<20>;
+  wire out_g0: UInt<20>;
+
+  let g1_in = data_in[39:20];
+  let g0_in = data_in[19:0];
+  let prev_g1 = prev_data[39:20];
+  let prev_g0 = prev_data[19:0];
+
+  let diff1 = g1_in ^ prev_g1;
+  let diff0 = g0_in ^ prev_g0;
+
+  comb
+    // popcount diff1 into cnt1
+    cnt1 = 0;
+    for i in 0..19
+      cnt1 = cnt1 +% (diff1[i] ? 1.resize<6>() : 0.resize<6>());
+    end for
+
+    // popcount diff0 into cnt0
+    cnt0 = 0;
+    for i in 0..19
+      cnt0 = cnt0 +% (diff0[i] ? 1.resize<6>() : 0.resize<6>());
+    end for
+
+    // control bits as sized 1-bit values
+    bit1 = (cnt1 > 10) ? 1.resize<1>() : 0.resize<1>();
+    bit0 = (cnt0 > 10) ? 1.resize<1>() : 0.resize<1>();
+    ctrl_bits = { bit1, bit0 };
+
+    // form next output: invert group when its control bit is high
+    out_g1 = (ctrl_bits[1] ? ~g1_in : g1_in);
+    out_g0 = (ctrl_bits[0] ? ~g0_in : g0_in);
+    next_out = { out_g1, out_g0 };
+  end comb
+
+  default seq on clk rising;
+
+  seq
+    // update the stored previous-transmitted word to the newly-formed codeword
+    prev_data <= next_out;
+
+    // drive registered outputs with one-cycle observation latency
+    dbi_cntrl@1 <= ctrl_bits;
+    data_out@1 <= next_out;
+  end seq
+end module dbi_enc

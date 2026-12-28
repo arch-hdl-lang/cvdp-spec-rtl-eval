@@ -1,0 +1,16 @@
+{
+  "protocol": "task5-scoreboards-v8",
+  "source_sha256": "6b34ec440ecf7869f262e53ac819a92c184e5c995644ba809c86fb0a622d24ba",
+  "dataset_sha256": "ff725760a071c3bd59321ea9f60f8b96a291fca68d3f4e3d50cfa48fdf33ac9d",
+  "changed_problems": {
+    "cvdp_copilot_perf_counters_0001": {
+      "harness": "src/test_perf_counters.py",
+      "public_contract": "Performance-counter evaluation timing contract: The stored count increments modulo 2**CNT_W on each rising edge with cpu_trig_i high and holds across idle cycles. While sw_req_i is high, p_count_o exposes the current stored count combinationally; otherwise p_count_o is zero, including between clock edges. The count visible before a software-read edge is the accumulated count. On that edge, clear the old count; if cpu_trig_i is simultaneously high, retain that event as count 1 in the new counting window. Each rising edge with sw_req_i high performs this clear/read behavior, including held requests. Active-high asynchronous reset clears the stored count without a clock edge. Inputs and outputs are driven/observed away from rising edges; CNT_W remains 8 for the benchmark."
+    },
+    "cvdp_copilot_hebbian_rule_0017": {
+      "harness": "src/test_hebb_gates.py",
+      "public_contract": "Hebbian evaluation timing contract: A training batch consists of four bipolar samples for one gate selection. Active-low asynchronous reset enters state 0; a clock in state 0 initializes weights and bias to zero. start launches training. Inputs are captured on the rising edge whose previous present_state is 1. The corresponding Hebbian weight/bias update occurs on the rising edge whose previous present_state is 8. The test waits for these public states rather than requiring six cycles per sample. Both serial and branched target-selection paths through states 2 through 6 are accepted; each capture/update and completion must be reached within 20 clocks. next_state predicts present_state at the next rising edge outside reset. Every sample contributes one update, including repeated identical samples; after four updates, complete via state 10 before another capture. Tests reset between batches and hold each sample and gate selector through its update. Weights and bias use signed 4-bit modular arithmetic."
+    }
+  },
+  "historical_results_modified": false
+}

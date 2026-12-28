@@ -1,0 +1,23 @@
+{
+  "parent": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-thermostat-v19",
+  "change": "explicit preference for first-class fsm with documented behavior/timing or compiler exceptions; remove competing module-first wording and duplicated selection guidance",
+  "new_rule": "- When the specification requires an FSM design, prefer ARCH's first-class `fsm` construct. A manually encoded state register inside `module` is an alternative implementation, not use of the `fsm` construct. If you choose that alternative, explicitly identify the required behavior or timing that `fsm` cannot express, or the specific compiler limitation that prevents its use; cite relevant documentation or an observed diagnostic. Icarus rejection of generated SVA alone is not a reason to avoid `fsm`; use the compatibility build described below.",
+  "arch_problems": 50,
+  "hardware_specifications_unchanged": true,
+  "B_prompts_unchanged": true,
+  "runs_launched": 1,
+  "lane": "arch-full",
+  "run": 1,
+  "problem": "cvdp_copilot_thermostat_0001",
+  "model": "deepseek-flash",
+  "effort": "high",
+  "max_repairs": 0,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "store": "fresh isolated"
+}

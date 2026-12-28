@@ -1,0 +1,11 @@
+I've written and type-checked ./sync_pos_neg_edge_detector.arch and successfully built/verilated the generated SV.
+
+Design decisions (brief):
+- Samples i_detection_signal into two flip-flops (sig_r, prev_r) on i_clk rising; both cleared by asynchronous active-low i_rstb.
+- One-cycle detection pulses are produced combinationally from the sampled registers:
+  - o_positive_edge_detected = sig_r && !prev_r
+  - o_negative_edge_detected = !sig_r && prev_r
+  This yields a single-cycle pulse visible after the sampling edge.
+- Used Reset<Async, Low> for i_rstb and default seq on i_clk rising.
+
+I also queried arch_advise ("edge detector", feature=true); it returned related examples but did not change the implementation. The complete ARCH source is saved at ./sync_pos_neg_edge_detector.arch.

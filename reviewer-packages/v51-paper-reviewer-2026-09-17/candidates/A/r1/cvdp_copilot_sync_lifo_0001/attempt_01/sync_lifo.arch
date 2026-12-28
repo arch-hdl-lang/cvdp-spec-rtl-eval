@@ -1,0 +1,79 @@
+//! ---
+//! spec_md: doc/specs/sync_lifo.md
+//! tags: [lifo, stack, sync]
+//! ---
+//!
+//! Synchronous LIFO (stack) with parameterizable data width and depth.
+/// Synchronous last-in first-out memory.
+///
+/// Push (write_en) and pop (read_en) are sampled on the rising edge of clock.
+module sync_lifo
+  param DATA_WIDTH: const = 8;
+  param ADDR_WIDTH: const = 3;
+
+  // derived depth
+  local param DEPTH: const = (1 << ADDR_WIDTH);
+  // pointer needs to count 0..DEPTH
+  local param PTR_W: const = $clog2(DEPTH + 1);
+
+  // ports
+  port clock: in Clock<SysDomain>;
+  port reset: in Bool;                      // synchronous, active-high
+  port write_en: in Bool;
+  port read_en: in Bool;
+  port data_in: in UInt<DATA_WIDTH>;
+
+  port empty: out Bool;
+  port full: out Bool;
+  port data_out: out pipe_reg<UInt<DATA_WIDTH>, 1>; // registered output, visible same-cycle edge
+
+  // storage: vector of DATA_WIDTH words
+  reg mem: Vec<UInt<DATA_WIDTH>, DEPTH>;
+
+  // stack pointer: number of elements in stack (0..DEPTH)
+  reg ptr: UInt<PTR_W>;
+
+  // combinational helpers (module scope) - ensure comparisons use matching widths
+  let can_write: Bool = write_en && !(ptr == (DEPTH as UInt<PTR_W>));
+  let can_read:  Bool = read_en  && !(ptr == (0 as UInt<PTR_W>));
+  let write_addr: UInt<ADDR_WIDTH> = ptr.trunc<ADDR_WIDTH>();
+  let read_addr: UInt<ADDR_WIDTH>  = (ptr -% (1 as UInt<PTR_W>)).trunc<ADDR_WIDTH>();
+
+  // combinational empty/full derived from ptr (typed comparisons)
+  let empty = (ptr == (0 as UInt<PTR_W>));
+  let full = (ptr == (DEPTH as UInt<PTR_W>));
+
+  // default sequential clock domain
+  default seq on clock rising;
+
+  seq
+    // synchronous reset takes priority
+    if reset
+      ptr <= 0;
+      // clear memory to zero
+      for i in 0..(DEPTH - 1)
+        mem[i] <= 0;
+      end for
+      data_out@1 <= 0;
+    else
+      if can_write && can_read
+        // push then pop: write at current top and present pushed value as output; pointer unchanged
+        mem[write_addr] <= data_in;
+        data_out@1 <= data_in;
+
+      elsif can_write
+        // push only
+        mem[write_addr] <= data_in;
+        ptr <= ptr +% (1 as UInt<PTR_W>);
+
+      elsif can_read
+        // pop only: decrement pointer and present top value
+        ptr <= ptr -% (1 as UInt<PTR_W>);
+        data_out@1 <= mem[read_addr];
+
+      else
+        // no operation; retain outputs
+      end if
+    end if
+  end seq
+end module sync_lifo

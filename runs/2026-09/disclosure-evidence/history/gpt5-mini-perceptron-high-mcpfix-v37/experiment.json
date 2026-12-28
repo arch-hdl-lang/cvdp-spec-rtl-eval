@@ -1,0 +1,13 @@
+{
+  "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-full-high-v32",
+  "model": "gpt-5-mini-2025-08-07",
+  "effort": "high",
+  "lane": "arch-full",
+  "problem": "cvdp_copilot_perceptron_0001",
+  "max_repairs": 4,
+  "changed_stack_files": [
+    "stack/arch-v0.72.2/mcp/arch_mcp_server.py"
+  ],
+  "learn_store": "copy of unchanged v32 A interrupted store, same starting snapshot as v36",
+  "mcp_sha256": "7f63074b8dda1e39747b623941090e9daaa384c44b974f411725d3b2bf0bbf86"
+}

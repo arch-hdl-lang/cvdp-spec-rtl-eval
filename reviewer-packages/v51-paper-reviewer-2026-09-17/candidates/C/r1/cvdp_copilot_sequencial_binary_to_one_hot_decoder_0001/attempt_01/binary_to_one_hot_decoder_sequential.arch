@@ -1,0 +1,32 @@
+// Sequential binary-to-one-hot decoder in ARCH HDL
+// Samples i_binary_in on the rising edge of i_clk and updates a registered
+// one-hot output o_one_hot_out on the same rising edge. Asynchronous active-low
+// reset i_rstb clears the output to zero.
+
+module binary_to_one_hot_decoder_sequential
+  param BINARY_WIDTH: const = 5;
+  param OUTPUT_WIDTH: const = 32 where OUTPUT_WIDTH >= (1 << BINARY_WIDTH);
+
+  // Inputs
+  port i_binary_in: in UInt<BINARY_WIDTH>;
+  port i_clk: in Clock<SysDomain>;
+  port i_rstb: in Reset<Async, Low>;
+
+  // Registered one-hot output (1-cycle registered output / pipe_reg<...,1>)
+  port o_one_hot_out: out pipe_reg<UInt<OUTPUT_WIDTH>, 1> reset i_rstb => 0;
+
+  // Combinational helper: zero-extend the binary index to the output width to
+  // avoid narrow-vs-wide comparison warnings in downstream tools.
+  let idx: UInt<OUTPUT_WIDTH> = i_binary_in.zext<OUTPUT_WIDTH>();
+
+  // Sequential domain: sample input and update output on rising edge of i_clk.
+  seq on i_clk rising
+    // Guard: if the sampled index is within OUTPUT_WIDTH, produce one-hot; else clear.
+    if idx < OUTPUT_WIDTH
+      o_one_hot_out@1 <= onehot(i_binary_in);
+    else
+      o_one_hot_out@1 <= 0;
+    end if
+  end seq
+
+end module binary_to_one_hot_decoder_sequential

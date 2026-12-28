@@ -1,0 +1,15 @@
+{
+  "protocol": "task5-hebbian-diagnostics-v5",
+  "source_sha256": "af81709ef5f2fb9786ab50db8c6bc053b66e368056cb17d707737e969516decc",
+  "output_sha256": "edc05280d39fee3f891e506a31f6ebfc026a3e9ed7bfd8e680c7cc391ca3ee25",
+  "changed_file": "src/test_hebb_gates.py",
+  "problem": "cvdp_copilot_hebbian_rule_0017",
+  "corrected_messages": 12,
+  "old_file_sha256": "dda90de4855ba78f7a335e64039aa12998d63d783ec142977dabb207aab64b98",
+  "new_file_sha256": "f417a75a916b36e927d8ccf26786692ab6618bf389f04e70bb806bbbdbf80f77",
+  "predicates_stimulus_and_specs_changed": false,
+  "historical_scores_modified": false,
+  "guard_environment": {
+    "CVDP_INPUT_WRITE_GUARD": "1"
+  }
+}

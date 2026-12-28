@@ -1,0 +1,5 @@
+Repair hypothesis: the item_price output sometimes lagged a newly chosen item while in ITEM_SELECTION because the registered item_price_q only updates on the clock edge; tests present selections at the sampling edge and expect the displayed price to reflect the new id immediately. I confirmed reset is asynchronous active-high and already matched the spec.
+
+Fix applied: drive item_price combinationally from price_for(item_selected) while the FSM is in StItemSelection; otherwise drive it from the registered item_price_q. This makes the displayed price reflect a new selection at the sampling edge while preserving registered behavior elsewhere. I kept the FSM and coin/edge handling logic intact.
+
+Local checks: verilator --lint-only -Wall ./vending_machine.sv reports no fatal errors; iverilog -g2012 compiles (warnings only). The updated file is saved as ./vending_machine.sv.

@@ -1,0 +1,5 @@
+Done — I wrote ./dig_stopwatch.arch and verified build/lint passed.
+
+Design notes: I implemented dig_stopwatch as an ARCH module with param CLK_FREQ (default 50_000_000), an internal cycle counter sized from $clog2(CLK_FREQ) that produces a one-cycle 1-second event, and registered second/minute/hour counters with an asynchronous active-high reset. start_stop is sampled to pause/resume (partial cycle progress is preserved while paused). When an hour is reached the module latches to 1 hour, 0 minutes, 0 seconds until reset.
+
+Advice/verification: I ran arch_advise("one second pulse clock divider seconds minutes hours stopwatch", feature=true) to check prior examples (informational) and arch_advise("width mismatch") after an initial compile error; the latter recommended using wrapping arithmetic, so I used +% for same-width increments to avoid widening/truncation issues.

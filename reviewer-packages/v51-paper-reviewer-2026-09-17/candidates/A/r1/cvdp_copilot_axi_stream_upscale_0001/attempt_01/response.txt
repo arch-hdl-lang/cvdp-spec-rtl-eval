@@ -1,0 +1,3 @@
+Done — I implemented axis_upscale.arch and built it successfully.
+
+Design notes: single-entry registered output stage (stage_valid/stage_data) implements AXIS handshake: s_axis_ready = !stage_valid || m_axis_ready; stage captures formatted input when s_axis_valid && s_axis_ready and is cleared only when consumed by m_axis_ready. Formatting: when dfmt_enable=0 the top 8 bits are zero; when enabled carry_bit = (dfmt_type ? ~s_axis_data[23] : s_axis_data[23]); m_axis_data[23]=carry_bit, bits[22:0]=s_axis_data[22:0], and bits[31:24]=replicated carry_bit if dfmt_se=1 else zeros. Reset is synchronous active-low and clears the registered stage. arch_advise(feature=true) returned no matches and did not change the implementation.

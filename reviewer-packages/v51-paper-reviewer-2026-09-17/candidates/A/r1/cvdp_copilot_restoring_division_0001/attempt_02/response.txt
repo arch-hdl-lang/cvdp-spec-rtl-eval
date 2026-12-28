@@ -1,0 +1,3 @@
+Repair hypothesis: the unit asserted valid one cycle early for non-power-of-two WIDTHs (tests show valid==1 at cycle=WIDTH; spec requires WIDTH+1). I added a compile-time check and an extra S_WAIT cycle for non-power-of-two WIDTH so completion takes WIDTH+1 cycles in that case. Reset already matched the spec (async, active-low; regs reset to 0).
+
+What I changed: inserted a S_WAIT state and replaced the immediate transition-to-DONE on the final bit with a branch that goes to S_WAIT when (1 << $clog2(WIDTH)) != WIDTH, otherwise to S_DONE. Kept outputs stable during the wait cycle. Verified with arch check/build and Verilator lint (pass). The updated file is ./restoring_division.arch and I recorded the reasoning and evidence in repair_ledger.md.

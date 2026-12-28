@@ -1,0 +1,125 @@
+module cvdp_copilot_decode_firstbit
+  param InWidth_g: const = 32;
+  param InReg_g: const = 1;
+  param OutReg_g: const = 1;
+  param PlRegs_g: const = 1 where PlRegs_g >= 0;
+
+  // derived params
+  local param BinBits_c: const = $clog2(InWidth_g);
+  local param P2: const = 1 << BinBits_c; // next power-of-two >= InWidth_g
+
+  port Clk:  in Clock<SysDomain>;
+  port Rst:  in Reset<Async, High>;
+
+  port In_Data:  in UInt<InWidth_g>;
+  port In_Valid: in Bool;
+
+  port Out_FirstBit: out UInt<BinBits_c>;
+  port Out_Found:    out Bool;
+  port Out_Valid:    out Bool;
+
+  // Scope-level defaults
+  default seq on Clk rising;
+
+  // Input registers (always declared; usage controlled by InReg_g)
+  reg in_data_r: UInt<InWidth_g> reset Rst => 0;
+  reg in_valid_r: Bool reset Rst => 0;
+
+  // Wires that present the sampled/forwarded input to decoding logic
+  wire data_s: UInt<InWidth_g>;
+  wire valid_s: Bool;
+
+  comb
+    if InReg_g == 1
+      data_s = in_data_r;
+      valid_s = in_valid_r;
+    else
+      data_s = In_Data;
+      valid_s = In_Valid;
+    end if
+  end comb
+
+  // Input register update (clocked when enabled)
+  seq
+    if InReg_g == 1
+      in_data_r <= In_Data;
+      in_valid_r <= In_Valid;
+    end if
+  end seq
+
+  // Pad to power-of-two width (zero-extend to P2)
+  let data_ext: UInt<P2> = data_s.zext<P2>();
+
+  // Find-first combinational (LSB priority) over data_ext
+  wire found_comb: Bool;
+  wire index_comb: UInt<BinBits_c>;
+  comb
+    found_comb = false;
+    index_comb = 0;
+    for i in 0..P2 - 1
+      if not found_comb and data_ext[i]
+        found_comb = true;
+        index_comb = i.resize<BinBits_c>();
+      end if
+    end for
+  end comb
+
+  // Qualify with valid: when not valid, treat as not found
+  let det_found: Bool = found_comb and valid_s;
+  let det_first: UInt<BinBits_c> = det_found ? index_comb : 0;
+  let det_valid: Bool = valid_s;
+
+  // Pipeline stages (PlRegs_g). We provision up to BinBits_c stages and
+  // use only the low PlRegs_g entries. This keeps declarations simple while
+  // supporting the common evaluation point PlRegs_g=1.
+  reg stage_first_r: Vec<UInt<BinBits_c>, BinBits_c> reset Rst => 0;
+  reg stage_found_r: Vec<Bool, BinBits_c> reset Rst => 0;
+  reg stage_valid_r: Vec<Bool, BinBits_c> reset Rst => 0;
+
+  seq
+    if PlRegs_g > 0
+      // stage 0 captures the detector outputs
+      stage_first_r[0] <= det_first;
+      stage_found_r[0] <= det_found;
+      stage_valid_r[0] <= det_valid;
+
+      // propagate through remaining configured stages
+      for s in 1..PlRegs_g - 1
+        stage_first_r[s] <= stage_first_r[s - 1];
+        stage_found_r[s] <= stage_found_r[s - 1];
+        stage_valid_r[s] <= stage_valid_r[s - 1];
+      end for
+    end if
+  end seq
+
+  // pipeline output: either the last configured stage or direct detector
+  let pipe_first: UInt<BinBits_c> = (PlRegs_g > 0) ? stage_first_r[PlRegs_g - 1] : det_first;
+  let pipe_found: Bool = (PlRegs_g > 0) ? stage_found_r[PlRegs_g - 1] : det_found;
+  let pipe_valid: Bool = (PlRegs_g > 0) ? stage_valid_r[PlRegs_g - 1] : det_valid;
+
+  // Output registers (always declared; usage controlled by OutReg_g)
+  reg out_first_r: UInt<BinBits_c> reset Rst => 0;
+  reg out_found_r: Bool reset Rst => 0;
+  reg out_valid_r: Bool reset Rst => 0;
+
+  seq
+    if OutReg_g == 1
+      out_first_r <= pipe_first;
+      out_found_r <= pipe_found;
+      out_valid_r <= pipe_valid;
+    end if
+  end seq
+
+  comb
+    if OutReg_g == 1
+      Out_FirstBit = out_first_r;
+      Out_Found = out_found_r;
+      Out_Valid = out_valid_r;
+    else
+      Out_FirstBit = pipe_first;
+      Out_Found = pipe_found;
+      Out_Valid = pipe_valid;
+    end if
+  end comb
+
+end module cvdp_copilot_decode_firstbit

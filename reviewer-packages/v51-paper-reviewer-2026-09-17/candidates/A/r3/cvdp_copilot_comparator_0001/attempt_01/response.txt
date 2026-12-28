@@ -1,0 +1,5 @@
+I've written, type-checked, and built signed_unsigned_comparator.arch.
+
+Design summary: purely combinational module parameterized by WIDTH (default 5). i_mode=1 selects two's-complement signed comparisons (signed casts), i_mode=0 uses unsigned magnitude comparisons (unsigned casts). All three outputs are gated by i_enable (low -> all outputs false). Outputs are 1-bit Bool ports for clear, synthesizable single-bit semantics.
+
+I ran arch_advise (feature=true) with query "signed unsigned comparator magnitude mode"; it returned prior example matches but did not change the implemented approach. The file signed_unsigned_comparator.arch was saved and successfully built to signed_unsigned_comparator.sv.

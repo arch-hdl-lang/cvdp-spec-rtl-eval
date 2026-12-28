@@ -1,0 +1,31 @@
+module encoder_64b66b
+  // Top-level 64b/66b encoder: when control==8'b0 -> sync=2'b01, pass data;
+  // otherwise sync=2'b10 and payload=0. Output latency: 1 cycle. Async active-high reset.
+  port clk_in: in Clock<SysDomain>;
+  port rst_in: in Reset<Async, High>;
+
+  port encoder_data_in: in UInt<64>;
+  port encoder_control_in: in UInt<8>;
+
+  // 66-bit registered output with 1-cycle latency, reset -> 0
+  port encoder_data_out: out pipe_reg<UInt<66>, 1> reset rst_in => 0;
+
+  // Next-cycle encoded value (combinational) to drive the registered output
+  wire enc_next: UInt<66>;
+
+  comb
+    if encoder_control_in == 8'b00000000
+      enc_next = {2'b01, encoder_data_in};
+    else
+      enc_next = {2'b10, 64'b0};
+    end if
+  end comb
+
+  // Use the clocked domain for the 1-cycle output latency
+  default seq on clk_in rising;
+
+  seq
+    encoder_data_out@1 <= enc_next;
+  end seq
+
+end module encoder_64b66b

@@ -1,0 +1,3 @@
+Repair hypothesis: the refund/return timing was wrong — RETURN_MONEY's seq cleared coins_accum (and other transaction registers) in the same clock cycle the tester expected return_money and change_amount to be observed. That caused the harness timing checks to miss the one-cycle refund pulse. Fix: do not clear coins_accum or transaction registers inside RETURN_MONEY; capture the refund amount early in ERROR_PULSE (change_amount_r <= coins_accum) so RETURN_MONEY can present the refund reliably. I also updated the repair ledger.
+
+I ran arch check/build (OK) and verified the behavior with a small Icarus testbench; Verilator lint passes. The corrected ARCH source is saved as ./vending_machine.arch and the ledger is ./repair_ledger.md.

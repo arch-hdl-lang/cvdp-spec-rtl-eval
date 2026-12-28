@@ -1,0 +1,10 @@
+I've implemented sync_lifo.arch (top-level construct sync_lifo) per the specification.
+
+Design decisions:
+- Implemented an explicit register-array stack (Vec regs) and a minimal-width counter (COUNT_W = ADDR_WIDTH + 1) to track the number of elements.
+- Synchronous push/pop on the rising clock with a synchronous active-high reset that clears the storage and output to zero.
+- Simultaneous read+write in one cycle is supported: the design pops the top element and writes the new input into the same slot (depth unchanged).
+- data_out is a 1-cycle registered output (pipe_reg) that updates when read_en && not empty; on underflow it holds the previous value. full/empty are combinational signals derived from the counter.
+- Care was taken to avoid simulator width-expansion/truncation warnings by sizing the counter and local typed constants appropriately.
+
+Files written: sync_lifo.arch (source), sync_lifo.sv (generated). arch check/build and verilator lint pass locally.

@@ -1,0 +1,19 @@
+{
+  "compiler_commit": "165841f1",
+  "source_unchanged": true,
+  "source_sha256": "a2df7c7ff78def82640668a867eea8bebe2ff695c92387a494a803fb7df4508a",
+  "old_seed_results": [
+    "fail",
+    "fail",
+    "fail",
+    "fail",
+    "fail"
+  ],
+  "new_seed_results": [
+    "pass",
+    "pass",
+    "pass",
+    "pass",
+    "pass"
+  ]
+}

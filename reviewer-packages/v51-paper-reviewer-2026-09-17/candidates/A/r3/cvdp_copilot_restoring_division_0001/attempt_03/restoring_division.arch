@@ -1,0 +1,109 @@
+//! ---
+//! spec_md: doc/specs/restoring_division.md
+//! tags: [division, restoring]
+//! ---
+//!
+//! Restoring-division unit (parametric WIDTH). Implements unsigned restoring
+//! division producing quotient and remainder; one quotient bit produced per
+//! iteration. Inputs sampled on start; outputs valid high for one cycle when
+//! complete.
+
+/// Restoring-division module using a small datapath + FSM-like control encoded
+/// with a small state register.
+module restoring_division
+  param WIDTH: const = 6;
+
+  port clk: in Clock<SysDomain>;
+  // asynchronous active-low reset per spec
+  port rst: in Reset<Async, Low>;
+  port start: in Bool;
+  port dividend: in UInt<WIDTH>;
+  port divisor: in UInt<WIDTH>;
+
+  // Outputs: combinational reflection of internal registers when done
+  port quotient: out UInt<WIDTH>;
+  port remainder: out UInt<WIDTH>;
+  port valid: out Bool;
+
+  // local widths
+  local param COUNT_W: const = $clog2(WIDTH + 1);
+
+  // state encoding (typed to match state_r width)
+  local param S_IDLE: UInt<2> = 0;
+  local param S_RUN:  UInt<2> = 1;
+  local param S_DONE: UInt<2> = 2;
+
+  // datapath regs
+  reg state_r: UInt<2> reset rst => S_IDLE;
+  reg dividend_sh: UInt<WIDTH> reset rst => 0;
+  reg divisor_r: UInt<WIDTH> reset rst => 0;
+  reg rem_r: UInt<WIDTH + 1> reset rst => 0;   // one extra bit for subtraction sign
+  reg quotient_r: UInt<WIDTH> reset rst => 0;
+  reg count_r: UInt<COUNT_W> reset rst => 0;
+
+  // combinational helpers
+  let rem_shift: UInt<WIDTH + 1> = { rem_r[WIDTH-1:0], dividend_sh[WIDTH-1] };
+  let divisor_ext: UInt<WIDTH + 1> = { 1'd0, divisor_r };
+  let can_sub: Bool = rem_shift >= divisor_ext;
+  let sub_trunc: UInt<WIDTH + 1> = (rem_shift - divisor_ext).trunc<WIDTH + 1>();
+
+  // outputs driven combinationally from regs/state
+  let quotient = quotient_r;
+  let remainder = rem_r[WIDTH-1:0];
+  let valid = (state_r == S_DONE);
+
+  // main sequential state machine and datapath
+  default seq on clk rising;
+    seq
+      // asynchronous reset handled by reg reset clauses; sequentials assume normal operation
+      if state_r == S_IDLE
+        if start
+          // initialize datapath and begin running
+          dividend_sh <= dividend;
+          divisor_r <= divisor;
+          rem_r <= 0;
+          quotient_r <= 0;
+          count_r <= WIDTH.resize<COUNT_W>();
+          state_r <= S_RUN;
+        end if
+
+      elsif state_r == S_RUN
+        // If count_r is 0 (shouldn't normally happen) move to DONE
+        if count_r == 0
+          state_r <= S_DONE;
+
+        // If this is the last iteration (count == 1), perform it and go to DONE
+        elsif count_r == 1
+          unique if can_sub
+            rem_r <= sub_trunc;
+            quotient_r <= (quotient_r << 1) | 1;
+          else
+            rem_r <= rem_shift;
+            quotient_r <= (quotient_r << 1) | 0;
+          end if
+
+          dividend_sh <= dividend_sh << 1;
+          count_r <= 0.resize<COUNT_W>();
+          state_r <= S_DONE;
+
+        else
+          // perform one restoring-division iteration
+          unique if can_sub
+            rem_r <= sub_trunc;
+            quotient_r <= (quotient_r << 1) | 1;
+          else
+            rem_r <= rem_shift;
+            quotient_r <= (quotient_r << 1) | 0;
+          end if
+
+          dividend_sh <= dividend_sh << 1;
+          count_r <= count_r -% 1;
+        end if
+
+      elsif state_r == S_DONE
+        // present results for one cycle then return to IDLE
+        state_r <= S_IDLE;
+      end if
+    end seq
+
+end module restoring_division

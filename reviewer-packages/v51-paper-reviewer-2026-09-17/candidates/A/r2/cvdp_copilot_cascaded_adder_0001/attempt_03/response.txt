@@ -1,0 +1,13 @@
+Hypothesis: the original candidate sampled a register and captured its combinational sum in the same clock edge, producing a data/valid alignment mismatch under simulator scheduling and causing the observed latency failure.
+
+What I changed
+- Compute the combinational sum directly from the input vector (i_data).
+- Implement a fixed 3-stage shift pipeline for both sum and valid (sum_r0,sum_r1,sum_r2 and valid_r0,valid_r1,valid_r2) so the sum corresponding to i_data at cycle N appears on o_data and o_valid at cycle N+2.
+- Preserve asynchronous active-low reset (rst_n) that clears all pipeline registers to zero/false.
+
+Checks performed
+- Called arch_advise ("cascaded adder pipeline"); it returned prior candidates (no conflicting guidance).
+- Wrote and type-checked cascaded_adder.arch and built cascaded_adder.sv successfully (arch check/build passed locally).
+- Updated repair_ledger.md with the diagnosis and change.
+
+File updated: ./cascaded_adder.arch — ready for the next black-box evaluation.

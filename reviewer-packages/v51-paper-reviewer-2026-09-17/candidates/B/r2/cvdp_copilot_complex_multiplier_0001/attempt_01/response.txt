@@ -1,0 +1,1 @@
+I implemented a one-cycle-latency signed complex multiplier with asynchronous active-low reset. Inputs are treated as signed 16-bit values; intermediate multiplications are 32-bit signed and the outputs are registered 32-bit signed results (real = a*c - b*d, imag = a*d + b*c). Verilator lint passed; Icarus-verilog compiled the file with -g2012.

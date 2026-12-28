@@ -1,0 +1,9 @@
+Repair hypothesis: the PRBS functions shadowed their temporaries inside the for-loops (re-declaring `let tmp` / `let res` each iteration), so the LFSR did not advance correctly and produced wrong words; that caused the cycle-0 mismatches and checker errors. I fixed that (declare temporaries once, use assignment-form `let tmp = ...` / `let res = ...` inside the loop) and made reset/output timing explicit.
+
+Changes made:
+- Fixed prbs_word and prbs_advance to update loop temporaries (no shadowing).
+- Implemented synchronous reset and 1-cycle output latency by driving data_out as out pipe_reg<UInt<WIDTH>,1> from the clocked seq: on rst drive ones, else drive generator (expected_word) or checker (data_in ^ expected_word).
+- Ran arch_advise ("prbs lfsr", feature=true) and used it to guide timing/implementation choices.
+- Verified arch typecheck/build (cvdp_prbs_gen.sv generated; verilator lint passed).
+
+The updated candidate is saved as ./cvdp_prbs_gen.arch.

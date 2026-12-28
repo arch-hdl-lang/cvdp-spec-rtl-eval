@@ -1,0 +1,23 @@
+//! ---
+//! spec_md: doc/specs/gp.md
+//! tags: [cla, adder, gp]
+//! ---
+//!
+//! Generate/Propagate (GP) cell for a carry-lookahead adder.
+/// Single-bit GP cell: computes generate, propagate, and carry-out for one bit.
+module GP
+  //! Combinational GP logic used by carry-lookahead structures.
+
+  port i_A: in Bool;
+  port i_B: in Bool;
+  port i_Cin: in Bool;
+
+  port o_generate: out Bool;
+  port o_propagate: out Bool;
+  port o_Cout: out Bool;
+
+  // Combinational assignments follow the truth table in the spec.
+  let o_generate = i_A && i_B;
+  let o_propagate = i_A || i_B;
+  let o_Cout = o_generate || (o_propagate && i_Cin);
+end module GP

@@ -1,0 +1,9 @@
+Done — I wrote and compiled ./factorial.arch (build + Verilator lint pass).
+
+Design decisions (brief):
+- Top-level module factorial containing a small registered FSM (IDLE, BUSY, DONE) implemented with a 2-bit state register and seq on clk rising.
+- busy is a combinational output derived from state (asserted while in BUSY).
+- fact (UInt<64>) and done (Bool) are 1-cycle registered outputs (pipe_reg<...,1>) so the final product and the one-cycle done pulse appear together one cycle after the last multiply.
+- Computation uses an internal 64-bit product register and a 6-bit counter; the design performs one multiply per cycle and therefore takes N cycles for input N (special-case N=0 returns 1 with a single-cycle done/fact update).
+
+arch_advise: I queried the advisor for FSM/design guidance; it returned a few similar module examples. That guidance confirmed using registered outputs (next-cycle result/done) and influenced the choice to make fact/done pipe_reg outputs so the result and one-cycle done align on the next cycle.

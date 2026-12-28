@@ -1,0 +1,31 @@
+--- upstream/src/harness_library.py
++++ v51/src/harness_library.py
+@@ -19,15 +19,8 @@
+ 
+ # Function to initialize DUT inputs to 0
+ async def dut_init(dut):
+-  """
+-  Initialize all input signals of the DUT to 0.
+-  
+-  Args:
+-    dut: The Design Under Test.
+-  """
+-  for signal in dut:
+-    if signal._type == "GPI_NET":  # Only reset input signals (GPI_NET)
+-      signal.value = 0
++    for name in ['matrix_a', 'matrix_b']:
++        getattr(dut, name).value = 0
+ 
+ # Save VCD waveform files after the test is run
+ def save_vcd(wave: bool, toplevel: str, new_name: str):
+--- upstream/src/test_runner.py
++++ v51/src/test_runner.py
+@@ -38,7 +38,7 @@
+     sources=verilog_sources,
+     hdl_toplevel=toplevel,
+     # Arguments
+-    parameters=parameter,
++    parameters={**(parameter), "OUTPUT_DATA_WIDTH": 2 * INPUT_DATA_WIDTH + (COL_A - 1).bit_length()},
+     always=True,
+     clean=True,
+     waves=wave,

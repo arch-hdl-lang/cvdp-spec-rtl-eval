@@ -1,0 +1,17 @@
+Repair hypothesis: the design sometimes produced a detection with inconsistent latency because edge detection/sampling ordering made the pulse appear either in the same cycle or the next cycle depending on timing. The evaluator requires a consistent latency. I fixed this by introducing a one-cycle registered pending flag so jitter_detected is asserted with a fixed one-clock-cycle latency after a measured-interval exceeds the threshold.
+
+What I changed
+- Added detect_pending (sync reset) and make jitter_detected_r sample detect_pending at each posedge, so detection always produces a single-cycle pulse one cycle after the interval completion.
+- Cleared/updated detect_pending only when intervals complete or in the default counting path.
+- Kept synchronous active-high reset behavior and preserved all interface names.
+
+Files updated
+- clock_jitter_detection_module.arch (overwritten)
+- repair_ledger.md (new, documents diagnosis and changes)
+
+Build/check status
+- arch check: OK
+- arch build: produced clock_jitter_detection_module.sv
+- verilator lint: no issues
+
+I kept the design synchronous, with the first observed rising edge establishing the baseline, the first complete interval eligible for checking, and the jitter_detected output producing a one-clock pulse (latency = 1).

@@ -1,0 +1,110 @@
+module restoring_division
+  param WIDTH: const = 6;
+
+  // Ports
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, Low>;    // active-low asynchronous reset
+  port start: in Bool;
+  port dividend: in UInt<WIDTH>;
+  port divisor: in UInt<WIDTH>;
+
+  port quotient: out UInt<WIDTH>;
+  port remainder: out UInt<WIDTH>;
+  port valid: out Bool;
+
+  // local parameters
+  local param COUNT_W: const = $clog2(WIDTH + 1);
+  // detect whether WIDTH is an exact power of two at compile time
+  // IS_POW2 is 1 when WIDTH is an exact power-of-two, else 0.
+  // Use a numeric 0/1 value to avoid width-expansion warnings in generated SV.
+  local param IS_POW2: const = ((1 << $clog2(WIDTH)) == WIDTH) ? 1 : 0;
+
+  // internal registers with async active-low reset
+  reg dividend_r: UInt<WIDTH> reset rst => 0 async low;
+  reg divisor_r: UInt<WIDTH> reset rst => 0 async low;
+  reg quotient_r: UInt<WIDTH> reset rst => 0 async low;
+  reg rem_r: UInt<WIDTH + 1> reset rst => 0 async low;
+  reg count_r: UInt<COUNT_W> reset rst => 0 async low;
+  reg busy: Bool reset rst => false async low;
+  reg valid_r: Bool reset rst => false async low;
+  reg extra_cycle: Bool reset rst => false async low;
+
+  // combinational helpers (derived from registers)
+  let next_bit: UInt<1> = dividend_r[count_r];
+  // shifting can widen; explicitly truncate/resize to WIDTH+1
+  // take the lower WIDTH+1 bits of the left-shifted remainder, then append next_bit
+  // extend next_bit to match the remainder width before OR to avoid width-expansion warnings
+  let next_bit_ext: UInt<WIDTH + 1> = next_bit.resize<WIDTH + 1>();
+  let rem_shift: UInt<WIDTH + 1> = ((rem_r << 1)[WIDTH:0] | next_bit_ext);
+  let divisor_ext: UInt<WIDTH + 1> = divisor_r.resize<WIDTH + 1>();
+  // subtraction may widen by one bit for borrow; keep that extra bit
+  let trial: UInt<WIDTH + 2> = rem_shift - divisor_ext;
+  let one_ext: UInt<WIDTH> = 1.resize<WIDTH>();
+
+  // expose outputs combinationally from internal registers
+  comb
+    quotient = quotient_r;
+    remainder = rem_r[WIDTH-1:0];
+    valid = valid_r;
+  end comb
+
+  // default clock for seq blocks
+  default seq on clk rising;
+
+  seq
+    // clear valid each cycle unless set below
+    valid_r <= false;
+    extra_cycle <= false;
+
+    if (!busy)
+      if (start)
+        // latch inputs and initialize
+        dividend_r <= dividend;
+        divisor_r <= divisor;
+        rem_r <= 0;
+        quotient_r <= 0;
+        count_r <= (WIDTH - 1).resize<COUNT_W>();
+        busy <= true;
+      end if
+    else
+      // if an extra finalization cycle was requested, skip performing
+      // another shift/subtract iteration — the extra cycle only
+      // finalizes (sets valid and clears busy). This avoids shifting
+      // the dividend bit twice when WIDTH is not a power-of-two.
+      if (!extra_cycle)
+        // one restoring-division iteration (combinational helpers declared above)
+
+        // if the top extra bit is 0 the subtraction did not borrow (non-negative)
+        if (trial[WIDTH + 1] == 0)
+          // take the low WIDTH+1 bits as the new remainder
+          rem_r <= trial[WIDTH:0];
+          // set quotient bit at position count_r
+          quotient_r <= quotient_r | (one_ext << count_r);
+        else
+          rem_r <= rem_shift;
+        end if
+
+        if (count_r == 0)
+          // if WIDTH is power-of-two we can finish in WIDTH cycles
+          if (IS_POW2 == 1)
+            busy <= false;
+            valid_r <= true;
+          else
+            // require one extra cycle for non-power-of-two widths
+            extra_cycle <= true;
+          end if
+        else
+          count_r <= (count_r - 1).trunc<COUNT_W>();
+        end if
+      end if
+    end if
+
+    // handle the extra finalization cycle for non-power-of-two WIDTH
+    if (extra_cycle)
+      busy <= false;
+      valid_r <= true;
+      extra_cycle <= false;
+    end if
+  end seq
+
+end module restoring_division

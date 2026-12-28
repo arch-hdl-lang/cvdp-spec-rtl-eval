@@ -1,0 +1,3 @@
+I queried arch_advise for "bus arbiter fsm" (feature=true) to check prior patterns; the returned advice matched a simple FSM-based arbiter and influenced using an fsm-based design with registered outputs.
+
+I've implemented the arbiter as an ARCH fsm in ./cvdp_copilot_bus_arbiter.arch and built/linted it. Design decisions: an ARCH fsm with states IDLE, GRANT_1, GRANT_2, CLEAR; req2 has priority over req1; grants are registered outputs (pipe_reg, 1-cycle) with an asynchronous active-high reset; CLEAR deasserts grants before returning to IDLE or granting another requester. The file compiles and arch build/lint passed.

@@ -1,0 +1,92 @@
+//! ---
+//! spec_md: doc/specs/factorial.md
+//! tags: [factorial, fsm, arithmetic]
+//! ---
+//!
+//! Factorial accelerator: accepts a 5-bit input and computes its 64-bit factorial
+//! using an explicit 3-state FSM (IDLE, BUSY, DONE). The computation uses one
+//! multiply per input value, so it takes N cycles to compute N! (0 => 0 cycles).
+
+/// Top-level factorial FSM. Captures input on start and computes product by
+/// iteratively multiplying down from N to 1. Outputs `fact` (64-bit) and a
+/// one-cycle `done` pulse aligned to the final result.
+fsm factorial
+  //! Design notes: async active-low reset, clock in SysDomain. `fact` and
+  //! `done` are 1-cycle pipe_reg outputs so the result and done pulse appear
+  //! together for one cycle when ready.
+
+  port clk:    in Clock<SysDomain>;
+  port arst_n: in Reset<Async, Low>;
+
+  port num_in: in UInt<5>;
+  port start:  in Bool;
+
+  port busy: out Bool;
+  port done: out pipe_reg<Bool, 1> reset arst_n => false;
+  port fact: out pipe_reg<UInt<64>, 1> reset arst_n => 0;
+
+  // Internal datapath registers
+  reg prod_r: UInt<64> reset arst_n => 1;
+  reg count_r: UInt<5> reset arst_n => 0;
+
+  state [IDLE, BUSY, DONE]
+  default state IDLE;
+
+  default
+    comb
+      busy = false;
+    end comb
+  end default
+
+  state IDLE
+    seq on clk rising
+      // capture input when start asserted
+      if start
+        prod_r <= 1;            // initialize product
+        count_r <= num_in;      // iteration counter
+      end if
+    end seq
+
+    // If input is zero we skip BUSY and go straight to DONE (0 cycles)
+    -> DONE when start && (num_in == 0);
+    -> BUSY when start && (num_in != 0);
+  end state IDLE
+
+  state BUSY
+    comb
+      busy = true;
+    end comb
+
+    seq on clk rising
+      // perform one multiply per cycle using current count_r
+      // schedule final outputs one cycle early into pipe_reg so they
+      // appear together with `done` in the next cycle (DONE).
+      // Use wrapping *% operator for modular arithmetic safety.
+      prod_r <= prod_r *% count_r;
+
+      if count_r == 1
+        // last multiplication: also schedule outputs to appear next cycle
+        fact <= prod_r *% count_r;
+        done <= true;
+        count_r <= count_r -% 1;
+      else
+        count_r <= count_r -% 1;
+      end if
+    end seq
+
+    -> DONE when count_r == 1;
+    -> BUSY when not (count_r == 1);
+  end state BUSY
+
+  state DONE
+    seq on clk rising
+      // De-assert the one-cycle `done` on the following cycle so it is only
+      // asserted for one cycle while `fact` holds the result.
+      done <= false;
+    end seq
+
+    // After signalling done for one cycle return to IDLE
+    -> IDLE;
+  end state DONE
+
+end fsm factorial

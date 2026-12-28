@@ -1,0 +1,9 @@
+Done. I implemented a combinational, parameterized ARCH module that decodes a binary input to a one-hot vector with out-of-range handling.
+
+Key decisions:
+- Combinational design using a comb block (no clocks).
+- Parameters: BINARY_WIDTH (default 5) and OUTPUT_WIDTH (default 32) declared so the evaluator can override them.
+- If binary_in >= OUTPUT_WIDTH the output is all zeros; otherwise onehot(binary_in) is produced.
+- Widened the input for a width-safe comparison to avoid Verilator width warnings.
+
+File saved: ./binary_to_one_hot_decoder.arch

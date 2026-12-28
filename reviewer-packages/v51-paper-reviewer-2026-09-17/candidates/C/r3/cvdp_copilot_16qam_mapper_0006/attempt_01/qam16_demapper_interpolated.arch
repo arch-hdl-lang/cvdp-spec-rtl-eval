@@ -1,0 +1,74 @@
+// QAM16 demapper with interpolated-value error detection
+module qam16_demapper_interpolated
+  param N: const = 4 where N >= 2 and ((N % 2) == 0);
+  param OUT_WIDTH: const = 4; // fixed at 4 by contract
+  param IN_WIDTH: const = 3;  // fixed at 3 by contract
+  param ERROR_THRESHOLD: const = 1; // allowed deviation threshold
+
+  // total packed items: N mapped symbols + N/2 interpolated samples
+  local param TOT_ITEMS: const = N + (N / 2);
+
+  // inputs: packed vector of signed IN_WIDTH lanes
+  port I: in Vec<SInt<IN_WIDTH>, TOT_ITEMS>;
+  port Q: in Vec<SInt<IN_WIDTH>, TOT_ITEMS>;
+
+  // outputs
+  port bits: out UInt<N * OUT_WIDTH>;
+  port error_flag: out Bool;
+
+  // internal wires
+  wire out_bits: UInt<N * OUT_WIDTH>;
+  wire any_err: Bool;
+
+  // helper: map a signed IN_WIDTH level to 2 bits
+  function map_level_to_bits(v: SInt<IN_WIDTH>) -> UInt<2>
+    if v == -3
+      return 2'b00;
+    elsif v == -1
+      return 2'b01;
+    elsif v == 1
+      return 2'b10;
+    elsif v == 3
+      return 2'b11;
+    else
+      return 2'b00;
+    end if
+  end function map_level_to_bits
+
+  comb
+    out_bits = 0;
+    any_err = false;
+
+    for blk in 0..( (N / 2) - 1 )
+      // compute absolute difference for I (simpler expressions to avoid hoisted temps)
+      if ( signed(I[blk * 3 + 1]) - (( signed(I[blk * 3]) + signed(I[blk * 3 + 2]) ) >> 1) ) < 0
+        if unsigned( - ( signed(I[blk * 3 + 1]) - (( signed(I[blk * 3]) + signed(I[blk * 3 + 2]) ) >> 1) ) ).resize<(IN_WIDTH + 1)>() > ERROR_THRESHOLD.resize<(IN_WIDTH + 1)>()
+          any_err = true;
+        end if
+      else
+        if unsigned( signed(I[blk * 3 + 1]) - (( signed(I[blk * 3]) + signed(I[blk * 3 + 2]) ) >> 1) ).resize<(IN_WIDTH + 1)>() > ERROR_THRESHOLD.resize<(IN_WIDTH + 1)>()
+          any_err = true;
+        end if
+      end if
+
+      // compute absolute difference for Q
+      if ( signed(Q[blk * 3 + 1]) - (( signed(Q[blk * 3]) + signed(Q[blk * 3 + 2]) ) >> 1) ) < 0
+        if unsigned( - ( signed(Q[blk * 3 + 1]) - (( signed(Q[blk * 3]) + signed(Q[blk * 3 + 2]) ) >> 1) ) ).resize<(IN_WIDTH + 1)>() > ERROR_THRESHOLD.resize<(IN_WIDTH + 1)>()
+          any_err = true;
+        end if
+      else
+        if unsigned( signed(Q[blk * 3 + 1]) - (( signed(Q[blk * 3]) + signed(Q[blk * 3 + 2]) ) >> 1) ).resize<(IN_WIDTH + 1)>() > ERROR_THRESHOLD.resize<(IN_WIDTH + 1)>()
+          any_err = true;
+        end if
+      end if
+
+      // assemble two symbols and place into output word (MSB-first ordering)
+      out_bits[ ( (N - 1 - (blk * 2)) * OUT_WIDTH ) +: OUT_WIDTH ] = { map_level_to_bits(I[blk * 3]), map_level_to_bits(Q[blk * 3]) };
+      out_bits[ ( (N - 1 - (blk * 2 + 1)) * OUT_WIDTH ) +: OUT_WIDTH ] = { map_level_to_bits(I[blk * 3 + 2]), map_level_to_bits(Q[blk * 3 + 2]) };
+    end for
+
+    bits = out_bits;
+    error_flag = any_err;
+  end comb
+
+end module qam16_demapper_interpolated

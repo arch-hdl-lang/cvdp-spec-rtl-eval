@@ -1,0 +1,11 @@
+I implemented axis_joiner.arch as an ARCH FSM that multiplexes three AXIS inputs onto one AXIS output with the requested behavior.
+
+Design highlights:
+- Top-level fsm axis_joiner (as requested) with async active-high reset.
+- Priority arbitration (1 > 2 > 3) implemented in STATE_IDLE; FSM states STATE_1/2/3 stream the selected input and return to IDLE when the packet's tlast is transferred.
+- One-beat internal buffer (buf_valid/buf_data/buf_last/buf_src) stores a beat when m_axis_tready is deasserted; s_tready for the active stream allows that single-beat capture and then de-asserts to avoid overflow.
+- m_axis outputs (tdata/tvalid/tlast/tuser) are driven combinationally from either the buffer or the selected input; tuser tags: 2'b01, 2'b10, 2'b11 for streams 1/2/3.
+- busy is asserted whenever the FSM is in a non-IDLE state.
+- Verified with arch check, arch build, and verilator --lint-only -Wall (no errors).
+
+The final source is ./axis_joiner.arch.

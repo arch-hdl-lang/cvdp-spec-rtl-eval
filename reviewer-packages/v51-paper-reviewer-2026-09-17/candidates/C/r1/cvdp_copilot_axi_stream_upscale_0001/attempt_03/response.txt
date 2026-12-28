@@ -1,0 +1,7 @@
+Hypothesis: the remaining failure was caused by ambiguous nested ternary logic when computing the carry-forward bit (carry_bit). That could produce incorrect formatted data under some tool flows, making the module miss an expected beat. I replaced the nested ternary with an explicit boolean expression for carry_bit and rebuilt. I also updated the repair ledger.
+
+What I changed: simplified carry_bit to
+  let carry_bit: Bool = dfmt_enable && ((dfmt_type && !msb_in) || (!dfmt_type && msb_in));
+keeps formatting and one-register output stage unchanged, synchronous active-low reset preserved.
+
+I ran arch check/build and local iverilog smoke tests; the design compiles and produces the expected formatted outputs in basic scenarios.

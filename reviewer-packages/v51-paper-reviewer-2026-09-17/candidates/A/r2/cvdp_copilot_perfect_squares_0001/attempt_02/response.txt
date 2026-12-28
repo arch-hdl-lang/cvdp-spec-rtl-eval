@@ -1,0 +1,15 @@
+Repair hypothesis: the test couldn't find the input named reset because my module used port name rst. I renamed rst -> reset everywhere so the external testbench can drive the asynchronous active-high reset.
+
+What I changed
+- Renamed port and all reset clauses from rst to reset.
+- Kept original behavior: asynchronous active-high reset; sqr_o is a 1-cycle pipe_reg reset to 1; delta_r resets to 3; saturates at 32'hFFFFFFFF and stops advancing.
+
+Checks
+- arch build/ lint: produced perfect_squares_generator.sv and passed Verilator lint.
+- arch_advise query: "reset port name" (feature=true) — returned unrelated module examples and did not change the repair.
+
+Files updated
+- perfect_squares_generator.arch (overwritten)
+- repair_ledger.md (added notes)
+
+If tests still fail, next hypothesis will be off-by-one in the initial output timing (ensure sqr_o yields 1 immediately after reset and 4 on first rising edge).

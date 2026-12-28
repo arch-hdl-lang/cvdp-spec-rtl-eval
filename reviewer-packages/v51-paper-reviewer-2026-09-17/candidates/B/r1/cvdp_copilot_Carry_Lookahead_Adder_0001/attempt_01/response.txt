@@ -1,0 +1,1 @@
+I created GP.sv implementing a purely combinational Generate/Propagate cell: o_generate = i_A & i_B, o_propagate = i_A | i_B, and o_Cout = o_generate | (o_propagate & i_Cin). Outputs are wires and there is no clock or reset, following the CLA GP truth table. The file compiles with Verilator and Icarus (iverilog).

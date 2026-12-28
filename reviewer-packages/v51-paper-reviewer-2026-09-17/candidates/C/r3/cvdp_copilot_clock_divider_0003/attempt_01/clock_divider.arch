@@ -1,0 +1,55 @@
+/// Clock divider: divides input clock by 2, 4, or 8 based on sel.
+/// - rst_n: active-low asynchronous reset (asserted low)
+/// - sel: 2'b00 => /2, 2'b01 => /4, 2'b10 => /8; other values hold clk_out==0
+module clock_divider
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+  port sel: in UInt<2>;
+  port clk_out: out Bool;
+
+  // Counter width: need to count up to 4-1 == 3 => 2 bits
+  param COUNT_W: const = $clog2(4);
+
+  // state registers
+  reg count_r: UInt<COUNT_W> reset rst_n => 0;
+  reg clk_out_r: Bool reset rst_n => 0;
+
+  // valid selection check
+  let sel_valid: Bool = (sel == 2'b00) or (sel == 2'b01) or (sel == 2'b10);
+
+  // half-period (number of input cycles per output half-period):
+  // sel 00 -> 1, sel 01 -> 2, sel 10 -> 4; otherwise 0 (invalid)
+  wire half_period: UInt<3>;
+  comb
+    unique match sel
+      0 => half_period = 1;
+      1 => half_period = 2;
+      2 => half_period = 4;
+      _ => half_period = 0; // invalid sel
+    end match
+  end comb
+
+  // one-cycle shorter threshold (half_period - 1) for compare convenience
+  let half_period_m1: UInt<3> = half_period -% 1;
+
+  default seq on clk rising;
+
+  seq
+    // if sel is invalid, hold outputs low per spec
+    if not sel_valid
+      count_r <= 0;
+      clk_out_r <= 0;
+    else
+      // compare with widened counter
+      if count_r.zext<3>() == half_period_m1
+        count_r <= 0;
+        clk_out_r <= not clk_out_r;
+      else
+        count_r <= count_r +% 1;
+      end if
+    end if
+  end seq
+
+  // export output
+  let clk_out = clk_out_r;
+end module clock_divider

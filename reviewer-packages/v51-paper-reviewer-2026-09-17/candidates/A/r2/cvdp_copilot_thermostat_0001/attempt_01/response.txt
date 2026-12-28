@@ -1,0 +1,12 @@
+Done — I implemented the thermostat as an ARCH fsm (file: ./thermostat.arch) and built the SystemVerilog output successfully.
+
+Design decisions (brief)
+- Top-level construct: fsm thermostat (seven named states: HEAT_LOW, HEAT_MED, HEAT_FULL, AMBIENT, COOL_LOW, COOL_MED, COOL_FULL). Default/reset state AMBIENT.
+- Outputs are registered (pipe_reg, 1-cycle) and asynchronously reset; state visible on o_state[2:0].
+- Fault handling: latched fault_r set when i_fault asserts; outputs forced off while latched; clearing (i_clr) generates a one-cycle cleared pulse that forces the FSM back to AMBIENT on the next rising clock edge.
+- Enable override: i_enable=0 forces outputs off (and AMBIENT transition chosen in priority).
+- Transition priority implements cold checks (full→med→low) before hot checks (full→med→low), else AMBIENT.
+- Fan logic: o_fan = (any heater/aircon output active OR i_fan_on) gated by enable and fault.
+- I ran arch_advise("fsm", feature=true) first — the results confirmed using the ARCH fsm style and guided placement of comb/seq blocks; I followed that pattern. Then I ran arch_build_and_lint: thermostat.sv was emitted and Verilator lint passed.
+
+If you want, I can (a) run a local Icarus testbench, (b) add SVA assertions, or (c) tweak reset polarity handling to a different Reset<> form — tell me which.

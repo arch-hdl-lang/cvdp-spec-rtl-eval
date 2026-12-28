@@ -1,0 +1,8 @@
+Hypothesis: the previous FSM used transient clears and multiple non-blocking updates that could race with grant/rvalid pulses (or be overridden), so the dmem request/grant handshake was sometimes missed and dmem_req_o never observed by the harness. Reset behavior matched the spec (asynchronous active-low, ex_if_ready_o asserted, other outputs cleared), so I did not change reset polarity/timing.
+
+Fixes made
+- Reworked the FSM to a clearer S_IDLE -> S_PENDING -> S_REQ -> S_WAIT_RV sequence that preserves the required one-cycle acceptance latency (capture request on accept cycle, issue dmem_req one cycle later).
+- Removed ambiguous pre-clears and multiple conflicting non-blocking assignments; added explicit single-cycle latches grant_latched and rvalid_latched to deterministically capture dmem_gnt_i and dmem_rvalid_i pulses and process them on the following clock edge.
+- Kept asynchronous active-low reset and ensured all outputs and internal state are reset to the specified defaults.
+
+I ran Verilator lint (--lint-only -Wall) and compiled with Icarus (iverilog -g2012) locally; both succeed. The updated file is ./load_store_unit.sv.

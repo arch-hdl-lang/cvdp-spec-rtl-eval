@@ -1,0 +1,7 @@
+I queried arch_advise for "first-bit decoder priority encoder pipeline" (feature=true); it returned prior example modules but did not change my core approach — I implemented a padded LSB priority encoder, optional In/Out registers, and a PlRegs_g-configurable pipeline.
+
+I created ./cvdp_copilot_decode_firstbit.arch (top-level module cvdp_copilot_decode_firstbit). Design choices:
+- Pad In_Data to next power-of-two using zext to simplify one-hot math.
+- Compute least-significant-one with x & (-x) via (~x)+%1, convert to index by scanning the one-hot.
+- Pipeline: a vector of PlRegs_g registers shifts index/found/valid; InReg_g and OutReg_g control input/output registering.
+- Async active-high reset; default parameter values match the spec. The ARCH source compiles and passes verilator lint.

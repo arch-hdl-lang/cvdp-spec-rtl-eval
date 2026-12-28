@@ -1,0 +1,3 @@
+Hypothesis: the harness expects the PRBS bus MSB-first (first-generated bit -> data_out[WIDTH-1]); my candidate produced bits LSB-first, causing the observed pattern mismatches. Reset handling was already synchronous active-high with PRBS/state and data_out set to all ones on rst, matching the spec, so I didn't change reset behavior.
+
+Change made: remapped generated bits and error comparisons so the first-generated bit is placed at data_out[WIDTH-1] (MSB-first). Kept synchronous reset to all ones. Verified with verilator lint (no issues) and iverilog (compiles).

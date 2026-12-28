@@ -1,0 +1,24 @@
+// Generate/Propagate (GP) module for a carry-lookahead adder
+// Computes per-bit generate, propagate, and carry-out signals.
+module GP
+  // 1-bit operand inputs and carry-in
+  port i_A: in Bit;
+  port i_B: in Bit;
+  port i_Cin: in Bit;
+
+  // Outputs: generate, propagate, and carry-out
+  port o_generate: out Bit;
+  port o_propagate: out Bit;
+  port o_Cout: out Bit;
+
+comb
+  // generate = A & B
+  o_generate = i_A & i_B;
+
+  // propagate = A | B
+  o_propagate = i_A | i_B;
+
+  // carry-out = generate OR (propagate AND carry-in)
+  o_Cout = o_generate or (o_propagate and i_Cin);
+end comb
+end module GP

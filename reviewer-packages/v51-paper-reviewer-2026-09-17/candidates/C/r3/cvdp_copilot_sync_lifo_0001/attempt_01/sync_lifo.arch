@@ -1,0 +1,63 @@
+module sync_lifo
+  param DATA_WIDTH: const = 8;
+  param ADDR_WIDTH: const = 3;
+
+  // Derived
+  local param DEPTH: const = 1 << ADDR_WIDTH;
+  local param PTR_W: const = $clog2(DEPTH + 1); // need count range 0..DEPTH
+
+  // Ports
+  port clock: in Clock<SysDomain>;
+  port reset: in Reset<Sync, High>;
+  port write_en: in Bool;
+  port read_en:  in Bool;
+  port data_in:  in UInt<DATA_WIDTH>;
+
+  port empty: out Bool;
+  port full:  out Bool;
+  // data_out is registered and updates on the rising edge when a read occurs
+  port data_out: out pipe_reg<UInt<DATA_WIDTH>, 1> reset reset => 0;
+
+  // Storage and pointer (all reset to 0 on synchronous reset)
+  reg default: reset reset => 0;
+  reg sp: UInt<PTR_W> reset reset => 0;                         // stack pointer / occupancy
+  reg mem: Vec<UInt<DATA_WIDTH>, DEPTH> reset reset => 0;       // memory array
+
+  // Combinational views
+  let empty = (sp == 0);
+  let full  = (sp == DEPTH);
+
+  // Helper index (safe to compute; guarded before use)
+  let top_idx: UInt<PTR_W> = sp -% 1;
+
+  // Sequential behaviour on rising clock (synchronous reset is handled by reg defaults)
+  seq on clock rising
+    // Prioritized/exclusive actions implemented with guarded branches
+    // Note: RHS sample pre-update state (mem and sp read the pre-edge values).
+    unique if write_en and not full and not read_en
+      // Push only
+      mem[sp] <= data_in;
+      sp <= sp +% 1;
+    elsif read_en and not empty and not write_en
+      // Pop only
+      data_out@1 <= mem[top_idx];
+      sp <= sp -% 1;
+    elsif write_en and read_en
+      // Both asserted: handle depending on emptiness/fullness
+      // If empty: act as a push-only (no pop possible)
+      if sp == 0
+        mem[sp] <= data_in;
+        sp <= sp +% 1;
+      else
+        // Non-empty: perform a pop (capture current top to data_out)
+        // and simultaneously replace the top with the new write data.
+        // This keeps occupancy unchanged (push+pop semantics).
+        data_out@1 <= mem[top_idx];
+        mem[top_idx] <= data_in;
+        // sp unchanged
+      end if
+    else
+      // neither write nor read or write to full / read from empty: hold state
+    end if
+  end seq
+end module sync_lifo

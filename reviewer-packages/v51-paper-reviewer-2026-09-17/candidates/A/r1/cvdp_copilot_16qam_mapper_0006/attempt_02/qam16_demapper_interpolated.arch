@@ -1,0 +1,103 @@
+//! ---
+//! spec_md: doc/specs/qam16_demapper_interpolated.md
+//! tags: [qam16, demapper, interpolated, error-detect]
+//! ---
+//!
+//! QAM16 demapper that decodes packed I/Q inputs with interpolated samples
+//! and flags interpolation errors when interpolated values deviate beyond a threshold.
+
+/// Combinational QAM16 demapper with interpolated-sample error detection.
+module qam16_demapper_interpolated
+  param N: const = 4;
+  param OUT_WIDTH: const = 4;
+  param IN_WIDTH: const = 3;
+  //! Interpolated-value absolute-difference threshold (signed, same scale)
+  param ERROR_THRESHOLD: const = 1;
+
+  // Packed input buses: M = N + N/2 samples, each IN_WIDTH bits (signed)
+  port I: in UInt<(N + N/2) * IN_WIDTH>;
+  port Q: in UInt<(N + N/2) * IN_WIDTH>;
+
+  // Packed output: N symbols × OUT_WIDTH bits
+  port bits: out UInt<N * OUT_WIDTH>;
+  port error_flag: out UInt<1>;
+
+  // Local sizes
+  local param M: const = N + N / 2;
+  local param IN_EXT: const = IN_WIDTH + 1;      // width for sums/diffs
+  local param OUT_BITS: const = N * OUT_WIDTH;
+  local param IDX_W: const = $clog2(M);
+
+  // typed threshold matching extended width (derive from param)
+  let THR: UInt<IN_EXT> = ERROR_THRESHOLD.resize<IN_EXT>();
+
+  // Temporary combinational accumulators
+  wire tmp_bits: UInt<OUT_BITS>;
+  wire err_any: Bool;
+
+  // helper: extract signed sample using variable part-select
+  function sample(vec: UInt<(N + N/2) * IN_WIDTH>, idx: UInt<IDX_W>) -> SInt<IN_WIDTH>
+    return signed(vec[(idx * IN_WIDTH) +: IN_WIDTH]);
+  end function sample
+
+  // helper: absolute value (signed -> unsigned) at extended width
+  function abs_u(x: SInt<IN_EXT>) -> UInt<IN_EXT>
+    if x < 0
+      return unsigned(-x);
+    else
+      return unsigned(x);
+    end if
+  end function abs_u
+
+  // Map a signed IN_WIDTH sample to 2-bit level code per spec:
+  // -3 -> 00, -1 -> 01, 1 -> 10, 3 -> 11. Fall back by range if exact match missing.
+  function map_level(v: SInt<IN_WIDTH>) -> UInt<2>
+    if v == -3
+      return 0;
+    elsif v == -1
+      return 1;
+    elsif v == 1
+      return 2;
+    else
+      return 3;
+    end if
+  end function map_level
+
+  // Combinational data-path: compute error flag and pack outputs
+  comb
+    // initialize
+    tmp_bits = 0;
+    err_any = false;
+
+    // process groups of 3 samples: mapped, interpolated, mapped
+    for g in 0..(N / 2 - 1)
+
+      // compute absolute diff for I dimension and OR into err_any
+      err_any = err_any || (
+        abs_u(
+          sample(I, ((g * 3) + 1) as UInt<IDX_W>).sext<IN_EXT>()
+          - ((sample(I, ((g * 3) + 0) as UInt<IDX_W>).sext<IN_EXT>() + sample(I, ((g * 3) + 2) as UInt<IDX_W>).sext<IN_EXT>()) >> 1)
+        ) > THR
+      );
+
+      // compute absolute diff for Q dimension and OR into err_any
+      err_any = err_any || (
+        abs_u(
+          sample(Q, ((g * 3) + 1) as UInt<IDX_W>).sext<IN_EXT>()
+          - ((sample(Q, ((g * 3) + 0) as UInt<IDX_W>).sext<IN_EXT>() + sample(Q, ((g * 3) + 2) as UInt<IDX_W>).sext<IN_EXT>()) >> 1)
+        ) > THR
+      );
+
+      // map the two mapped symbols (positions 0 and 2) into 4-bit outputs and place into proper slots
+      tmp_bits[((N - 1 - (2 * g)) * OUT_WIDTH) +: OUT_WIDTH] = unsigned({ map_level(sample(I, ((g * 3) + 0) as UInt<IDX_W>)), map_level(sample(Q, ((g * 3) + 0) as UInt<IDX_W>)) });
+      tmp_bits[((N - 1 - (2 * g + 1)) * OUT_WIDTH) +: OUT_WIDTH] = unsigned({ map_level(sample(I, ((g * 3) + 2) as UInt<IDX_W>)), map_level(sample(Q, ((g * 3) + 2) as UInt<IDX_W>)) });
+
+    end for
+
+  end comb
+
+  // drive outputs
+  let bits = tmp_bits;
+  let error_flag = err_any ? 1 : 0;
+
+end module qam16_demapper_interpolated

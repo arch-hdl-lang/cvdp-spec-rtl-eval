@@ -1,0 +1,15 @@
+Done — saved ./perceptron_gates.arch and verified build+lint.
+
+Design notes (brief):
+- Top-level module perceptron_gates implements a 6-word microprogram (present_addr 0..5) driven by a simple microcode sequencer; addr holds at 5 when convergence (stop) is reached.
+- Registers hold percep_w1/percep_w2/percep_bias, previous-update history, and wt/bias update temporary values. Actions:
+  - 0: init
+  - 1: compute y_in (bias + x1*w1 + x2*w2) and 3-level y (1/0/-1) by threshold
+  - 2: target selection (gate_select + input_index)
+  - 3: compute updates when y != target (learning_rate acts as enable)
+  - 4: compare updates vs previous to decide convergence (stop)
+  - 5: apply updates and advance input_index (0..3)
+- Combinational helper lets compute products, candidate updates, and target mapping; outputs reflect current registers (y_in/y are resized views where needed).
+- Icarus/Verilator portability: avoided .reverse, avoided `inside`, used explicit resizing and wrapping ops, sized intermediates to avoid width-expansion warnings.
+
+arch_advise: I ran arch_advise("perceptron microcode ROM fsm", feature=true); it returned prior perceptron_microcode examples and influenced the microcoded layout and gate-target mapping choices.

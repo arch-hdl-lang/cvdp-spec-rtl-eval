@@ -1,0 +1,562 @@
+[
+  {
+    "path": "PROTOCOL.md",
+    "sha256": "cfd098e70674a369e61e19cbd6133a044669f42f567ca510a88a0b2d649c869b",
+    "included": true
+  },
+  {
+    "path": "arch-a-store",
+    "sha256": "64f6dde21ccc0b1b6702dec56ae85c0780e1747618f1a0e8f414537e599d9c3e",
+    "included": true
+  },
+  {
+    "path": "batch-lane.py",
+    "sha256": "d6d8a3b25b2d0fa7c4973060cdf4401ffe4063da3e6888cc0dc3e6b223549e27",
+    "included": true
+  },
+  {
+    "path": "configure.py",
+    "sha256": "853b259455f4430d90bbd354934c0bf592e7c3207ecf76cf43004d01ff56215e",
+    "included": true
+  },
+  {
+    "path": "evaluator/evaluate_candidate.py",
+    "sha256": "73392f9c6f86d675bdfe239d1a56b8beeb0fb79e82620ac13b9833b7077fe765",
+    "included": true
+  },
+  {
+    "path": "experiment.json",
+    "sha256": "3569a13611b851bd3ba00c83b5165c443a13ba50a636fb9478c53dab6c2521c6",
+    "included": true
+  },
+  {
+    "path": "launch.py",
+    "sha256": "5988e7a3de81ae93f0e003b8785af54fda0eb4c1955cfda30c58836d2b8a07db",
+    "included": true
+  },
+  {
+    "path": "openai-models.json",
+    "sha256": "87f263c6ae0dada38e1d3de1d061fe86603b6e3d34d51a15dc6257dd6550caaa",
+    "included": true
+  },
+  {
+    "path": "prompts/arch.jsonl",
+    "sha256": "ad334f30366cf30dcab45be5afeb32dc38f7f5381c1208ee6851bae0ddf6b1dd",
+    "included": true
+  },
+  {
+    "path": "prompts/direct-verilog.jsonl",
+    "sha256": "7df6d9bca3eed8026b7a32564375f84b49fb934cb17852cddb952e74eb39da24",
+    "included": true
+  },
+  {
+    "path": "prompts/lane-A-arch-full.md",
+    "sha256": "1cea9db8029028739119a7b366ec80cc0050dec96b7f3d3d97cf44913f913ce2",
+    "included": true
+  },
+  {
+    "path": "prompts/lane-B-sv-symmetrized.md",
+    "sha256": "ed8535198b14f8a1d26b60137361719a2f371404bceb89a98599c406cdfd4d8d",
+    "included": true
+  },
+  {
+    "path": "prompts/lane-C-arch-noretrieval.md",
+    "sha256": "6d6b00f65d3f77efbc145d95cb9d967117fedf2be69ad67a6213b6ffa401dd38",
+    "included": true
+  },
+  {
+    "path": "protocol/dataset.jsonl",
+    "sha256": "04e4e60b6228cd8d33fae0f794c756656eb81f657ff76a227c56f1899e07362c",
+    "included": true
+  },
+  {
+    "path": "skill/arch-programming/SKILL.md",
+    "sha256": "14201897e0f12b9adad417596b6fd6605a14663473a0e56c8771816a9ad63d5d",
+    "included": true
+  },
+  {
+    "path": "skill/arch-programming/agents/openai.yaml",
+    "sha256": "957f2256d424d1afb878c8651c8b796287fcf75600f9f0f466d8783a2253c849",
+    "included": true
+  },
+  {
+    "path": "skill/arch-programming/references/ARCH_HDL_Specification.md",
+    "sha256": "0d21dba8ed0ff7b6caa347976dfba188c73ebe0a9e53e1e7c1d368a70b925da3",
+    "included": true
+  },
+  {
+    "path": "skill/arch-programming/references/Arch_AI_Reference_Card.md",
+    "sha256": "4ded14d950b7078e3298166195f95c83751793ee279e65dc3a44db235b7813c2",
+    "included": true
+  },
+  {
+    "path": "skill/arch-programming/references/COMPILER_STATUS.md",
+    "sha256": "4c622a58b6771b58724e44444439008973e85d70f46bebc6593ba9845debee30",
+    "included": true
+  },
+  {
+    "path": "skill/arch-programming/references/LICENSE",
+    "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118",
+    "included": true
+  },
+  {
+    "path": "skill/arch-programming/references/README.md",
+    "sha256": "6e95fed4bc0b2be12871a801f365e7f84474bb007fb720de7c954d544423466c",
+    "included": true
+  },
+  {
+    "path": "skill/arch-programming/references/SNAPSHOT.md",
+    "sha256": "9f14e1d24ed4fd01abce73d328d413e6f1bfe5dab1f95cc4a5d4d259a3d8976b",
+    "included": true
+  },
+  {
+    "path": "skill/arch-programming/references/arch_sim_cocotb.md",
+    "sha256": "4c05c75adf50d44ddf79e2cde222245d59a782e5ee029762a13ddb9bc23c6c3a",
+    "included": true
+  },
+  {
+    "path": "skill/arch-programming/references/mcp_README.md",
+    "sha256": "82bd4ced7bc8a8ce331c043329a370d7d8939a5df625d9c9b5ecc58424773856",
+    "included": true
+  },
+  {
+    "path": "skill/arch-programming/references/mcp_instructions.md",
+    "sha256": "f867c5a7c9d752d4f9797d5f6c00b973bf07ed9b77fdfd18a4177c6cc214941b",
+    "included": true
+  },
+  {
+    "path": "skill/arch-programming/references/plan_arch_doc_comments.md",
+    "sha256": "c592845f21b11a946b56e0891a6b019869c1987f391d03c573bfe84532649e6b",
+    "included": true
+  },
+  {
+    "path": "stack/VerilogCodingStyle.md",
+    "sha256": "c5307e408b3d394a83173d85ffe3b7b5e4ed4e6336bb8108ef290b2353305782",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/ARCH_HDL_Specification.md",
+    "sha256": "0d21dba8ed0ff7b6caa347976dfba188c73ebe0a9e53e1e7c1d368a70b925da3",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/Arch_AI_Reference_Card.md",
+    "sha256": "4ded14d950b7078e3298166195f95c83751793ee279e65dc3a44db235b7813c2",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/COMPILER_STATUS.md",
+    "sha256": "4c622a58b6771b58724e44444439008973e85d70f46bebc6593ba9845debee30",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/ONBOARDING_CHEATSHEET.md",
+    "sha256": "3c317c2a4ad2e7f91e33bee4e1dfe1b3a5036df442d4f58c7a46aab05fe43f67",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/RealBench_Benchmark.md",
+    "sha256": "8128db1b58c715c0ebb6c832f47c6b4da17e80f7aa0d6d4ba63773572324007a",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/VerilogEval_Benchmark.md",
+    "sha256": "5f5831ecb03ecb03f0ff912593fd632dfa7e03b79a59588cb3e3fe3cf5867c02",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/arch.ebnf",
+    "sha256": "f59cf33b6bb5ec9e935605f71960d6c7beec50fd43c4062372a1298f3c3dd941",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/arch_coding_reflection_2026-04-12.md",
+    "sha256": "b72a0bd6ed9336bdf30189872e50590f4a80a972773e90d19ea2c3e6f575f4a6",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/arch_regression_runner.md",
+    "sha256": "844ed4e1f9e5918339a724c3422ea553de2366af9a3695f4f3cfb8f1a493e98a",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/arch_sim_cocotb.md",
+    "sha256": "4c05c75adf50d44ddf79e2cde222245d59a782e5ee029762a13ddb9bc23c6c3a",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/archive/README.md",
+    "sha256": "1541c1d031e11c9f9549466a9b5aa0d5e77143ba01ea86a73d4254681f3803e3",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/archive/plan_arch_learning_system.md",
+    "sha256": "1c73fe5636b188cc45b5e230750e0b62b537bd90eb9752397112e146410e4775",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/archive/plan_bus_unification.md",
+    "sha256": "5915548659fdc0cc27fa52a2a12c387decc8b271cc0935e4e524a98de4ef6564",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/archive/plan_cam.md",
+    "sha256": "6b8e6363f5d21d4d9db2ef9229fccc9487256791624120db7cd927c90e5f8b0d",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/archive/plan_cam_remaining.md",
+    "sha256": "7ab8c94096f6f1c9ce022c3e6df0e86bbdb41f9211565a8c2fe80bf4c9785c5b",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/archive/plan_credit_channel.md",
+    "sha256": "210967d59cdf65d2d055d7fcc8c93ed324968a1c8ef7233d809016321afc448d",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/archive/plan_credit_channel_ast_lift.md",
+    "sha256": "5205ad4b065810aaea587c9bbdb512b4626c3562b745ceddaa465009a0453348",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/archive/plan_fp_types.md",
+    "sha256": "0cf2cd3ede673b8784d7f94229551792a48007e09f015cfc9e98e41f260c3333",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/archive/plan_handshake_construct.md",
+    "sha256": "37579acfd95084b8c1207977e4d47c68d8077052cfe9b690c3b7272577654bbd",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/archive/plan_hierarchical_formal.md",
+    "sha256": "adbcbde95da2b89f4552237c561d0a6d8b6fadc4bd5007dd0e60758397a86ed4",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/archive/plan_pipe_reg_at_syntax.md",
+    "sha256": "090fc490b6a5f9efc047537d4ff3da771a2dd8f1940a768a928d75b5ac31b875",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/archive/plan_reg_guard_syntax.md",
+    "sha256": "160e0cc77325eb9cf1a13159819634a8ddba2648e8eadb1e4603002b6638ae71",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/archive/plan_stdlib_buses.md",
+    "sha256": "ee08d4ae1ff61b9dfb98b3e7fa56100aa3cc526ace133482919ee9d362744c12",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/archive/plan_tlm_method.md",
+    "sha256": "6c474c65a0245f0b1db76e0cd20fc93c624d64b599acdbd28ef0ffbbff623bbc",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/axi_dma_case_study.md",
+    "sha256": "0ce594a6428e125cbc009141e3718fff5673e782d82be1e505e6ad54ede96a1a",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/bus_spec_section.md",
+    "sha256": "a8ff1fd14ea695be083cdde9e6eb264661cc6f7b819d96cfca3ab15be0a2c624",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/cvdp_benchmark_log.md",
+    "sha256": "6d921bf354244e2e94f7fdefc1080a1f8b52d43af397bf1b99fade18cc57d6ad",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/cvdp_learnings.md",
+    "sha256": "68c2303691bcf69ce3e54e27a38a7eeec9575fa7b217478fea28cec881ab3989",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/examples/TlmMm2s_shelved.arch",
+    "sha256": "e0013ad9442a6a4304cc526512fdb56776ffcc08f38c204edf7b2dbbaac10ce0",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/generated/pipelined_ops.md",
+    "sha256": "cb426e569106ffdf7f1bb70d0a93914b0cf0a1d6ecf9c79d0948cfca4238666a",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/l1d_case_study.md",
+    "sha256": "3ff7f875b928448fb9a670de29bd32df77d41f79e5bac52408054673664cdabc",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/multdiv_multicycle_vs_fsm.md",
+    "sha256": "b7e3e44525917deae62829334ca371de016bf404f1d0993faf50261de434b40e",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/phase_d_cache_mshr_analysis.md",
+    "sha256": "cd60f0c6d0754823da1c9bcf51c2bf96b17c45091c67f6355a00bb4d602656ab",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/plan_arch_doc_comments.md",
+    "sha256": "c592845f21b11a946b56e0891a6b019869c1987f391d03c573bfe84532649e6b",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/plan_arch_sim_reset_analysis.md",
+    "sha256": "e19041b1cc899681bde5e30a96eb7dbd6ec45eed63dfa36933e40270f0af4590",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/plan_compiler_refactor.md",
+    "sha256": "1ef816143aac85a3c33d9194146536bf5f08b2d35cdc4ea3f6f24a260dce5649",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/plan_linklist_multi_head.md",
+    "sha256": "bc5371be38725da370f1960a6c3911c881086a3aae82665985f92c43ef73c36d",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/plan_sim_inst_inlining.md",
+    "sha256": "b7dcf120c6517f5ccf24ef94cdcc0b88713165ef2a708e5d936c02dce83b6959",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/plan_thread_parallel_sim.md",
+    "sha256": "de3dd726f0c3b47c3e06b2536549c81e1a79d01c97350706ed5d8a4a9f657acc",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/plan_thread_parallel_sim_phase3.md",
+    "sha256": "325e1a48c168647ba736c8e3f1636a79eb0119c72339c6ad23bb61ba750bcd6a",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/plan_vec_methods.md",
+    "sha256": "ce652489148c4319c6196dc40ec60e8ec260bf11a576d11448fe11e15ba8462e",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/proposal_arch_harc_tlm_consistency.md",
+    "sha256": "54059ce8bc73465e7ace45b635dd835301ad49f93e9522856d3c743de3447f19",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/proposal_formal_counterexample_replay.md",
+    "sha256": "95a11885041591dfe6db65f96c6a31d6a89feb8401b0138a1d0e41681ebe5bda",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/proposal_fp_flags.md",
+    "sha256": "77727a3ee623eed28280428b422a4dd229702c347dd04aa66bedc36a77b7f604",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/proposal_fp_rounding_semantics.md",
+    "sha256": "1059061573f4e7e6ab877b31b2b0df0cdbd3ae14a5b9c1ddebf0c9208cf9fdbf",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/proposal_mx_block_formats.md",
+    "sha256": "0c1b092cb4ea7ff8f6a16f5a975ad1b49707c0f33ec06219158a5ef5c0ffd6e6",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/proposal_pipelined_operators.md",
+    "sha256": "bc5aa7c56c04d850f203c57c29d9161559c3cd4f32527564cbbf490e662b7798",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/proposal_vec_payload_interop.md",
+    "sha256": "c19f414c0ba20ea5c3f88f3c1c5f0b0b973711c74b530bf3faca368b6819e650",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/thread_lowering_algorithm.md",
+    "sha256": "7cec7eaba0ca2a267f922c468f5600bb9ef6a5d35315dce2391f3fbbb7bad496",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/thread_lowering_proof.md",
+    "sha256": "e5136e08aebcb3cc6d802b82b4889c125655376e78469e0d23611e8498730e72",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/thread_multi_outstanding_spec.md",
+    "sha256": "e093c4622d570d89f5cd43a888df0eac2a06ff2c60b2652187c030ac1cd62e20",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/thread_pipeline_spec.md",
+    "sha256": "db0e359b1d0fb5dcaa6feba6cbefcde26fb5b9d523e15df12c2cead78ba70541",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/doc/thread_spec_section.md",
+    "sha256": "3bcb48e7b24ddff160d237162b6584f0d4fd36e541cc7e94374021212fadc105",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/mcp/.gitignore",
+    "sha256": "57a8ad0e62346f7b0f2e261d59a7b90f1310043424bcb9d229208f183f1940d9",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/mcp/README.md",
+    "sha256": "82bd4ced7bc8a8ce331c043329a370d7d8939a5df625d9c9b5ecc58424773856",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/mcp/arch_mcp_server.py",
+    "sha256": "784e4414ad77a76bd96e8121b6f04205f83caaee8c65718fd22d31fafb417103",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/mcp/install.sh",
+    "sha256": "b433c9fa1687945bcf9e3dcb02a80cbdd58e5edab88daf987cc07d7c30384490",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/mcp/instructions.md",
+    "sha256": "f867c5a7c9d752d4f9797d5f6c00b973bf07ed9b77fdfd18a4177c6cc214941b",
+    "included": true
+  },
+  {
+    "path": "stack/arch-v0.72.2/mcp/requirements.txt",
+    "sha256": "1033a5390e9a12c30bb2ed57f9f056cbab050ec04153a3a5d8ef61dc30652a33",
+    "included": true
+  },
+  {
+    "path": "stack/bin/arch",
+    "sha256": "d081282bb149a2db15dfc532331f3437d00616114a8c79c1b774bacb4550cedd",
+    "included": false
+  },
+  {
+    "path": "stack/codex-settings.toml",
+    "sha256": "9aea305be11dcf00924f20a6af05d0f6cc0e07add836542a75d687a7b156a2eb",
+    "included": true
+  },
+  {
+    "path": "tools/reverify.py",
+    "sha256": "350cc26f17569d7aaf9f5b86a5737f9c34dedff4fc7ebe6ab5ea85e726f78eff",
+    "included": true
+  },
+  {
+    "path": "tools/run_lane.py",
+    "sha256": "6f8635301752e0450fb1bb5d20829a97446d668f2fe37c1b5b6c00c41e1dd19f",
+    "included": true
+  },
+  {
+    "path": "tools/task5_artifact_check.py",
+    "sha256": "bd073967476840bb8b0e66d04c2d33a9f11ce4e207418e0345787bcb9581d20d",
+    "included": true
+  },
+  {
+    "path": "tools/task5_axi_contract.py",
+    "sha256": "5a30d54be49a6f442e66992b423a1bc7e8585329299c52f737e2355c97b704fa",
+    "included": true
+  },
+  {
+    "path": "tools/task5_codex_backend.py",
+    "sha256": "29cbdd7893d055cb7ccef54b0c77895acd06a06dc8525f73a7115a84871426a2",
+    "included": true
+  },
+  {
+    "path": "tools/task5_corrected_harness.py",
+    "sha256": "7bddfecdb25e15e41115a49efa748381b3c83b53d22a59518e359230e126297c",
+    "included": true
+  },
+  {
+    "path": "tools/task5_feedback.py",
+    "sha256": "a6e2ca687d12dd42925cd84f66c55e3fd380e7e067f78b6dbf11d70234dd5088",
+    "included": true
+  },
+  {
+    "path": "tools/task5_harnesses/axis_upscale_public_contract.py",
+    "sha256": "95bc83398f29f8388c60088e2572c9e63b22dcb58db3110e81cacfb198ff343c",
+    "included": true
+  },
+  {
+    "path": "tools/task5_harnesses/clock_public_contract.py",
+    "sha256": "9cd00e395356d7f8abec0456d618f9354cd79cc8a834a2ea7e6364e72c5dc99d",
+    "included": true
+  },
+  {
+    "path": "tools/task5_harnesses/dice_scoreboard.py",
+    "sha256": "c57352851d9964a4c8aa4d231ccc9078c41e89420f01dee7fa60c39fb796ffec",
+    "included": true
+  },
+  {
+    "path": "tools/task5_harnesses/hebbian_scoreboard.py",
+    "sha256": "0b2f7aebb6a1088f8c8f13e529fe32e10478270a6e008969461fcf451ba0289e",
+    "included": true
+  },
+  {
+    "path": "tools/task5_harnesses/perf_counter_scoreboard.py",
+    "sha256": "78ccc43cbe82e30f876287e59f857970a2f2a2d56e66c13113e6e842431a2868",
+    "included": true
+  },
+  {
+    "path": "tools/task5_harnesses/stopwatch_public_contract.py",
+    "sha256": "0f8f6db5efa8b0984499369d4a8a7b6f8b275bebb3b21a3b1de43929e041e3d0",
+    "included": true
+  },
+  {
+    "path": "tools/task5_harnesses/vending_public_contract.py",
+    "sha256": "a8ee3c0dbcdb9bc1fe0dd156a05e24217d8186426c0cae51d82b09084faaa69b",
+    "included": true
+  },
+  {
+    "path": "tools/task5_hebbian_diagnostics.py",
+    "sha256": "d6daab9231650674228e833b63ae2958d78e38970ee4be3300839c08f89e7c7a",
+    "included": true
+  },
+  {
+    "path": "tools/task5_input_only_harness.py",
+    "sha256": "34fbe49983d5fd1138c5de8b818043d7b1d6c1f0511afdeea883fb3a7ec33a13",
+    "included": true
+  },
+  {
+    "path": "tools/task5_mcp_appserver.py",
+    "sha256": "be22bd2f831af2d13aa5ce49c45974aa0509d39d73f2f80be44eb065bf1d894a",
+    "included": true
+  },
+  {
+    "path": "tools/task5_perf_timing.py",
+    "sha256": "29d0a2aa28201b736cc59cf2e9dc7ada15b73c38ae4890f356562f7ba45744a8",
+    "included": true
+  },
+  {
+    "path": "tools/task5_preserve_logs.py",
+    "sha256": "cb877fcc52e0eb5baf1d1d4315f153dedf44292329b18b7084fcf6f87e60987d",
+    "included": true
+  },
+  {
+    "path": "tools/task5_public_contracts.py",
+    "sha256": "2a09e83676baacdeef0fc19c099474bae43e98c9ceb39d902c5bde696bda8cd1",
+    "included": true
+  },
+  {
+    "path": "tools/task5_report.py",
+    "sha256": "0dd903a2579a2db767f562d60bc371a1097385d30287684180c5652d1bebf3fc",
+    "included": true
+  },
+  {
+    "path": "tools/task5_scoreboard_contracts.py",
+    "sha256": "9e47502ce58e3b3396dd0d5821f7ec223915db32c64b355719681f3a232c8878",
+    "included": true
+  },
+  {
+    "path": "tools/task5_shared_parameters.py",
+    "sha256": "6a006e50129c51e5bc23aea0c7ef36aa289e42dc3f8e6098321db124098160ba",
+    "included": true
+  },
+  {
+    "path": "tools/task5_sim_guard.py",
+    "sha256": "68e8c17ddab0323cd6a59f68972547fa2b66beedbd2634129ec5583cb81d1c63",
+    "included": true
+  }
+]

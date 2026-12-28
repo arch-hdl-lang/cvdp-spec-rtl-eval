@@ -1,0 +1,116 @@
+{
+  "problem": "cvdp_copilot_sync_lifo_0001",
+  "top_module": "sync_lifo",
+  "passed": true,
+  "row": {
+    "problem": "cvdp_copilot_sync_lifo_0001",
+    "top_module": "sync_lifo",
+    "candidate": "runs/2026-09/gpt5-mini-cumulative-v51/runs/arch-noretrieval/run3/cvdp_copilot_sync_lifo_0001/attempt_01/sync_lifo.arch",
+    "archived_first_pass": "pass",
+    "archived_final": "pass",
+    "archived_passing_attempt": "0",
+    "arch_build_ok": "True",
+    "sim_result": "pass",
+    "wall_time_s": "7.6",
+    "sv_identical": "False",
+    "outcome_changed": "False",
+    "runtime": "osvb-docker",
+    "lane": "arch",
+    "seeds": "1,2,3,4,5",
+    "seed_results": "pass,pass,pass,pass,pass",
+    "draw_dependent": "False",
+    "first_pass_multiseed": "pass,pass,pass,pass,pass",
+    "final_multiseed": "pass,pass,pass,pass,pass",
+    "passing_attempt": 0,
+    "attempts": 0,
+    "artifact_followups": 1,
+    "initial_raw_artifact": "missing",
+    "initial_final_artifact": "pass",
+    "tokens_in": 42913,
+    "tokens_out": 5846,
+    "cache_write": null,
+    "cache_read": 108544,
+    "wall_s": 80.6
+  },
+  "attempts": [
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 1,
+        "raw_check": "missing",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "missing",
+              "feedback": "Required file ./sync_lifo.arch is missing. Save the complete implementation to that file.",
+              "wall_s": 0.0
+            },
+            "cumulative_usage": {
+              "totalTokens": 74800,
+              "inputTokens": 70592,
+              "cachedInputTokens": 45312,
+              "outputTokens": 4208,
+              "reasoningOutputTokens": 3264
+            }
+          },
+          {
+            "turn": 1,
+            "check": {
+              "status": "pass",
+              "sha256": "0f1464c7a8d821ca10635d43a5ea76ad67da12702c93219d0dd99fd94ea9d8ee",
+              "wall_s": 0.018830582965165377
+            },
+            "cumulative_usage": {
+              "totalTokens": 157303,
+              "inputTokens": 151457,
+              "cachedInputTokens": 108544,
+              "outputTokens": 5846,
+              "reasoningOutputTokens": 4032
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_sync_lifo_0001",
+      "top_module": "sync_lifo",
+      "attempt": 1,
+      "kind": "first_pass",
+      "prompt_sha256": "df51e3d9b65191f02bb51ff700477fc3e121d89573b243a0e640ed754b67002b",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0b175-1116-7471-953e-9a29fa017481"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 72.6,
+      "usage": {
+        "input_tokens": 42913,
+        "output_tokens": 5846,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 108544
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution"
+      ],
+      "n_tool_calls": 5,
+      "arch_advise_calls": 0,
+      "candidate_present": true,
+      "candidate_sha256": "0f1464c7a8d821ca10635d43a5ea76ad67da12702c93219d0dd99fd94ea9d8ee",
+      "gate": {
+        "status": "pass",
+        "seed_results": "pass,pass,pass,pass,pass",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 8.0
+      }
+    }
+  ]
+}

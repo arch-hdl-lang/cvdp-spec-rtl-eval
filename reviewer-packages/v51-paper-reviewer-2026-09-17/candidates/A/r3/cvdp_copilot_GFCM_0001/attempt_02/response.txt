@@ -1,0 +1,5 @@
+Repair hypothesis: the prior design used per-domain request flags that were set on the detecting clock edge but only took effect the next cycle, delaying the source-clock disable by one cycle and allowing a glitch on clkout. I confirmed reset semantics matched the spec (async active-low, registers reset to 0 -> clkout low).
+
+Change made: removed the request flags and disabled the currently-active clock immediately on the same rising edge that detects the sel transition in that clock's domain; the target clock is still enabled on the first rising edge of the target after both enables are clear. Kept clkout comb as (clk1 & clk1_en) || (clk2 & clk2_en). Updated repair_ledger.md describing the hypothesis and evidence.
+
+I compiled and linted the updated ./glitch_free_mux.arch (arch build + Verilator lint passed). The file glitch_free_mux.arch has been overwritten with the corrected candidate.

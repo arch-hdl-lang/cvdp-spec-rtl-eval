@@ -1,0 +1,3 @@
+Hypothesis: reset values were computed as `(1).resize<N>() - 1`, which evaluates to zero; the evaluator observed outputs at reset equals 0 instead of all ones. Fix: set PRBS state and output reset to bitwise complement of zero (all ones) and remove the redundant nested reset guard so the declared synchronous reset takes effect.
+
+I updated cvdp_prbs_gen.arch to use ~((0).resize<...>()) for reset values, removed the extra if rst inside the seq, ran arch check/build, and verified the generated SV sets reset to all ones (data_out <= ~WIDTH'(0); prbs_r <= ~POLY_LENGTH'(0)). Repair ledger updated at repair_ledger.md.

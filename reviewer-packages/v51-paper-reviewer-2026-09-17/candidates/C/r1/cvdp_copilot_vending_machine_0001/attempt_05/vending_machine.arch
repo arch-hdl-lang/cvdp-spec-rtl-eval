@@ -1,0 +1,230 @@
+// Vending Machine ARCH HDL implementation (FSM-based)
+// Implements FSM for item selection, coin insertion, dispensing, change return, and error handling.
+fsm vending_machine
+  // Ports
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+  port item_button: in Bool;
+  port item_selected: in UInt<3>;
+  port coin_input: in UInt<4>;
+  port cancel: in Bool;
+
+  port dispense_item: out Bool;
+  port return_change: out Bool;
+  port item_price: out UInt<5>;
+  port change_amount: out UInt<5>;
+  port dispense_item_id: out UInt<3>;
+  port error: out Bool;
+  port return_money: out Bool;
+
+  // State list
+  state [IDLE, ITEM_SELECTION, PAYMENT_VALIDATION, DISPENSING_ITEM, RETURN_CHANGE, RETURN_MONEY]
+
+  // default (reset) state
+  default state IDLE;
+
+  // parameters for prices
+  param PRICE1: UInt<5> = 5;
+  param PRICE2: UInt<5> = 10;
+  param PRICE3: UInt<5> = 15;
+  param PRICE4: UInt<5> = 20;
+
+  // datapath registers (async reset)
+  reg prev_item_button: Bool reset rst => false;
+  reg prev_cancel: Bool reset rst => false;
+
+  reg selected_id: UInt<3> reset rst => 0;
+  reg price_r: UInt<5> reset rst => 0;
+  reg coins_accum: UInt<6> reset rst => 0;
+  reg pending_change: UInt<5> reset rst => 0;
+
+  // output registers (one-cycle pulses)
+  reg dispense_item_r: Bool reset rst => false;
+  reg return_change_r: Bool reset rst => false;
+  reg item_price_r: UInt<5> reset rst => 0;
+  reg change_amount_r: UInt<5> reset rst => 0;
+  reg error_r: Bool reset rst => false;
+  reg return_money_r: Bool reset rst => false;
+
+  // expose outputs from regs / combinational mapping
+  // (driven from the default comb block so every state inherits them)
+
+  // helper: price lookup is implemented inline where needed (functions not allowed at fsm scope)
+
+  // default block: clear outputs and update edge history
+  default
+    comb
+      // default combinational outputs (all states inherit these defaults)
+      dispense_item = dispense_item_r;
+      return_change = return_change_r;
+      item_price = item_price_r;
+      change_amount = change_amount_r;
+      dispense_item_id = dispense_item_r ? selected_id : 0;
+      error = error_r;
+      return_money = return_money_r;
+    end comb
+
+    seq on clk rising
+      // clear single-cycle pulses by default
+      dispense_item_r <= false;
+      return_change_r <= false;
+      error_r <= false;
+      return_money_r <= false;
+
+      // update edge history for button/cancel (captures current inputs for next-cycle detection)
+      prev_item_button <= item_button;
+      prev_cancel <= cancel;
+    end seq
+  end default
+
+  // IDLE state: wait for item_button rising or detect coin insertion without selection
+  state IDLE
+    seq on clk rising
+      // if a coin is inserted while idle (no selection), raise an error this cycle
+      // and transition to RETURN_MONEY to refund on the next cycle per contract
+      if coin_input != 0
+        error_r <= true;
+      end if
+    end seq
+
+    // transitions: item_button rising -> ITEM_SELECTION; coin without selection -> RETURN_MONEY (error)
+    -> ITEM_SELECTION when item_button && !prev_item_button;
+    -> RETURN_MONEY when coin_input != 0;
+  end state IDLE
+
+  // ITEM_SELECTION: accept a non-zero selection
+  state ITEM_SELECTION
+    seq on clk rising
+      if cancel && !prev_cancel
+        // cancel during selection: error and refund
+        error_r <= true;
+        // coins_accum likely zero but handled in RETURN_MONEY
+        // transition handled below
+      elsif item_selected != 0
+        // validate selection and set price
+        if item_selected == 1
+          selected_id <= item_selected;
+          price_r <= PRICE1;
+          item_price_r <= PRICE1;
+        elsif item_selected == 2
+          selected_id <= item_selected;
+          price_r <= PRICE2;
+          item_price_r <= PRICE2;
+        elsif item_selected == 3
+          selected_id <= item_selected;
+          price_r <= PRICE3;
+          item_price_r <= PRICE3;
+        elsif item_selected == 4
+          selected_id <= item_selected;
+          price_r <= PRICE4;
+          item_price_r <= PRICE4;
+        else
+          // invalid selection
+          error_r <= true;
+        end if
+      end if
+    end seq
+
+    // transitions
+    -> PAYMENT_VALIDATION when item_selected == 1 || item_selected == 2 || item_selected == 3 || item_selected == 4;
+    -> RETURN_MONEY when item_selected != 0 && !(item_selected == 1 || item_selected == 2 || item_selected == 3 || item_selected == 4);
+    -> RETURN_MONEY when cancel && !prev_cancel;
+  end state ITEM_SELECTION
+
+  // PAYMENT_VALIDATION: accept valid coins, accumulate, check for completion
+  state PAYMENT_VALIDATION
+    seq on clk rising
+      if cancel && !prev_cancel
+        error_r <= true;
+        // go to RETURN_MONEY via transition below
+      elsif coin_input != 0
+        // validate coin values: 1,2,5,10
+        if coin_input == 1 || coin_input == 2 || coin_input == 5 || coin_input == 10
+          // update accumulator
+          coins_accum <= coins_accum +% coin_input.resize<6>();
+        else
+          // invalid coin: error + return_money this cycle and reset
+          error_r <= true;
+          return_money_r <= true;
+          coins_accum <= 0;
+          selected_id <= 0;
+          price_r <= 0;
+          item_price_r <= 0;
+        end if
+      end if
+    end seq
+
+    // transition to dispensing when accumulated (including this coin) meets price
+    // require a valid non-zero price (selection made) and require the coin input to be valid
+    -> DISPENSING_ITEM when price_r != 0 && ((coin_input != 0 && (coin_input == 1 || coin_input == 2 || coin_input == 5 || coin_input == 10) && (coins_accum +% coin_input.resize<6>()) >= price_r.resize<6>()) || (coins_accum >= price_r.resize<6>()));
+    -> RETURN_MONEY when cancel && !prev_cancel;
+    // invalid coin branch handled by seq (sets return_money) and falls through to IDLE via transition
+    -> IDLE when coin_input != 0 && !(coin_input == 1 || coin_input == 2 || coin_input == 5 || coin_input == 10);
+  end state PAYMENT_VALIDATION
+
+  // DISPENSING_ITEM: pulse dispense then either return change next cycle or go idle
+  state DISPENSING_ITEM
+    seq on clk rising
+      dispense_item_r <= true;
+      // compute change (based on accumulated coins and price)
+      // only compute non-wrapping difference when accumulated >= price
+      if coins_accum.resize<6>() >= price_r.resize<6>()
+        pending_change <= (coins_accum.resize<6>() - price_r.resize<6>()).resize<5>();
+      else
+        pending_change <= 0;
+      end if
+
+      // If there's no pending change, clear transaction registers so the machine does not
+      // carry over accumulated coins into the next transaction (this was causing
+      // spurious status pulses when a new selection was made immediately).
+      if pending_change == 0
+        // keep selected_id long enough for the dispense pulse to be visible this cycle
+        coins_accum <= 0;
+        pending_change <= 0;
+        selected_id <= 0;
+        price_r <= 0;
+        item_price_r <= 0;
+      end if
+    end seq
+
+    -> RETURN_CHANGE when pending_change != 0;
+    -> IDLE when pending_change == 0;
+  end state DISPENSING_ITEM
+
+  // RETURN_CHANGE: pulse return_change with change_amount, then reset
+  state RETURN_CHANGE
+    seq on clk rising
+      return_change_r <= true;
+      change_amount_r <= pending_change;
+      // clear transaction
+      coins_accum <= 0;
+      pending_change <= 0;
+      selected_id <= 0;
+      price_r <= 0;
+      item_price_r <= 0;
+    end seq
+
+    -> IDLE;
+  end state RETURN_CHANGE
+
+  // RETURN_MONEY: pulse return_money if any accumulated, then reset
+  state RETURN_MONEY
+    seq on clk rising
+      if coins_accum != 0
+        return_money_r <= true;
+        change_amount_r <= coins_accum.resize<5>();
+      else
+        change_amount_r <= 0;
+      end if
+      // clear transaction
+      coins_accum <= 0;
+      pending_change <= 0;
+      selected_id <= 0;
+      price_r <= 0;
+      item_price_r <= 0;
+    end seq
+
+    -> IDLE;
+  end state RETURN_MONEY
+
+end fsm vending_machine

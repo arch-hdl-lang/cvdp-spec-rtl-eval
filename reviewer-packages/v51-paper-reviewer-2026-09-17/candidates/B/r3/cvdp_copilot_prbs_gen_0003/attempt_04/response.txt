@@ -1,0 +1,3 @@
+Repair hypothesis: the harness expects each PRBS bit to be the LFSR bit produced after the shift (the next state's MSB), but my prior candidate emitted the current state's MSB, causing the MSB mismatch seen in feedback_03. Reset behavior already matched the spec (synchronous, active-high, registers and data_out initialized to all ones).
+
+Change made: in the combinational stepping loop I now compute feedback, form the next state, and assign the generated bit from the next state's MSB for each output bit; the checker uses the same MSB-first mapping. Verilator lint passes and the file compiles with Icarus.

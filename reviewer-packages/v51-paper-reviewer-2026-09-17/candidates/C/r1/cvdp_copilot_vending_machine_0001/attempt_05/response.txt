@@ -1,0 +1,5 @@
+Hypothesis: after exact-payment dispenses the design left transaction registers (coins_accum, selected_id, price_r, item_price_r) uncleared, allowing a subsequent selection to see residual balance and produce spurious single-cycle status pulses. I first verified reset is asynchronous active-high and matched the spec (regs have async reset). 
+
+Change made: when dispensing yields no pending change (exact payment), the DISPENSING_ITEM state's seq now clears coins_accum, selected_id, price_r, and item_price_r while still pulsing dispense_item for the current cycle so the next transaction cannot reuse stale data. I updated repair_ledger.md with the hypothesis and this fix. 
+
+Verification: arch check and arch build succeed (wrote vending_machine.sv).

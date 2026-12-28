@@ -1,0 +1,10 @@
+Hypothesis: the FSM never observed the testbench's active-low async reset because the port used the default (active-high) reset polarity, so the module's startup/timing (valid pulse) didn't align with the harness. Fix: changed the reset port to the specified active‑low asynchronous form and rebuilt.
+
+What I changed
+- restoring_division.arch: port rst: in Reset<Async, Low>; (was Reset<Async>)
+- Rebuilt and linted: arch_build_and_lint passed and generated restoring_division.sv.
+
+Evidence & query
+- arch_advise query: "Reset<Async, Low>" — advice confirmed the correct syntax (use Low, not active_low) and influenced the fix.
+
+Next: submit this repaired candidate.

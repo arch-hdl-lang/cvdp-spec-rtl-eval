@@ -1,0 +1,66 @@
+//! ---
+//! spec_md: doc/specs/unpack_one_hot.md
+//! tags: [unpack, one_hot, sign_extend]
+//! ---
+//!
+//! Unpack wide/packed fields from a 256-bit source into a 512-bit destination
+//! according to a 3-bit one-hot selector. Supports signed/unsigned extension
+//! and a size override for one selector value.
+
+/// Unpack one-hot: converts packed elements in `source_reg` into a wider
+/// `destination_reg` under one-hot selection and sign control.
+module unpack_one_hot
+  port sign: in Bool;                 // 1 = signed extend, 0 = zero extend
+  port size: in Bool;                 // size control used when one_hot_selector == 3'b100
+  port one_hot_selector: in UInt<3>;  // one-hot selector: 001, 010, or 100
+  port source_reg: in UInt<256>;      // packed source data
+  port destination_reg: out UInt<512>; // unpacked destination
+
+  // internal combinational driver for the output
+  wire dest: UInt<512>;
+
+  comb
+    // default: zero the destination
+    dest = 0;
+
+    unique match one_hot_selector
+
+      3'b001 =>
+        // 1-bit inputs -> 8-bit outputs, use lower 64 bits of source_reg
+        for i in 0..63
+          dest[i * 8 +: 8] = sign ? { {7{source_reg[i * 1 +: 1]}}, source_reg[i * 1 +: 1] }
+                                 : { {7{1'b0}}, source_reg[i * 1 +: 1] };
+        end for
+
+      3'b010 =>
+        // 2-bit inputs -> 8-bit outputs, use lower 128 bits of source_reg
+        for i in 0..63
+          dest[i * 8 +: 8] = sign ? { {6{source_reg[i * 2 +: 2][1]}}, source_reg[i * 2 +: 2] }
+                                 : { {6{1'b0}}, source_reg[i * 2 +: 2] };
+        end for
+
+      3'b100 =>
+        if size
+          // in=8 -> out=16, lanes=32
+          for i in 0..31
+            dest[i * 16 +: 16] = sign ? { {8{source_reg[i * 8 +: 8][7]}}, source_reg[i * 8 +: 8] }
+                                     : { {8{1'b0}}, source_reg[i * 8 +: 8] };
+          end for
+        else
+          // in=4 -> out=8, lanes=64
+          for i in 0..63
+            dest[i * 8 +: 8] = sign ? { {4{source_reg[i * 4 +: 4][3]}}, source_reg[i * 4 +: 4] }
+                                   : { {4{1'b0}}, source_reg[i * 4 +: 4] };
+          end for
+        end if
+
+      _ =>
+        // default: directly place the 256-bit source into the low half of dest
+        dest[0 +: 256] = source_reg;
+    end match
+
+  end comb
+
+  // drive the output port with the computed combinational value
+  let destination_reg = dest;
+end module unpack_one_hot

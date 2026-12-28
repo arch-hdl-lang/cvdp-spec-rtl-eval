@@ -1,0 +1,7 @@
+Wrote and type-checked clock_jitter_detection_module.arch.
+
+Design decisions:
+- Synchronously sample system_clk on posedge clk and detect rising edges using a previous-sample register.
+- Count clk cycles between rising edges with a 32-bit counter; reset on each detected edge.
+- The first observed edge establishes baseline; subsequent completed intervals are checked.
+- Jitter is flagged when measured interval differs from JITTER_THRESHOLD by more than 1 cycle; jitter_detected is a 1-cycle pulse (registered output).

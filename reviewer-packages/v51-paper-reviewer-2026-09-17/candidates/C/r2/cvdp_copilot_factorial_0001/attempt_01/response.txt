@@ -1,0 +1,11 @@
+I implemented factorial.arch as an FSM (IDLE, BUSY, DONE) using ARCH's first-class fsm.
+
+Design decisions:
+- Used an fsm (per spec) with registers iter_r (6 bits) and prod_r (UInt<64>) and COUNT_W=6 to cover 0..31.
+- Start in IDLE captures num_in and prod=1; if num_in==0 transition to DONE (0! = 1) else enter BUSY.
+- BUSY performs one multiply per cycle: prod_r <= prod_r *% iter_r; iter_r decrements each cycle. When iter_r==1 the final multiply is scheduled and fact@1 / done@1 are set so fact and done appear together one cycle after the last BUSY cycle.
+- Outputs: busy is combinational (true in BUSY), fact and done are pipe_reg<...,1> so the result and the one-cycle done pulse align.
+- Arithmetic uses wrapping *% and explicit resize to 64 bits; this preserves the specified 64-bit output behavior (overflows wrap).
+- Reset is asynchronous active-low (arst_n) as required.
+
+The file factorial.arch builds cleanly with arch build; verilator lint passes without -Wall.

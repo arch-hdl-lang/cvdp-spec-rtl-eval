@@ -1,0 +1,77 @@
+//! ---
+//! spec_md: doc/specs/dig_stopwatch.md
+//! tags: [stopwatch, timebase, clock-divider]
+//! refs: []
+//! ---
+//!
+//! ARCH implementation of a simple digital stopwatch. Counts seconds and minutes
+//! using an internal clock divider derived from CLK_FREQ. Stops at 1 hour and
+//! holds 1h:00:00 until reset.
+
+/// Digital stopwatch: counts seconds and minutes and raises `hour` after one hour.
+module dig_stopwatch
+  //! Counts wall-clock seconds using an internal cycle counter derived from CLK_FREQ.
+
+  // Parameter: input clock frequency in Hz (integer > 0)
+  param CLK_FREQ: const = 50000000;
+
+  // Ports
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port start_stop: in Bool;
+
+  // Exposed counters: seconds (0-59), minutes (0-59), hour flag (1 when one hour elapsed)
+  port seconds: out UInt<6>;
+  port minutes: out UInt<6>;
+  port hour: out Bool;
+
+  // Local constants: tick width to hold CLK_FREQ count
+  local param TICKS: const = CLK_FREQ;
+  local param COUNT_W: const = $clog2(TICKS + 1);
+
+  // Internal registers
+  reg tick_cnt: UInt<COUNT_W> reset reset => 0;
+  reg sec_r: UInt<6> reset reset => 0;
+  reg min_r: UInt<6> reset reset => 0;
+  reg hour_r: Bool reset reset => false;
+
+  // Default sequential clock domain
+  default seq on clk rising;
+
+  seq
+    if reset
+      // asynchronous reset: clear all state
+      tick_cnt <= 0;
+      sec_r <= 0;
+      min_r <= 0;
+      hour_r <= false;
+    else
+      // Only advance time when started and hour not yet reached
+      if start_stop && !hour_r
+        // increment cycle counter; generate a 1-cycle-per-second event when it rolls
+        tick_cnt <= tick_cnt +% 1;
+        if tick_cnt == (TICKS - 1).resize<COUNT_W>()
+          tick_cnt <= 0;
+          // one-second event: advance seconds/minutes/hour
+          if sec_r == 59
+            sec_r <= 0;
+            if min_r == 59
+              min_r <= 0;
+              // reached one hour: set hour flag and hold at 1:00:00
+              hour_r <= true;
+            else
+              min_r <= min_r +% 1;
+            end if
+          else
+            sec_r <= sec_r +% 1;
+          end if
+        end if
+      end if
+    end if
+  end seq
+
+  // Drive outputs from registers (combinationally visible)
+  let seconds = sec_r;
+  let minutes = min_r;
+  let hour = hour_r;
+end module dig_stopwatch

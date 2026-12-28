@@ -1,0 +1,5 @@
+I wrote ./moving_average.arch and verified it builds cleanly.
+
+Design summary: a synchronous (rising-edge) module with a 12-bit input, a 12-bit registered output (pipe_reg, 1-cycle latency), a 8-entry circular buffer (Vec<UInt<12>,8>), and a SUM_W = 12 + $clog2(8) = 15-bit sum register to hold the sum of the 8 samples. On each clock the oldest sample is subtracted and the new sample added; the integer average is computed as sum >> 3 and presented on data_out (registered). Reset is synchronous and clears buffer, sum, head, count, and output. Per spec, when fewer than 8 samples have arrived the module still outputs (sum_of_available_samples / 8) as required.
+
+I queried arch_advise with "moving average" (feature=true); it returned no prior matches and did not change the implementation.

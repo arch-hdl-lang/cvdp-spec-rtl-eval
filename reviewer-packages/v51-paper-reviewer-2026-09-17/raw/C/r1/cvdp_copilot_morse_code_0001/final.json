@@ -1,0 +1,118 @@
+{
+  "problem": "cvdp_copilot_morse_code_0001",
+  "top_module": "morse_encoder",
+  "passed": true,
+  "row": {
+    "problem": "cvdp_copilot_morse_code_0001",
+    "top_module": "morse_encoder",
+    "candidate": "runs/2026-09/gpt5-mini-cumulative-v51/runs/arch-noretrieval/run1/cvdp_copilot_morse_code_0001/attempt_01/morse_encoder.arch",
+    "archived_first_pass": "pass",
+    "archived_final": "pass",
+    "archived_passing_attempt": "0",
+    "arch_build_ok": "True",
+    "sim_result": "pass",
+    "wall_time_s": "2.8",
+    "sv_identical": "False",
+    "outcome_changed": "False",
+    "runtime": "osvb-docker",
+    "lane": "arch",
+    "seeds": "1,2,3,4,5",
+    "seed_results": "pass,pass,pass,pass,pass",
+    "draw_dependent": "False",
+    "first_pass_multiseed": "pass,pass,pass,pass,pass",
+    "final_multiseed": "pass,pass,pass,pass,pass",
+    "passing_attempt": 0,
+    "attempts": 0,
+    "artifact_followups": 1,
+    "initial_raw_artifact": "missing",
+    "initial_final_artifact": "pass",
+    "tokens_in": 22674,
+    "tokens_out": 13723,
+    "cache_write": null,
+    "cache_read": 146176,
+    "wall_s": 165.2
+  },
+  "attempts": [
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 1,
+        "raw_check": "missing",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "missing",
+              "feedback": "Required file ./morse_encoder.arch is missing. Save the complete implementation to that file.",
+              "wall_s": 0.0
+            },
+            "cumulative_usage": {
+              "totalTokens": 14484,
+              "inputTokens": 11129,
+              "cachedInputTokens": 4608,
+              "outputTokens": 3355,
+              "reasoningOutputTokens": 1984
+            }
+          },
+          {
+            "turn": 1,
+            "check": {
+              "status": "pass",
+              "sha256": "cabc90600e172c9fced91bd4686b712ebd57ed4a0d5c181ff1634c0037031bb6",
+              "wall_s": 0.022758542094379663
+            },
+            "cumulative_usage": {
+              "totalTokens": 182573,
+              "inputTokens": 168850,
+              "cachedInputTokens": 146176,
+              "outputTokens": 13723,
+              "reasoningOutputTokens": 4544
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_morse_code_0001",
+      "top_module": "morse_encoder",
+      "attempt": 1,
+      "kind": "first_pass",
+      "prompt_sha256": "0dda25f8f7130bf2b7c4fbed383d71b1559086f96512b7c1ecc1fcedd586832c",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0aed8-76cf-7c73-8c65-3e598d197de0"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 162.0,
+      "usage": {
+        "input_tokens": 22674,
+        "output_tokens": 13723,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 146176
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution"
+      ],
+      "n_tool_calls": 7,
+      "arch_advise_calls": 0,
+      "candidate_present": true,
+      "candidate_sha256": "cabc90600e172c9fced91bd4686b712ebd57ed4a0d5c181ff1634c0037031bb6",
+      "gate": {
+        "status": "pass",
+        "seed_results": "pass,pass,pass,pass,pass",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 3.2
+      }
+    }
+  ]
+}

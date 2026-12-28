@@ -1,0 +1,115 @@
+/// Car Parking Management System
+/// ARCH HDL implementation
+
+// Helper: 7-segment decoder (A..G => bits [6:0]) for digits 0..9
+function seg7(d: UInt<4>) -> UInt<7>
+  return d == 0 ? 7'b1111110
+       : d == 1 ? 7'b0110000
+       : d == 2 ? 7'b1101101
+       : d == 3 ? 7'b1111001
+       : d == 4 ? 7'b0110011
+       : d == 5 ? 7'b1011011
+       : d == 6 ? 7'b1011111
+       : d == 7 ? 7'b1110000
+       : d == 8 ? 7'b1111111
+       : d == 9 ? 7'b1111011
+       : 7'b0000000;
+end function seg7
+
+fsm car_parking_system
+  param TOTAL_SPACES: const = 12 where TOTAL_SPACES > 0 and TOTAL_SPACES <= 99;
+
+  // width to represent 0..TOTAL_SPACES
+  local param W: const = $clog2(TOTAL_SPACES + 1);
+
+  port clk:  in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port vehicle_entry_sensor: in Bool;
+  port vehicle_exit_sensor:  in Bool;
+
+  port available_spaces: out UInt<W>;
+  port count_car:         out UInt<W>;
+  port led_status:        out Bool;
+
+  // 7-seg outputs: MSB = segment A, LSB = segment G
+  port seven_seg_display_available_tens:  out UInt<7>;
+  port seven_seg_display_available_units: out UInt<7>;
+  port seven_seg_display_count_tens:      out UInt<7>;
+  port seven_seg_display_count_units:     out UInt<7>;
+
+  // Registers hold the current counts; async active-high reset
+  // Ensure reset literal fits the declared width
+  reg available_r: UInt<W> reset reset => TOTAL_SPACES.resize<W>();
+  reg count_r:     UInt<W> reset reset => 0;
+
+  // Expose registered state as combinational outputs
+  let available_spaces = available_r;
+  let count_car = count_r;
+  let led_status = available_r != 0;   // 1 = available, 0 = full
+
+  
+
+  // Buses for decimal digit extraction (work in a wider temporary width)
+  let avail_ext: UInt<8> = available_r.zext<8>();
+  let avail_tens:  UInt<4> = (avail_ext / 10).resize<4>();
+  let avail_units: UInt<4> = (avail_ext % 10).resize<4>();
+
+  let count_ext: UInt<8> = count_r.zext<8>();
+  let count_tens:  UInt<4> = (count_ext / 10).resize<4>();
+  let count_units: UInt<4> = (count_ext % 10).resize<4>();
+
+  // Drive 7-seg outputs combinationally
+  let seven_seg_display_available_tens  = seg7(avail_tens);
+  let seven_seg_display_available_units = seg7(avail_units);
+  let seven_seg_display_count_tens      = seg7(count_tens);
+  let seven_seg_display_count_units     = seg7(count_units);
+
+  // Precompute next-values for entry/exit to use in seq and transitions
+  let next_available_entry: UInt<W> = available_r -% 1;
+  let next_count_entry:     UInt<W> = count_r +% 1;
+  let next_available_exit:  UInt<W> = available_r +% 1;
+  let next_count_exit:      UInt<W> = count_r -% 1;
+
+  // FSM states
+  state [Idle, Entry_Processing, Exit_Processing, Full]
+  default state Idle;
+
+  // Defaults for comb outputs (applied before state bodies)
+  default
+    comb
+      // nothing to override; outputs are let-bound to regs above
+    end comb
+  end default
+
+  state Idle
+    -> Entry_Processing    when vehicle_entry_sensor and available_r != 0;
+    -> Full                when vehicle_entry_sensor and available_r == 0;
+    -> Exit_Processing    when vehicle_exit_sensor and count_r != 0;
+  end state Idle
+
+  state Entry_Processing
+    seq on clk rising
+      available_r <= next_available_entry;
+      count_r     <= next_count_entry;
+    end seq
+
+    -> Full when next_available_entry == 0;
+    -> Idle;
+  end state Entry_Processing
+
+  state Exit_Processing
+    seq on clk rising
+      // guard against underflow/overflow by ensuring count_r > 0 when entered
+      available_r <= next_available_exit;
+      count_r     <= next_count_exit;
+    end seq
+
+    -> Idle;
+  end state Exit_Processing
+
+  state Full
+    -> Exit_Processing when vehicle_exit_sensor and count_r != 0;
+    // otherwise remain in Full and deny entry
+  end state Full
+
+end fsm car_parking_system

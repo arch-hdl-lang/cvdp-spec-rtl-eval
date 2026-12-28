@@ -1,0 +1,3 @@
+Done — I wrote and type-checked ./qam16_mapper_interpolated.arch and built+linted the generated SystemVerilog.
+
+Design notes: combinational module, parametric N (even >=2), IN_WIDTH=4 and OUT_WIDTH=3 kept as params; each 4-bit input symbol is split MSBs→I and LSBs→Q mapped to {-3,-1,1,3}; pairwise interpolants are computed as arithmetic mean using one extra accumulator bit then truncated back to OUT_WIDTH; outputs I and Q are packed as (N + N/2) lanes of OUT_WIDTH each in the order: mapped0, interp0, mapped1, mapped2, interp1, mapped3, ... . I ran arch_advise("qam16 mapper interpolation", feature=true) (it returned prior examples; I used that only for guidance), fetched construct syntax where relevant, and verified with arch build + Verilator lint (pass).

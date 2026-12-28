@@ -1,0 +1,5 @@
+Repair hypothesis: the FSM introduced an extra-cycle delay before asserting tx_start for the first response byte (response build lived in a separate S_CHECK state). The evaluator's testbench expects the controller to present tx_start immediately on the cycle the final RX byte is accepted. I checked reset behavior (async, active-high) and it matched the spec, so I did not change reset logic.
+
+Fix applied: merged response assembly into S_IDLE so the controller computes the checksum including the arriving final byte (using a combinational helper that sums buffer[0..6] + rx_data_8_i) and asserts tx_start in the same cycle the 8th byte is accepted. Kept the WAIT/SEND handshake for the remaining response bytes. I also added a combinational recv_sum variant to avoid reading the not-yet-updated buffer[7] in the same cycle.
+
+Notes: arch check/build succeed on the updated packet_controller.arch; local no-auto-asserts simulation shows tx_start asserted immediately after the final RX byte.

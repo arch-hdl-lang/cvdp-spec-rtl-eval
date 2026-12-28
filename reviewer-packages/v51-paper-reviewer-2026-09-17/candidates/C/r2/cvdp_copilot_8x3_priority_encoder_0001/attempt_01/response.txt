@@ -1,0 +1,1 @@
+Done — I wrote ./priority_encoder_8x3.arch, ran arch check and arch build, and linted the generated SV. The design is a purely combinational priority encoder (bit 7 highest) that outputs the 3-bit index of the highest set bit, defaulting to 3'b000 when none are set.

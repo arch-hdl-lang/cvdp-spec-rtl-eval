@@ -1,0 +1,5 @@
+I implemented dig_stopwatch.arch (top-level dig_stopwatch) per spec.
+
+Design notes: a parameterized clock-divider (CLK_FREQ) produces a one-clock pulse when the divider reaches CLK_FREQ-1; the divider only advances while start_stop is high and the hour flag is not set, so partial progress is preserved when paused. Seconds and minutes are 6-bit registers; they increment on the divider pulse with wrap at 59 and propagate to minutes/hours. When one hour is reached the module latches hour=1 and holds 1:00:00 until asynchronous reset. Reset is asynchronous active-high and clears all state. The outputs are driven combinationally from the internal registers.
+
+The file dig_stopwatch.arch compiles (arch check/build) and the generated SV passes Verilator lint.

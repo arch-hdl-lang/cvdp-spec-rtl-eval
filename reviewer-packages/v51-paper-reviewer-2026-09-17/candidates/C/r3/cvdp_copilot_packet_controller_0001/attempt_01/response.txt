@@ -1,0 +1,12 @@
+I implemented packet_controller.arch using an fsm as the top-level construct.
+
+Design decisions (brief)
+- Top-level fsm packet_controller with states S_IDLE, S_GOT_8_BYTES, S_RECV_CHECKSUM, S_BUILD_RESPONSE, S_SEND_FIRST_BYTE, S_RESPONSE_READY.
+- Byte buffering: incoming bytes stored into eight 8-bit regs (buf0..buf7) on rx_valid_i; a 4-bit recv_cnt indexes them.
+- Checksum: computed as an 8-bit wrapping sum (using +%) of the 8 incoming bytes; packet valid when sum == 0.
+- Header/payload decode: header = buf0<<8 | buf1; num1 = buf2/3; num2 = buf4/5; opcode = buf6; checksum byte is buf7.
+- Response: builds 5 bytes [0xAB,0xCD,result_hi,result_lo,checksum] where result is num1 +% num2 (opcode 0) or num1 -% num2 (opcode 1), other opcodes → 0. Checksum chosen so total mod 256 == 0.
+- Transmission: tx_start_o and tx_data_8_o are pipe_reg<...,1> outputs; FSM asserts tx_start_o during the whole response send and advances bytes on tx_done_tick_i.
+- Synchronous reset chosen for clean generated assertions / Verilator linting; all state and outputs update on clk rising.
+
+The ARCH source is saved as ./packet_controller.arch and was checked and built (packet_controller.sv produced and linted).

@@ -1,0 +1,56 @@
+// Factorial implementation using a manual state register inside a module
+module factorial
+  port clk: in Clock<SysDomain>;
+  port arst_n: in Reset<Async, Low>;
+  port num_in: in UInt<5>;
+  port start: in Bool;
+
+  port busy: out Bool;
+  port fact: out pipe_reg<UInt<64>, 1> reset arst_n => 0;
+  port done: out pipe_reg<Bool, 1> reset arst_n => 0;
+
+  // state encoding: 0=IDLE, 1=BUSY, 2=DONE
+  reg state_r: UInt<2> reset arst_n => 0;
+
+  reg count_r: UInt<5> reset arst_n => 0;
+  reg result_r: UInt<64> reset arst_n => 1;
+
+  comb
+    busy = (state_r == 1);
+  end comb
+
+  seq on clk rising
+    // idle
+    if state_r == 0
+      if start
+        if num_in == 0
+          fact@1 <= 1;
+          done@1 <= true;
+          state_r <= 2;
+        else
+          count_r <= num_in;
+          result_r <= 1;
+          state_r <= 1;
+        end if
+      end if
+
+    // busy: perform one multiply per cycle
+    elsif state_r == 1
+      if count_r != 0
+        result_r <= result_r *% count_r.resize<64>();
+        count_r <= count_r -% 1;
+
+        if count_r == 1
+          fact@1 <= result_r *% count_r.resize<64>();
+          done@1 <= true;
+          state_r <= 2;
+        end if
+      end if
+
+    // done: one-cycle pulse then go to idle
+    elsif state_r == 2
+      state_r <= 0;
+    end if
+  end seq
+
+end module factorial

@@ -1,0 +1,49 @@
+/// Digital Dice Roller
+/// - FSM with IDLE and ROLLING states
+/// - async active-low reset (reset_n) forces dice_value = 0 immediately
+/// - while button is HIGH on clock edges, counter advances 0->1 then 1..6->1
+/// - when button LOW, hold last value
+fsm digital_dice_roller
+  port clk:    in Clock<SysDomain>;
+  port reset_n: in Reset<Async, Low>;
+  port button: in Bool;
+  port dice_value: out UInt<3>;
+
+  // internal 3-bit counter storing displayed value; reset -> 0
+  reg counter_r: UInt<3> reset reset_n => 0;
+
+  // FSM states
+  state [IDLE, ROLLING]
+  default state IDLE;
+
+  // Output reflects the stored counter (combinationally)
+  let dice_value = counter_r;
+
+  state IDLE
+    seq on clk rising
+      if button
+        if counter_r == 6
+          counter_r <= 1;
+        else
+          counter_r <= counter_r +% 1;
+        end if
+      end if
+    end seq
+
+    -> ROLLING when button;
+  end state IDLE
+
+  state ROLLING
+    seq on clk rising
+      if button
+        if counter_r == 6
+          counter_r <= 1;
+        else
+          counter_r <= counter_r +% 1;
+        end if
+      end if
+    end seq
+
+    -> IDLE when not button;
+  end state ROLLING
+end fsm digital_dice_roller

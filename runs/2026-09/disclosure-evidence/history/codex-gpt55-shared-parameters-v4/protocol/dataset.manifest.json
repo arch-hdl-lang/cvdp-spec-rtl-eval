@@ -1,0 +1,146 @@
+{
+  "protocol": "task5-shared-parameters-v4",
+  "source_sha256": "1c7ab445c2d2b033174129e973b8f07b61070693d170aed01b006d8825d70de4",
+  "output_sha256": "af81709ef5f2fb9786ab50db8c6bc053b66e368056cb17d707737e969516decc",
+  "fixed_parameters": {
+    "16qam_mapper_0001": {
+      "IN_WIDTH": 4,
+      "OUT_WIDTH": 3
+    },
+    "16qam_mapper_0006": {
+      "IN_WIDTH": 3,
+      "OUT_WIDTH": 4
+    },
+    "binary_to_one_hot_decoder_0001": {
+      "BINARY_WIDTH": 5,
+      "OUTPUT_WIDTH": 32
+    },
+    "comparator_0001": {
+      "WIDTH": 5
+    },
+    "decode_firstbit_0001": {
+      "InWidth_g": 32,
+      "InReg_g": 1,
+      "OutReg_g": 1,
+      "PlRegs_g": 1
+    },
+    "palindrome_3b_0002": {
+      "N": 3
+    },
+    "perf_counters_0001": {
+      "CNT_W": 8
+    },
+    "sequencial_binary_to_one_hot_decoder_0001": {
+      "BINARY_WIDTH": 5,
+      "OUTPUT_WIDTH": 32
+    }
+  },
+  "existing_explicit_sweeps": {
+    "car_parking_management_0001": [
+      "TOTAL_SPACES"
+    ],
+    "cascaded_adder_0001": [
+      "IN_DATA_NS",
+      "IN_DATA_WIDTH"
+    ],
+    "clock_jitter_detection_module_0003": [
+      "JITTER_THRESHOLD"
+    ],
+    "data_bus_controller_0001": [
+      "AFINITY"
+    ],
+    "digital_stopwatch_0001": [
+      "CLK_FREQ"
+    ],
+    "nbit_swizzling_0001": [
+      "DATA_WIDTH"
+    ],
+    "prbs_gen_0003": [
+      "CHECK_MODE",
+      "POLY_LENGTH",
+      "POLY_TAP",
+      "WIDTH"
+    ],
+    "restoring_division_0001": [
+      "WIDTH"
+    ],
+    "sync_lifo_0001": [
+      "DATA_WIDTH",
+      "ADDR_WIDTH"
+    ]
+  },
+  "matrix_output_width": "2*INPUT_DATA_WIDTH + ceil(log2(COL_A))",
+  "changes": [
+    {
+      "id": "cvdp_copilot_16qam_mapper_0001",
+      "file": "src/test_runner.py",
+      "old_sha256": "1fb3458e84b59971016588d1e97f3629c561f510cd5c2606fb1eb10c78c97e0a",
+      "new_sha256": "e5bfc9ed2493c0cfcf1103fc8d6aef9aa39e27740aebd2bbf0f0385046f7075f",
+      "contract": "Shared evaluation parameter contract: the evaluator explicitly sets IN_WIDTH=4, OUT_WIDTH=3 identically for every lane. Preserve these public parameters. Other public parameters retain the common evaluation sweep; candidate defaults do not select these values."
+    },
+    {
+      "id": "cvdp_copilot_16qam_mapper_0006",
+      "file": "src/test_runner.py",
+      "old_sha256": "88b965d41903c7e3158a6496517b69d4393aa9f17170e6fe1c5622248960da61",
+      "new_sha256": "8cd0eacb49c50d134f7a7a135322cbb5acbbe11f7b24879349ef5e069c6c70ea",
+      "contract": "Shared evaluation parameter contract: the evaluator explicitly sets IN_WIDTH=3, OUT_WIDTH=4 identically for every lane. Preserve these public parameters. Other public parameters retain the common evaluation sweep; candidate defaults do not select these values."
+    },
+    {
+      "id": "cvdp_copilot_binary_to_one_hot_decoder_0001",
+      "file": "src/test_runner.py",
+      "old_sha256": "45b7d48f2308c5aa30daaae1a834c97b078312d0281cc98e84fa1de399500608",
+      "new_sha256": "34b44b097ac39e410b1f263cda4e9d18a9576cd08d59fe86c57e5c0f495a62c1",
+      "contract": "Shared evaluation parameter contract: the evaluator explicitly sets BINARY_WIDTH=5, OUTPUT_WIDTH=32 identically for every lane. Preserve these public parameters. Other public parameters retain the common evaluation sweep; candidate defaults do not select these values."
+    },
+    {
+      "id": "cvdp_copilot_comparator_0001",
+      "file": "src/test_runner.py",
+      "old_sha256": "45b7d48f2308c5aa30daaae1a834c97b078312d0281cc98e84fa1de399500608",
+      "new_sha256": "81a2b1247fdd09b2c104809df61ec70f99d1190afafb5506841869f263156f63",
+      "contract": "Shared evaluation parameter contract: the evaluator explicitly sets WIDTH=5 identically for every lane. Preserve these public parameters. Other public parameters retain the common evaluation sweep; candidate defaults do not select these values."
+    },
+    {
+      "id": "cvdp_copilot_decode_firstbit_0001",
+      "file": "src/test_runner.py",
+      "old_sha256": "2872be30cc1134ab80799b70173404e2817967a9e0b44f7aa846bca14df5f0cd",
+      "new_sha256": "bdfa9b7eaf205817af769b9f6e2991bac4535cad987e7766e75aa5d7b229a507",
+      "contract": "Shared evaluation parameter contract: the evaluator explicitly sets InWidth_g=32, InReg_g=1, OutReg_g=1, PlRegs_g=1 identically for every lane. Preserve these public parameters. Other public parameters retain the common evaluation sweep; candidate defaults do not select these values."
+    },
+    {
+      "id": "cvdp_copilot_matrix_multiplier_0001",
+      "file": "src/test_runner.py",
+      "old_sha256": "7718861f44fe93f9fe09180976b0d1c4851abe5b1fd02e9440c9a99f4172252c",
+      "new_sha256": "286fb779926ee38aae84f88d4951c7b6db53f57f6f8be3c64f4987ab84d5d6ff",
+      "contract": "Shared evaluation parameter contract: matrix dimensions and INPUT_DATA_WIDTH use the common evaluation sweep. The evaluator sets OUTPUT_DATA_WIDTH = 2*INPUT_DATA_WIDTH + ceil(log2(COL_A)) for every lane. Preserve these public parameters; candidate defaults do not select the evaluated output width."
+    },
+    {
+      "id": "cvdp_copilot_palindrome_3b_0002",
+      "file": "src/test_runner.py",
+      "old_sha256": "af9abda9084e92fc9f6b24365181ab851c3a184cb4d308b078f24143e04f14a1",
+      "new_sha256": "99e5dacf36e1b61348083eed5bce4bb5133fba7a0bf839c6622959b7df974151",
+      "contract": "Shared evaluation parameter contract: the evaluator explicitly sets N=3 identically for every lane. Preserve these public parameters. Other public parameters retain the common evaluation sweep; candidate defaults do not select these values."
+    },
+    {
+      "id": "cvdp_copilot_perf_counters_0001",
+      "file": "src/test_runner.py",
+      "old_sha256": "2872be30cc1134ab80799b70173404e2817967a9e0b44f7aa846bca14df5f0cd",
+      "new_sha256": "f601ed0d69412524d2c9f8af1337f5bbe4bd3f9a2f6f11848f6aed81584c3a16",
+      "contract": "Shared evaluation parameter contract: the evaluator explicitly sets CNT_W=8 identically for every lane. Preserve these public parameters. Other public parameters retain the common evaluation sweep; candidate defaults do not select these values."
+    },
+    {
+      "id": "cvdp_copilot_sequencial_binary_to_one_hot_decoder_0001",
+      "file": "src/test_runner.py",
+      "old_sha256": "45b7d48f2308c5aa30daaae1a834c97b078312d0281cc98e84fa1de399500608",
+      "new_sha256": "34b44b097ac39e410b1f263cda4e9d18a9576cd08d59fe86c57e5c0f495a62c1",
+      "contract": "Shared evaluation parameter contract: the evaluator explicitly sets BINARY_WIDTH=5, OUTPUT_WIDTH=32 identically for every lane. Preserve these public parameters. Other public parameters retain the common evaluation sweep; candidate defaults do not select these values."
+    }
+  ],
+  "historical_scores_modified": false,
+  "guard_environment": {
+    "CVDP_INPUT_WRITE_GUARD": "1"
+  },
+  "limitations": [
+    "Existing functional harness defects are unchanged.",
+    "Implementation-only constants are not public parameters."
+  ]
+}

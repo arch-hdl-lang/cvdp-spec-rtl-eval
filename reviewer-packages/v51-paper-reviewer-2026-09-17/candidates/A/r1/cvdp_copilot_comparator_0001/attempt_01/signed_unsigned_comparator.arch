@@ -1,0 +1,50 @@
+//! ---
+//! spec_md: doc/specs/signed_unsigned_comparator.md
+//! tags: [comparator, signed, magnitude]
+//! ---
+//!
+//! Simple parameterized comparator with signed (two's complement) and
+//! magnitude (unsigned) modes. Purely combinational; outputs are
+//! active-high when i_enable is asserted.
+
+/// Signed/unsigned (magnitude) comparator.
+///
+/// Compares two WIDTH-bit inputs either as two's-complement signed
+/// integers (i_mode == 1) or as unsigned magnitudes (i_mode == 0).
+module signed_unsigned_comparator
+  param WIDTH: const = 5;
+
+  // Ports
+  port i_A: in  UInt<WIDTH>;   // input A
+  port i_B: in  UInt<WIDTH>;   // input B
+  port i_enable: in Bool;      // active-high enable
+  port i_mode: in Bool;        // 1 -> signed mode, 0 -> magnitude (unsigned) mode
+
+  port o_greater: out Bool;    // A > B
+  port o_less:    out Bool;    // A < B
+  port o_equal:   out Bool;    // A == B
+
+  //! Mode/implementation notes:
+  //! - signed mode uses two's-complement interpretation via `signed(...)`.
+  //! - magnitude mode compares as unsigned values.
+
+  // Intermediate comparators:
+  let signed_gt: Bool = signed(i_A) > signed(i_B);
+  let signed_lt: Bool = signed(i_A) < signed(i_B);
+
+  let unsigned_gt: Bool = i_A > i_B;
+  let unsigned_lt: Bool = i_A < i_B;
+
+  // equality is bitwise-equality for both modes (two's-complement equal <=> bits equal)
+  let eq: Bool = i_A == i_B;
+
+  // select based on mode
+  let result_greater: Bool = (i_mode && signed_gt) || ((!i_mode) && unsigned_gt);
+  let result_less:    Bool = (i_mode && signed_lt) || ((!i_mode) && unsigned_lt);
+
+  // drive outputs combinationally; when disabled, all outputs low
+  let o_greater = i_enable && result_greater;
+  let o_less    = i_enable && result_less;
+  let o_equal   = i_enable && eq;
+
+end module signed_unsigned_comparator

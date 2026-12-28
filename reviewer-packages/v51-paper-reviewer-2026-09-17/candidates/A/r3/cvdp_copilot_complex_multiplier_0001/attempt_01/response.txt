@@ -1,0 +1,9 @@
+I queried ARCH syntax for module/seq and asked the adviser about similar complex-multiplier examples (they matched prior hints and did not change my approach). I implemented a 1-cycle-latency, signed complex multiplier in complex_multiplier.arch:
+
+Design choices:
+- Inputs are signed SInt<16>; products use SInt<32>.
+- Arithmetic can widen by 1 bit (sub/add), so I use SInt<33> intermediates and truncate to SInt<32> for the outputs.
+- Outputs are declared as out pipe_reg<SInt<32>, 1> with asynchronous active-low reset arst_n, so results appear one clock cycle after inputs.
+- Asynchronous reset polarity and 1-cycle registered latency follow the spec.
+
+The ARCH file compiled and built to complex_multiplier.sv successfully.

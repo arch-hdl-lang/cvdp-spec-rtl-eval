@@ -1,0 +1,9 @@
+I've written and type-checked the ARCH RTL and built/linted the generated SystemVerilog. The file is ./load_store_unit.arch and it compiles cleanly.
+
+Design decisions:
+- Implemented the LSU as an ARCH module with a small 4-state FSM (IDLE → SEND → WAIT → DONE). IDLE accepts aligned EX requests; SEND asserts the memory request for one cycle; WAIT waits for grant (store) or rvalid (load); DONE presents the one-cycle-late WB response and returns to IDLE.
+- Address is computed combinationally as base +% offset. Byte-enables are computed from the low two address bits per the spec; unaligned or unknown types are rejected (request not accepted).
+- One-cycle latency semantics (accept → deassert ready one cycle later, memory response → WB valid one cycle later) are implemented by the state sequencing (SEND and DONE are single-cycle phases).
+- Reset behavior: synchronous clear of internal registers on rst_n==0 (ports preserved exactly as specified). Outputs are driven as specified and cleared on reset.
+
+If you want, I can (a) run a focused simulation with small test vectors locally, or (b) tweak the reset to an explicit asynchronous reset form if you prefer strict async reset semantics.

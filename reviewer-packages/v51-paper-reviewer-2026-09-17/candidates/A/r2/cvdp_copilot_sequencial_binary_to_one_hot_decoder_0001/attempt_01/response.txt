@@ -1,0 +1,5 @@
+I've saved and compiled the ARCH RTL: ./binary_to_one_hot_decoder_sequential.arch — it builds cleanly.
+
+Design summary: parameterized module with BINARY_WIDTH (default 5) and OUTPUT_WIDTH (default 32); input i_binary_in sampled on i_clk rising; output o_one_hot_out is a 1-cycle registered pipe_reg<UInt<OUTPUT_WIDTH>,1> updated the same edge; asynchronous active-low reset i_rstb clears the output to all zeros. One-hot generation is done in a small pure function (shifted 1 resized to OUTPUT_WIDTH), which yields zero for out-of-range indices by shift semantics.
+
+I also ran arch_advise (query: "binary to one hot decoder sequential", feature=true); it returned related matches (including this file) and did not require changes to the implemented approach.

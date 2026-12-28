@@ -1,0 +1,12 @@
+Hypothesis: the shift-register update used the wrong slice and never incorporated the newest sample into history. That made the N-bit sliding window stale and produced incorrect palindrome results.
+
+What I changed
+- Fixed the shift-register update from next_shift[N-1 -: N-1] (old value) to next_shift[N-2 -: N-1], so shift_r now holds the newest N-1 bits (for N=3 this is next_shift[1:0]).
+- Verified reset semantics already matched the spec (synchronous, active-high) and left them unchanged.
+- Ran arch check and arch build (palindrome_detect.sv written) and linted with Verilator.
+
+Files updated
+- palindrome_detect.arch (corrected slice)
+- repair_ledger.md (notes and hypothesis)
+
+Design notes: a simple N-1 bit shift register holds recent samples; each cycle the new bit is concatenated to form the N-bit window and a registered output flags palindrome when MSB==LSB (for N=3). The output has one-cycle latency as a registered result.

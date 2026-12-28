@@ -1,0 +1,11 @@
+I queried ARCH advice for packet/FSM guidance (feature=true) and used it to guide design choices. I then generated packet_controller.arch (top-level FSM), type-checked, and built/linted the emitted SystemVerilog successfully.
+
+Design notes:
+- Top-level is an ARCH fsm named packet_controller (ports: clk, rst, rx_valid_i, rx_data_8_i, tx_done_tick_i, tx_start_o, tx_data_8_o).
+- Receives 8-byte requests: header 16'hBACD, num1 (bytes 2–3), num2 (bytes 4–5), opcode (byte 6), checksum (byte 7). Valid when byte-sum % 256 == 0.
+- Computes 16-bit result: opcode 0x00 => add (wrapping +%), 0x01 => subtract (wrapping -%), others => 0.
+- Builds a 5-byte response: header 16'hABCD, result[15:0], checksum (two's complement of first 4 response bytes so total sum == 0).
+- FSM states implemented: S_IDLE, S_GOT_8_BYTES, S_RECV_CHECKSUM, S_BUILD_RESPONSE, S_SEND_FIRST_BYTE, S_RESPONSE_READY. Invalid header or checksum returns to S_IDLE.
+- tx_start_o is asserted while transmitting; tx_data_8_o presents the current response byte. Transmission is advanced by tx_done_tick_i pulses.
+
+The source file packet_controller.arch is written and compiles/builds cleanly.

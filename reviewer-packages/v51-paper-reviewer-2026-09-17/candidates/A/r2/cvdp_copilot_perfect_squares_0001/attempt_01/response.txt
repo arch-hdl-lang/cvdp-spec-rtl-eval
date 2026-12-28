@@ -1,0 +1,10 @@
+Done — I wrote and type-checked perfect_squares_generator.arch and built the SystemVerilog.
+
+Design decisions (brief):
+- Implementation uses the incremental odd-delta method: start at 1, keep a delta register (starts 3) and add delta each cycle; delta increments by 2 each cycle.
+- Output sqr_o is a 1-cycle registered output (pipe_reg) with an asynchronous active-high reset value of 1; internal delta and a saturated flag are also async-reset.
+- Overflow protection: before adding, test whether current + delta would exceed 32'hFFFFFFFF; if so, drive sqr_o to 32'hFFFFFFFF and stop advancing (saturate).
+- Used typed combinational intermediates and wrapping arithmetic where needed to preserve widths and Icarus/Verilator compatibility.
+
+Tooling notes:
+- I called get_construct_syntax for module/seq, and ran arch_advise with query "pipe_reg reset port syntax" (feature=true). The returned examples confirmed using pipe_reg outputs with async resets; that influenced the choice to expose sqr_o as a pipe_reg with an async reset. The file was written to ./perfect_squares_generator.arch and built to perfect_squares_generator.sv.

@@ -1,0 +1,3 @@
+Repair hypothesis: the failure was a port-name mismatch — the evaluator expected master/slave ready signals named m0_ready / m1_ready / s_ready but the previous candidate exported m0_read / m1_read / s_read. I confirmed reset timing/polarity matches the spec (asynchronous active-low) and did not change it.
+
+Fix & design decisions: renamed ports to m0_ready/m1_ready/s_ready and wired masters' ready = s_ready & grant (grant selects m0 or m1; when both valids present the AFINITY parameter chooses which master is granted). The controller samples acceptance when s_ready & selected_master_valid, registers the accepted data, and presents s_valid/s_data one cycle later (one-cycle latency). Verilator lint passes; I recorded the change in repair_ledger.md.

@@ -1,0 +1,133 @@
+//! ---
+//! spec_md: doc/specs/axis_joiner.md
+//! tags: [axi_stream, axis_joiner, arbitration]
+//! ---
+//!
+//! AXIS 3-to-1 joiner: round-robin-ish priority (1 then 2 then 3) choosing an input
+//! stream and forwarding its tdata/tvalid/tlast to a single m_axis output. One-deep
+//! internal buffer to tolerate m_axis back-pressure for a beat in-flight.
+
+/// 3-to-1 AXIS joiner module.
+/// Selects among three s_axis inputs and forwards to single m_axis output.
+module axis_joiner
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+
+  // Stream 1
+  port s_axis_tdata_1: in UInt<8>;
+  port s_axis_tvalid_1: in Bool;
+  port s_axis_tready_1: out Bool;
+  port s_axis_tlast_1: in Bool;
+
+  // Stream 2
+  port s_axis_tdata_2: in UInt<8>;
+  port s_axis_tvalid_2: in Bool;
+  port s_axis_tready_2: out Bool;
+  port s_axis_tlast_2: in Bool;
+
+  // Stream 3
+  port s_axis_tdata_3: in UInt<8>;
+  port s_axis_tvalid_3: in Bool;
+  port s_axis_tready_3: out Bool;
+  port s_axis_tlast_3: in Bool;
+
+  // Merged output
+  port m_axis_tdata: out UInt<8>;
+  port m_axis_tvalid: out Bool;
+  port m_axis_tready: in Bool;
+  port m_axis_tlast: out Bool;
+  port m_axis_tuser: out UInt<2>;
+
+  // status
+  port busy: out Bool;
+
+  // State register (0=IDLE, 1..3 active stream)
+  reg state_r: UInt<2> reset rst => 0;
+
+  // One-deep buffer to hold a beat when downstream is not ready
+  reg buf_valid: Bool reset rst => false;
+  reg buf_tdata: UInt<8> reset rst => 0;
+  reg buf_tlast: Bool reset rst => false;
+  reg buf_tuser: UInt<2> reset rst => 0;
+
+  // Compute an "active" selection: if we're already in a stream (state_r!=0) use it,
+  // otherwise while idle pick the highest-priority valid input (1 then 2 then 3).
+  let active_sel: UInt<2> = (state_r != 0.resize<2>()) ? state_r :
+    (s_axis_tvalid_1 ? 1.resize<2>() : (s_axis_tvalid_2 ? 2.resize<2>() : (s_axis_tvalid_3 ? 3.resize<2>() : 0.resize<2>())));
+
+  // Which input is presenting a valid beat according to the active selection
+  let sel_valid: Bool =
+    (active_sel == 1.resize<2>()) && s_axis_tvalid_1 ||
+    (active_sel == 2.resize<2>()) && s_axis_tvalid_2 ||
+    (active_sel == 3.resize<2>()) && s_axis_tvalid_3;
+
+  // Selected data/last/user based on active selection
+  let sel_data: UInt<8> =
+    (active_sel == 1.resize<2>()) ? s_axis_tdata_1 :
+    (active_sel == 2.resize<2>()) ? s_axis_tdata_2 :
+                                    s_axis_tdata_3;
+
+  let sel_last: Bool =
+    (active_sel == 1.resize<2>()) ? s_axis_tlast_1 :
+    (active_sel == 2.resize<2>()) ? s_axis_tlast_2 :
+                                    s_axis_tlast_3;
+
+  let sel_user: UInt<2> =
+    (active_sel == 1.resize<2>()) ? 1.resize<2>() :
+    (active_sel == 2.resize<2>()) ? 2.resize<2>() :
+    (active_sel == 3.resize<2>()) ? 3.resize<2>() : 0.resize<2>();
+
+  // Output mux: if buffer holds data, present it; otherwise present the selected input
+  let out_valid: Bool = buf_valid || sel_valid;
+  let out_data: UInt<8> = buf_valid ? buf_tdata : sel_data;
+  let out_last: Bool = buf_valid ? buf_tlast : sel_last;
+  let out_user: UInt<2> = buf_valid ? buf_tuser : sel_user;
+
+  // Drive outputs combinationally
+  let m_axis_tvalid = out_valid;
+  let m_axis_tdata = out_data;
+  let m_axis_tlast = out_last;
+  let m_axis_tuser = out_user;
+
+  // Input ready: allow the selected input to present data when buffer is free
+  let s_axis_tready_1 = (active_sel == 1.resize<2>()) && (!buf_valid);
+  let s_axis_tready_2 = (active_sel == 2.resize<2>()) && (!buf_valid);
+  let s_axis_tready_3 = (active_sel == 3.resize<2>()) && (!buf_valid);
+
+  // Busy when not IDLE or buffer holds data
+  let busy = (state_r != 0.resize<2>()) || buf_valid;
+
+  // transferred_last: the tlast associated with the currently-driven beat
+  let transferred_last: Bool = out_last;
+
+  default seq on clk rising;
+  seq
+    // When idle and an input is available, latch the state to that input
+    if state_r == 0.resize<2>()
+      if active_sel != 0.resize<2>()
+        state_r <= active_sel;
+      end if
+    end if
+
+    // Capture into buffer only when selected input presents a beat and downstream is NOT ready
+    if sel_valid && (!m_axis_tready) && (!buf_valid)
+      buf_tdata <= sel_data;
+      buf_tlast <= sel_last;
+      buf_tuser <= sel_user;
+      buf_valid <= true;
+    end if
+
+    // When downstream accepts a beat
+    if m_axis_tready && m_axis_tvalid
+      // If we consumed a buffered beat, clear it
+      if buf_valid
+        buf_valid <= false;
+      end if
+
+      // If the beat transferred was the packet last, go back to IDLE
+      if transferred_last
+        state_r <= 0.resize<2>();
+      end if
+    end if
+  end seq
+end module axis_joiner

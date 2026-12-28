@@ -1,0 +1,15 @@
+--- upstream/src/harness_library.py
++++ v51/src/harness_library.py
+@@ -21,10 +21,8 @@
+ 
+ 
+ async def dut_init(dut):
+-    # iterate all the input signals and initialize with 0
+-    for signal in dut:
+-        if signal._type == "GPI_NET":
+-            signal.value = 0
++    for name in ['clk', 'rst', 's_axis_tdata_1', 's_axis_tvalid_1', 's_axis_tlast_1', 's_axis_tdata_2', 's_axis_tvalid_2', 's_axis_tlast_2', 's_axis_tdata_3', 's_axis_tvalid_3', 's_axis_tlast_3', 'm_axis_tready']:
++        getattr(dut, name).value = 0
+ 
+ async def calculate_moving_average(data_queue, current_sum, new_data, window):
+     if len(data_queue) < window:

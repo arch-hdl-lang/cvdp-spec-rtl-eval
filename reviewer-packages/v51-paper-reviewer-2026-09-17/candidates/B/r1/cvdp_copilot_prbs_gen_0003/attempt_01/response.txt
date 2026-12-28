@@ -1,0 +1,10 @@
+I've implemented cvdp_prbs_gen.sv and verified lint/compile:
+
+Design decisions:
+- Synchronous active-high reset initializes LFSR and data_out to all ones.
+- LFSR is POLY_LENGTH bits, shifts right each step; feedback = lfsr[POLY_LENGTH-1] ^ lfsr[POLY_TAP-1] inserted at MSB.
+- On every clock the LFSR advances WIDTH steps in a loop to produce a WIDTH-bit vector: generated[i] is the LSB shifted out at step i.
+- CHECK_MODE==0 drives data_out with the generated PRBS word; CHECK_MODE==1 drives data_out with data_in ^ generated (non-zero indicates error).
+- Compile-time checks ensure POLY_TAP and parameters are valid.
+
+Verilator lint passed and Icarus (iverilog -g2012) compiles successfully.

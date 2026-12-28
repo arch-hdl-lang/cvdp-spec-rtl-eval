@@ -1,0 +1,12 @@
+I implemented cvdp_prbs_gen.arch and built it successfully.
+
+Design summary:
+- Parameterizable LFSR-based PRBS generator/checker (params: CHECK_MODE, POLY_LENGTH, POLY_TAP, WIDTH).
+- Synchronous active-high reset initializes registers and outputs to all ones.
+- Generator mode (CHECK_MODE=0): LFSR advances one step per clock; data_out emits the current PRBS lower WIDTH bits (one-cycle registered latency).
+- Checker mode (CHECK_MODE=1): data_out = data_in XOR expected(PRBS lower WIDTH bits); incoming data_in is parallel-loaded into the PRBS register for subsequent checks.
+- Implemented with a single UInt<POLY_LENGTH> LFSR register, explicit registered output (one-cycle latency), and param-safe resizing/initialization for Icarus/Verilator compatibility.
+
+I also queried arch_advise ("prbs lfsr generator checker", feature=true); the results were internal matches (no external recipe used) and did not change the implemented approach.
+
+The ARCH source is saved as ./cvdp_prbs_gen.arch and arch build/lint passed (generated cvdp_prbs_gen.sv).

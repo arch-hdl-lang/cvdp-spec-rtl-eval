@@ -1,0 +1,5 @@
+Hypothesis: the item_price output sometimes drove the registered item_price_q (old value) instead of the freshly-sampled input price when a new selection arrived at the sampling edge (either a selection supplied the same cycle as item_button rise or a selection changed while in ITEM_SELECTION). I updated the output logic so item_price is driven combinationally from price_for(item_selected) when in ITEM_SELECTION or on the same cycle the item_button rises in IDLE; otherwise the registered stored price is shown. I preserved the async active-high rst behavior and FSM semantics.
+
+Changes: overwritten ./vending_machine.sv to make item_price reflect immediate selections as described; updated repair_ledger.md with the hypothesis and change.
+
+Checks: verilator --lint-only -Wall ./vending_machine.sv passes; iverilog -g2012 ./vending_machine.sv compiles (warnings only).

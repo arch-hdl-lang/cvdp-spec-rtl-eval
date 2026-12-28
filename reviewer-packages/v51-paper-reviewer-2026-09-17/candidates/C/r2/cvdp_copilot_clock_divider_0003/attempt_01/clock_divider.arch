@@ -1,0 +1,46 @@
+/// Clock divider: divides input clock by 2, 4, or 8 per `sel`.
+/// - sel = 2'b00 -> divide by 2
+/// - sel = 2'b01 -> divide by 4
+/// - sel = 2'b10 -> divide by 8
+/// - other sel -> clk_out held low
+module clock_divider
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+  port sel: in UInt<2>;
+  port clk_out: out Bool;
+
+  // Registered state: 3-bit counter (max count for /8) and output register.
+  reg cnt_r: UInt<3> reset rst_n => 0;
+  reg clk_out_r: Bool reset rst_n => 0;
+
+  // Period encoding: 1 => toggle every 1 cycle (divide by 2),
+  // 2 => toggle every 2 cycles (divide by 4), 4 => toggle every 4 cycles (divide by 8).
+  wire period: UInt<3>;
+  comb
+    unique match sel
+      0 => period = 1;
+      1 => period = 2;
+      2 => period = 4;
+      _ => period = 0; // invalid selection -> hold low
+    end match
+  end comb
+
+  // Expose registered output as the module output (same-cycle visibility of reg).
+  let clk_out = clk_out_r;
+
+  default seq on clk rising;
+  seq
+    // When period==0 (invalid sel) hold output low and keep counter cleared.
+    if period == 0
+      cnt_r <= 0;
+      clk_out_r <= false;
+    else
+      if cnt_r == period -% 1
+        cnt_r <= 0;
+        clk_out_r <= not clk_out_r; // toggle
+      else
+        cnt_r <= cnt_r +% 1;
+      end if
+    end if
+  end seq
+end module clock_divider

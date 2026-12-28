@@ -1,0 +1,3 @@
+Hypothesis: the failing trace was due to a small handshake/clock-edge race — the LSU sometimes missed the tester's one-cycle request because outputs were driven only after the sampled accept path, so dmem_req_o wasn't visible when the harness expected it. I reworked the state machine to a clearer SEND/WAIT/RESP flow, added a req_sent flag, and made the dmem outputs reflect either the captured (registered) request or the currently-accepted combinational request to guard against driver scheduling races while preserving the required one-cycle latencies. I also updated the repair_ledger.md.
+
+I saved the corrected ./load_store_unit.sv, linted with Verilator and compiled with Icarus (both succeed).

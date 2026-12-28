@@ -1,0 +1,171 @@
+// Top-level pulse synchronizers used for cross-domain request transfer
+/// Glitch-free clock mux: switches between clk1 and clk2 without overlap.
+module glitch_free_mux
+  port clk1: in Clock<Clk1Domain>;
+  port clk2: in Clock<Clk2Domain>;
+  port sel: in Bool;
+  port rst_n: in Reset<Async, Low>;
+  port clkout: out Bool;
+
+  // Local state: per-clock enables and sampled sel per-domain
+  // control enables: initialize under reset so clkout is deterministic
+  // Start with clk1 enabled and clk2 disabled after reset (assumes sel==0 default).
+  // Use simulation initializer so signals are deterministic without introducing
+  // cross-domain async-reset RDC hazards. The external rst_n still forces
+  // clkout low while asserted via the comb block below.
+  reg clk1_en: Bool init true reset none;
+  reg clk2_en: Bool init false reset none;
+
+  // per-domain registered outputs driven only by their clock domain
+  reg clkout1_r: Bool init false reset none;
+  reg clkout2_r: Bool init false reset none;
+
+  // sel synchronizers (2-stage) per clock domain
+  reg sel1_d1: Bool init false reset none;
+  reg sel1_d2: Bool init false reset none;
+  reg sel2_d1: Bool init false reset none;
+  reg sel2_d2: Bool init false reset none;
+
+  // one-cycle request pulses generated in source domain when a disable occurs
+  reg req_clk2_pulse_src: Bool init false reset none;
+  reg req_clk1_pulse_src: Bool init false reset none;
+
+  // pulses received in destination domain (from synchronizers)
+  wire req_clk2_pulse_dst: Bool;
+  wire req_clk1_pulse_dst: Bool;
+
+
+  // default comb output: select the active domain's registered output or reset
+  comb
+    if not rst_n
+      clkout = false;
+    else
+      if clk1_en
+        clkout = clkout1_r;
+      else
+        if clk2_en
+          clkout = clkout2_r;
+        else
+          clkout = false;
+        end if
+      end if
+    end if
+  end comb
+
+  // Seq block sampled on clk1 rising: sample sel, handle disable/enable and emit pulse
+  seq on clk1 rising
+    // shift-register synchronizer for sel into clk1 domain
+    sel1_d1 <= sel;
+    sel1_d2 <= sel1_d1;
+
+    // default: clear source pulse
+    req_clk2_pulse_src <= false;
+
+    // Drive domain-local output and handle disable/enable request on this clk1 edge
+    if clk1_en
+      if sel1_d2
+        // disable clk1 on this rising edge and immediately clear domain output
+        clk1_en <= false;
+        clkout1_r <= false;
+        req_clk2_pulse_src <= true;
+      else
+        // normal active clock: set domain output high on rising edge
+        clkout1_r <= true;
+      end if
+    else
+      // when disabled, if a request from the other domain arrives to enable us,
+      // enable and set domain output high on this rising edge
+      if req_clk1_pulse_dst
+        clk1_en <= true;
+        clkout1_r <= true;
+      end if
+    end if
+  end seq
+
+  // Seq block sampled on clk2 rising: sample sel, handle disable/enable and emit pulse
+  seq on clk2 rising
+    sel2_d1 <= sel;
+    sel2_d2 <= sel2_d1;
+
+    req_clk1_pulse_src <= false;
+
+    // Drive domain-local output and handle disable/enable requests on this clk2 edge
+    if clk2_en
+      if not sel2_d2
+        // disable clk2 on this rising edge and immediately clear domain output
+        clk2_en <= false;
+        clkout2_r <= false;
+        req_clk1_pulse_src <= true;
+      else
+        // normal active clock: set domain output high on rising edge
+        clkout2_r <= true;
+      end if
+    else
+      // when disabled, if a request from the other domain arrives to enable us,
+      // enable and set domain output high on this rising edge
+      if req_clk2_pulse_dst
+        clk2_en <= true;
+        clkout2_r <= true;
+      end if
+    end if
+  end seq
+
+  // In clk1 domain, handle falling edges to clear domain output when active
+  seq on clk1 falling
+    if clk1_en
+      clkout1_r <= false;
+    end if
+  end seq
+
+  // In clk2 domain, handle falling edges to clear domain output when active
+  seq on clk2 falling
+    if clk2_en
+      clkout2_r <= false;
+    end if
+  end seq
+
+  // Instantiate pulse synchronizers for the cross-domain requests
+  inst sync12: Req12
+    src_clk <- clk1;
+    dst_clk <- clk2;
+    rst      <- rst_n;
+    data_in  <- req_clk2_pulse_src;
+    data_out -> req_clk2_pulse_dst;
+  end inst sync12
+
+  inst sync21: Req21
+    src_clk <- clk2;
+    dst_clk <- clk1;
+    rst      <- rst_n;
+    data_in  <- req_clk1_pulse_src;
+    data_out -> req_clk1_pulse_dst;
+  end inst sync21
+ 
+
+end module glitch_free_mux
+
+
+// Simple toggle-based pulse synchronizer: src toggles a bit when data_in changes,
+// destination domain detects the toggle (after multi-stage synchronization)
+// and produces a one-cycle pulse in the dst_clk domain. This avoids exposing
+// the raw source data asynchronously to the destination domain which could
+// enable the destination too early and cause overlapping clocks / glitches.
+synchronizer Req12
+  kind pulse;
+  param STAGES: const = 3;
+  port src_clk: in Clock<Clk1Domain>;
+  port dst_clk: in Clock<Clk2Domain>;
+  port rst: in Reset<Async, Low>;
+  port data_in: in Bool;
+  port data_out: out Bool;
+end synchronizer Req12
+
+synchronizer Req21
+  kind pulse;
+  param STAGES: const = 3;
+  port src_clk: in Clock<Clk2Domain>;
+  port dst_clk: in Clock<Clk1Domain>;
+  port rst: in Reset<Async, Low>;
+  port data_in: in Bool;
+  port data_out: out Bool;
+end synchronizer Req21

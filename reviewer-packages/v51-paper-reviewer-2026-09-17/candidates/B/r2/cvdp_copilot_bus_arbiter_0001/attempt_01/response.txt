@@ -1,0 +1,1 @@
+I implemented a small FSM-based arbiter with asynchronous active‑high reset. States: IDLE, GRANT_1, GRANT_2, CLEAR. IDLE serves req2 before req1; GRANT_1 is preempted by req2; both grants are cleared in CLEAR before returning to IDLE. Grants are registered on clock (cleared on reset). Verified with verilator lint and compiled with iverilog.

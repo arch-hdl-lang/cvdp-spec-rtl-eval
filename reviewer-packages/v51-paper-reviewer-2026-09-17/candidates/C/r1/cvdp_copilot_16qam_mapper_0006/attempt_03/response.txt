@@ -1,0 +1,3 @@
+Hypothesis: the previous candidate packed the N 4-bit symbols into bits in the opposite index order (MSB-first / descending base), so the symbol/byte ordering in the packed output was reversed relative to the evaluator's expectation. That caused the observed mismatched bits vectors. Reset behavior checked: module is combinational per spec (no clock/reset) and required timing was already satisfied.
+
+Fix applied: changed output packing to write each symbol at bits[j * OUT_WIDTH +: OUT_WIDTH] (LSB-side increasing index) so symbols are placed in natural ascending order. Rebuilt and linted; `arch check` and `arch build` succeed and Verilator lint reports no errors. I updated repair_ledger.md with the diagnosis and fix.

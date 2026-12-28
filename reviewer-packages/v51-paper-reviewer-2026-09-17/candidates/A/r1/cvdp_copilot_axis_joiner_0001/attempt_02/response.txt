@@ -1,0 +1,7 @@
+I inspected the failing candidate and the evaluator log (m_axis_tdata != expected). Hypothesis: reset was declared and implemented as synchronous in the previous candidate (Reset<Sync>), while the spec requires an asynchronous active‑high reset; that could leave state or buffer values non-deterministic at test start and cause the observed wrong output. I changed rst to Reset<Async, High> (so registers use async reset), kept the one-deep buffer and selection/handshake logic, and updated repair_ledger.md recording the change and rationale.
+
+Files updated:
+- axis_joiner.arch — corrected rst to asynchronous active‑high; preserved round‑robin selection, one‑deep buffer, tuser tags, and busy output.
+- repair_ledger.md — documents the hypothesis, change tried, and evidence.
+
+Build check: arch check / arch build succeed (axis_joiner.sv generated).

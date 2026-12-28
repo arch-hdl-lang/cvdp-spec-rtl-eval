@@ -1,0 +1,9 @@
+I've implemented the combinational ARCH module qam16_demapper_interpolated as requested and saved it to ./qam16_demapper_interpolated.arch. Design highlights:
+
+- Inputs I and Q are declared as Vec<SInt<IN_WIDTH>, SAMPLES> (SAMPLES = N + N/2) to allow element indexing; OUT/IN widths follow the contract (OUT_WIDTH=4, IN_WIDTH=3).
+- For each group of 3 samples (mapped0, interpolated, mapped1) the expected interpolated value is computed as the signed average (width IN_WIDTH+1). The absolute difference (I and Q separately) is compared to ERROR_THRESHOLD (param, default 1).
+- error_flag is asserted if any interpolated I or Q absolute difference exceeds the threshold.
+- Each mapped symbol is demapped to 4 bits {2-bit I code, 2-bit Q code} using a simple mapping function: -3->00, -1->01, 1->10, 3->11. Output bits are packed MSB-first, N×4 wide.
+- Fully combinational (no clocks or resets).
+
+I ran arch check and arch build; arch build produced qam16_demapper_interpolated.sv. Verilator lint produced warnings about inferred latches in the generated SV in my local run (related to intermediate hoisted temporaries); arch check/build of the .arch completed successfully. The ARCH source is the single file ./qam16_demapper_interpolated.arch.

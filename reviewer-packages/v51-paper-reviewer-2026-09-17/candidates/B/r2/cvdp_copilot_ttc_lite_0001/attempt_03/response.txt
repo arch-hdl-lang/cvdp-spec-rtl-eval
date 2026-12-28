@@ -1,0 +1,3 @@
+I inspected the design and feedback. Reset behavior matched the spec (async, active-high) so I did not change it.
+
+Failure hypothesis: the status-clear write was made visible to the read path but the interrupt output still used the registered match_flag, so a simultaneous write-to-clear left interrupt (and possibly status observations) asserted in the same cycle. Fix applied: compute clear_status_pending and status_view combinationally and drive interrupt = status_view && interrupt_enable so both the status read and the interrupt reflect a write-to-clear in the same cycle. Also kept combinational read mux for register reads. The file ./ttc_counter_lite.sv was updated and compiles (verilator lint and iverilog).

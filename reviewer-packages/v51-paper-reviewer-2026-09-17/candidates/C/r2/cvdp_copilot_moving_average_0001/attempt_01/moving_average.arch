@@ -1,0 +1,40 @@
+/// moving_average: computes integer moving average of last 8 unsigned 12-bit samples.
+/// Design notes:
+/// - circular buffer of depth 8 stored in `mem` (Vec<UInt<12>,8>)
+/// - running sum maintained in 16 bits (max 8*4095 = 32760 < 2^16)
+/// - on each rising clock the oldest sample at ptr is removed and new sample added
+/// - when fewer than 8 samples have arrived (after reset) the buffer contains
+///   zeros, so output = (sum_of_available_samples) / 8 as required
+module moving_average
+  port clk:   in Clock<SysDomain>;
+  port reset: in Reset<Sync, High>;     // synchronous active-high reset (name required by spec)
+  port data_in:  in UInt<12>;
+  port data_out: out pipe_reg<UInt<12>, 1> reset reset => 0;
+
+  // registers: buffer, write pointer, and running sum
+  reg default: reset reset => 0;
+  reg mem: Vec<UInt<12>, 8>;            // circular buffer of 8 samples
+  reg ptr_r: UInt<3>;                   // write pointer [0..7]
+  reg sum_r: UInt<16>;                  // running sum: enough to hold 8 * 12-bit samples
+
+  // combinational helpers
+  let old: UInt<12> = mem[ptr_r];
+  let old16: UInt<16> = old.zext<16>();
+  let in16: UInt<16> = data_in.zext<16>();
+  // use wrapping ops to keep next_sum width at 16 explicitly
+  let next_sum: UInt<16> = sum_r -% old16 +% in16;
+
+  default seq on clk rising;
+
+  seq
+    // update circular buffer, running sum, and pointer synchronously
+    mem[ptr_r] <= data_in;
+    sum_r <= next_sum;
+    ptr_r <= ptr_r +% 1;    // wraps naturally modulo 8 (3-bit pointer)
+
+    // output the integer average = sum / 8 (right shift by 3)
+    // assign to the 1-cycle registered output port
+    data_out@1 <= (next_sum >> 3).trunc<12>();
+  end seq
+
+end module moving_average

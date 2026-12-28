@@ -1,0 +1,65 @@
+module cvdp_prbs_gen
+  param CHECK_MODE: const = 0;
+  param POLY_LENGTH: const = 31 where POLY_LENGTH >= 1;
+  param POLY_TAP: const = 3 where POLY_TAP >= 1 and POLY_TAP <= POLY_LENGTH;
+  param WIDTH: const = 16 where WIDTH >= 1;
+
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Sync, High>;
+  port data_in: in UInt<WIDTH>;
+  port data_out: out pipe_reg<UInt<WIDTH>, 1> reset rst => ((1 << WIDTH) - 1);
+
+  // PRBS state register: seeded to all ones on reset
+  reg lfsr_r: UInt<POLY_LENGTH> reset rst => ((1 << POLY_LENGTH) - 1);
+
+  // Generator path nets
+  wire gen_expected: UInt<WIDTH>;
+  wire gen_next: UInt<POLY_LENGTH>;
+  // temporaries for combinational unrolled shift
+  wire cur_g_tmp: UInt<POLY_LENGTH>;
+  wire cur_c_tmp: UInt<POLY_LENGTH>;
+
+  // Checker path nets
+  wire chk_error: UInt<WIDTH>;
+  wire chk_next: UInt<POLY_LENGTH>;
+
+  // Combinational expansion: simulate WIDTH successive LFSR shifts in-comb
+  // Use a single temporary LFSR value and advance it WIDTH times. This
+  // avoids generating multi-dimensional packed arrays that index with a
+  // variable (which produces Verilog packed selects not supported by some
+  // simulators). The logic computes both the generator's expected output
+  // and the checker next-state/error vector in combinational fashion.
+  comb
+    cur_g_tmp = lfsr_r;
+    cur_c_tmp = lfsr_r;
+    for i in 0..WIDTH - 1
+      // generator: output bit is LSB of current state
+      gen_expected[i] = cur_g_tmp[0];
+      // feedback for next shift (msb = XOR of tap and msb)
+      cur_g_tmp = { cur_g_tmp[POLY_LENGTH - 1] ^ cur_g_tmp[POLY_TAP - 1], cur_g_tmp[POLY_LENGTH - 1:1] };
+
+      // checker: expected bit is LSB of current checker state; incoming
+      // data becomes the new MSB for the checker shift.
+      chk_error[i] = data_in[i] ^ cur_c_tmp[0];
+      cur_c_tmp = { data_in[i], cur_c_tmp[POLY_LENGTH - 1:1] };
+    end for
+    gen_next = cur_g_tmp;
+    chk_next = cur_c_tmp;
+  end comb
+
+  default seq on clk rising;
+
+  seq on clk rising
+    unique if CHECK_MODE == 0
+      lfsr_r <= gen_next;
+      data_out@1 <= gen_expected;
+    else
+      lfsr_r <= chk_next;
+      data_out@1 <= chk_error;
+    end if
+  end seq
+
+  // Module-level sanity assertions
+  assert poly_tap_range: POLY_TAP >= 1 and POLY_TAP <= POLY_LENGTH;
+  assert width_positive: WIDTH >= 1;
+end module cvdp_prbs_gen

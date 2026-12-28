@@ -1,0 +1,16 @@
+I implemented the fibonacci_series ARCH design per the spec and ran the compiler/linter.
+
+Design decisions:
+- Used an fsm with two states (Running, OverflowPulse) to express the overflow-detection + one-cycle flag pulse cleanly.
+- Registers: reg_a (F(n-2)), reg_b (F(n-1)), and init_done to hold fib_out = 0 for one cycle after reset (matches the spec's initial fib_out = 0 while reg_b = 1).
+- next_fib computed as a 33-bit sum (reg_a + reg_b); transition to OverflowPulse when next_fib[32] is set. In OverflowPulse the module asserts overflow_flag for one cycle, presents the final Fibonacci value on fib_out, and restarts reg_a/reg_b to 0/1.
+
+Files produced:
+- fibonacci_series.arch (top-level ARCH construct fibonacci_series)
+
+Build checked:
+- arch check fibonacci_series.arch → OK
+- arch build -o fibonacci_series.sv fibonacci_series.arch → wrote fibonacci_series.sv
+- verilator --lint-only -Wall fibonacci_series.sv → clean
+
+The complete ARCH source is saved at ./fibonacci_series.arch.

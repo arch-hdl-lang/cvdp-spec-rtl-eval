@@ -1,0 +1,5 @@
+Hypothesis: the simulator/cocotb was failing to convert the direct always_comb-driven output port into an integer (TypeError: 'LogicArray'...), likely due to the port net shape created by driving ports directly in a comb block. I kept the reset behavior unchanged (async active-high as required) and replaced the combinational port drive with internal registered outputs (o_data_out_r, o_data_out_valid_r) that are exposed to the ports via continuous assigns; the sequential logic captures the concatenation on the rising edge when the fourth valid input arrives and pulses o_data_out_valid_r for one cycle. I also ensured reset clears all internal state and outputs.
+
+Files changed: data_width_converter.arch (registered outputs, assigns), repair_ledger.md (diagnosis/history).
+
+I ran arch check/build and lint locally; build succeeds.

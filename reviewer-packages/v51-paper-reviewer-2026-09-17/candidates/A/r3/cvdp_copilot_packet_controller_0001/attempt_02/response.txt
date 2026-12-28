@@ -1,0 +1,15 @@
+Repair hypothesis: the captured bytes were being cleared in S_RECV_CHECKSUM before S_BUILD_RESPONSE could read them, producing zero results. Also the spec requires an active-high asynchronous reset but the previous candidate used a synchronous Reset.
+
+What I changed
+- Port rst changed to Reset<Async, High> to match the spec (active-high asynchronous reset).
+- Removed clearing of b0..b7, count_r, and in_sum_r from S_RECV_CHECKSUM so captured fields remain stable for S_BUILD_RESPONSE.
+- Deferred clearing of the capture buffer, count, and running sum until the response finish (in S_RESPONSE_READY when the last tx byte completes).
+- Preserved other FSM logic and TX sequencing; outputs remain combinationally driven from internal regs.
+
+Search/advice check
+- Called arch_advise (query: "packet header BACD checksum fsm", feature=true). It returned prior packet_controller matches (no contradictory guidance); it confirmed the FSM + checksum approach so it did not change the repair plan.
+
+Status
+- Wrote ./packet_controller.arch and ran arch build + Verilator lint — build/lint passed and packet_controller.sv was emitted.
+
+I updated repair_ledger.md with the hypothesis, changes tried, and the reset/interface confirmation.

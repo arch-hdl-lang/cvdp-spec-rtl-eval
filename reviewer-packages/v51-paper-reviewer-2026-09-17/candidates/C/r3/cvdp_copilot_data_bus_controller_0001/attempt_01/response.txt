@@ -1,0 +1,12 @@
+I've implemented the data_bus_controller in ARCH and built the SystemVerilog.
+
+Design decisions (brief):
+- Used an FSM (IDLE, SEND). IDLE accepts a master transaction when the slave is ready and the selected master is valid; if both masters present the AFINITY parameter (0 or 1) breaks the tie.
+- Acceptance samples the chosen master's data at the clock edge; s_valid and s_data are driven the next cycle (one-cycle pipeline latency). The FSM waits in SEND until the slave accepts (s_valid & s_read).
+- Masters' ready outputs forward the slave ready only to the selected requester (so when both masters are valid in the same cycle only the AFINITY-chosen master sees ready).
+
+Files produced:
+- data_bus_controller.arch (ARCH source)
+- data_bus_controller.sv (generated SV)
+
+I ran arch check, arch build, and a Verilator lint; they passed.

@@ -1,0 +1,9 @@
+Action: inspected the failing candidate, ran local check/build, and applied a targeted repair.
+
+Diagnosis & hypothesis: the implementation reused a single index-width (IDX_W) for addressing both matrix_a and matrix_b. When B's flattened bit-width exceeded A's, b indices were being truncated — producing wrong element selections in asymmetric/random tests. Reset behavior: module is combinational (no clock/reset) which matches the specification.
+
+Fix applied: split the index widths into IDX_A_W and IDX_B_W (computed from A_FLAT_W and B_FLAT_W, min width = 1), and use IDX_A_W for matrix_a indexing and IDX_B_W for matrix_b indexing. Updated ./matrix_multiplier.arch and regenerated matrix_multiplier.sv; arch check/build succeed locally.
+
+arch_advise query: I ran arch_advise(feature=true, query="index width") for construct guidance; matches were informational and did not materially change the fix (the bug was truncation of b indices, fixed by separate widths).
+
+Files changed: overwritten matrix_multiplier.arch (top-level module matrix_multiplier). repair_ledger.md updated with the diagnosis and applied change.

@@ -1,0 +1,11 @@
+Hypothesis: the previous candidate used a combinational path and allowed the registered dmem_req to be set and cleared in the same clock (two non-blocking assignments in the same cycle), which could leave dmem_req_o low when the test samples it. That violated the spec requirement that the memory request signals update on the next clock edge and that the request appear as a one-cycle pulse. Also verified reset behavior matched spec (active-low asynchronous, outputs cleared, ex_if_ready asserted).
+
+What I changed
+- Removed the combinational passthrough (accept_req) from the dmem outputs so all dmem_* outputs are driven only by registers and therefore update at clock edges.
+- Fixed the S_SEND logic so the request register (dmem_req_r) is set for the SEND cycle and is not cleared in the same clock when dmem_gnt_i is sampled. The code now sets dmem_req_r on the first SEND cycle (req_sent goes high) and only processes grant in a subsequent conditional (else-if) when req_sent==1. This guarantees a one-cycle dmem_req pulse and avoids same-cycle set+clear races.
+- Kept/reset behavior unchanged (async active-low reset clears state and outputs, ex_if_ready asserted on reset).
+- Updated repair_ledger.md with the hypothesis and the changes performed.
+
+Files updated: ./load_store_unit.sv (overwritten), ./repair_ledger.md.
+
+The module compiles cleanly under verilator --lint-only -Wall.

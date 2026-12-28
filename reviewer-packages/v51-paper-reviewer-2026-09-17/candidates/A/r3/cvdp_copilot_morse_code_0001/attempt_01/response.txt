@@ -1,0 +1,3 @@
+Done — I wrote and type-checked ./morse_encoder.arch.
+
+Design notes: combinational module `morse_encoder` maps uppercase A–Z and digits 0–9 to a right-aligned 10-bit Morse pattern (dot=0, dash=1) and a 4-bit length. Unknown inputs default to zeros. I used two simple unique match blocks (one for morse_out, one for morse_length) to keep each arm a single statement and ensure every comb path assigns outputs. The arch_advise query returned similar prior examples and influenced naming/documentation only.

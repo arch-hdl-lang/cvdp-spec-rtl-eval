@@ -1,0 +1,1 @@
+I implemented bcd_counter.arch as a simple registered BCD 24-hour clock with asynchronous active-high reset. It uses 4-bit BCD regs for each digit, combinational outputs, and a single clocked seq block that increments seconds, cascades carries to minutes and hours, and rolls 23:59:59 → 00:00:00. arch check/build and Verilator lint succeeded.

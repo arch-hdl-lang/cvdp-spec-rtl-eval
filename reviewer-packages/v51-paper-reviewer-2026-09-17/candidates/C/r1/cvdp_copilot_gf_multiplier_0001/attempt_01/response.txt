@@ -1,0 +1,3 @@
+I implemented a combinational 4-bit GF(2^4) multiplier (top-level gf_multiplier) using the irreducible polynomial x^4 + x + 1 (5'b10011). The design follows the specified LSB-to-MSB loop: conditionally XOR A into the running result when B's bit is 1, then shift-and-reduce the multiplicand with the polynomial when the MSB carry occurs. Internal 4-bit wires hold the multiplicand and intermediate result as requested. arch check/build and Verilator lint passed.
+
+Saved file: ./gf_multiplier.arch

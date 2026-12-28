@@ -1,0 +1,65 @@
+module dig_stopwatch
+  param CLK_FREQ: const = 50000000 where CLK_FREQ > 0;
+
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port start_stop: in Bool;
+
+  port seconds: out UInt<6>;
+  port minutes: out UInt<6>;
+  port hour: out Bool;
+
+  // Divider width: enough bits to count up to CLK_FREQ-1; add +1 in clog2 to
+  // ensure at least 1 bit when CLK_FREQ == 1.
+  local param DIV_W: const = $clog2(CLK_FREQ + 1);
+  // Typed constants match register widths to avoid lint/widen warnings.
+  local param DIV_TOP_V: UInt<DIV_W> = (CLK_FREQ - 1).resize<DIV_W>();
+  local param SEC_TOP: UInt<6> = 59;
+  local param MIN_TOP: UInt<6> = 59;
+
+  // Registers with asynchronous active-high reset (wildcard default)
+  reg default: reset reset => 0;
+
+  reg div_r: UInt<DIV_W>;
+  reg seconds_r: UInt<6>;
+  reg minutes_r: UInt<6>;
+  reg hour_r: Bool;
+
+  // Expose current register values on outputs (combinational view)
+  let seconds = seconds_r;
+  let minutes = minutes_r;
+  let hour = hour_r;
+
+  // Main sequential process: tick on clk rising. The divider only advances when
+  // start_stop is high and the stopwatch has not reached one hour. Partial
+  // progress in the divider is preserved while paused.
+  seq on clk rising
+    // If stopwatch is running and hasn't latched hour, advance divider.
+    if start_stop and not hour_r
+      // One-second event: divider reached terminal value.
+      if div_r == DIV_TOP_V
+        div_r <= 0;
+
+        // Advance time at the one-second boundary.
+        if seconds_r == SEC_TOP
+          seconds_r <= 0;
+          if minutes_r == MIN_TOP
+            minutes_r <= 0;
+            // Reached one hour → set hour flag and hold at 1:00:00 until reset.
+            hour_r <= true;
+          else
+            minutes_r <= minutes_r +% 1;
+          end if
+        else
+          seconds_r <= seconds_r +% 1;
+        end if
+
+      else
+        // Normal divider increment: preserve lower bits when paused.
+        div_r <= div_r +% 1;
+      end if
+
+    end if
+  end seq
+
+end module dig_stopwatch

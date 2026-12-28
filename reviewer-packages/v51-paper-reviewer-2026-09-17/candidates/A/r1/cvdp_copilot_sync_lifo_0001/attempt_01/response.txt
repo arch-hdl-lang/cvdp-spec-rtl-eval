@@ -1,0 +1,7 @@
+I implemented sync_lifo.arch and built it.
+
+Design decisions:
+- module with reg-array storage and a PTR register holding element count (0..DEPTH).
+- data_out is a 1-cycle pipe_reg (registered output visible on the rising edge).
+- On a clock edge: synchronous reset clears ptr, data_out, and memory; push-only increments ptr and writes mem[ptr]; pop-only decrements ptr and presents mem[ptr-1]; simultaneous push+pop writes then reads the pushed value and leaves ptr unchanged.
+- empty/full are combinational (derived from ptr).

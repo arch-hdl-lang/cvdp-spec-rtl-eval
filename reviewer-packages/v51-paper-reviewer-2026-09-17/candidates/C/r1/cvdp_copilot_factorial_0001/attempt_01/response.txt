@@ -1,0 +1,3 @@
+Done — factorial.arch created and arch build succeeded.
+
+Design summary: a 3-state fsm (IDLE, BUSY, DONE). On IDLE a one-cycle start+capture sets product=1 and count=num_in; if num_in==0 the FSM goes to DONE next cycle (fact=1, done pulse). For num_in>0 the FSM goes to BUSY and performs exactly one multiply per cycle: product <= product *% count; count <= count -% 1. When the current count is 1 the FSM transitions to DONE on the next cycle, asserting done for one cycle and presenting fact (product) as a combinational output. busy is asserted only in BUSY. Reset is asynchronous active-low per the spec.

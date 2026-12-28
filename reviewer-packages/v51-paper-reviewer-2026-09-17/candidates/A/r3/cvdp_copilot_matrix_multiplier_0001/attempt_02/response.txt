@@ -1,0 +1,12 @@
+Repair hypothesis: the evaluator errors arose because the original generated SV indexed into packed multi-dimensional storage with loop variables (r/c), producing variable-dependent part-selects that Icarus flagged as \"array index expressions must be constant.\" I fixed that by avoiding variable indexing into packed dimensions.
+
+What I changed
+- Replaced the packed 2D storage with an unpacked flat Vec of OUTPUT_DATA_WIDTH words (idx = r*COL_B + c) so the run-time index addresses an unpacked array.
+- Declared module-scope temporary wires (idx_w, a_idx_w, b_idx_w, a_elem_w, b_elem_w, prod_w, prod_ext_w) and assign to them inside the comb block (use plain '='), avoiding new let-declarations inside comb.
+- Compute product at width INPUT_DATA_WIDTH*2 then zext to OUTPUT_DATA_WIDTH before accumulation to prevent width/cast issues.
+
+Checks and notes
+- I queried arch_advise for related error lessons; no directly applicable prior fix was found and advice did not materially change the chosen repair.
+- arch check is clean and arch build produced matrix_multiplier.sv that compiles with iverilog using the evaluator-like parameters.
+
+Files updated: ./matrix_multiplier.arch (fixed candidate) and ./repair_ledger.md (notes above).

@@ -1,0 +1,3 @@
+I created gf_multiplier.arch (top-level module gf_multiplier) and built it successfully.
+
+Design notes: combinational ARCH module that implements the specified shift-and-xor GF(2^4) multiply over irreducible polynomial x^4 + x + 1 (poly = 5'b10011, decimal 19). The routine zero-extends A to 5 bits, iterates over B LSB→MSB, conditionally XORs the low 4 bits into the running result, shifts the multiplicand (widening before shift to capture overflow) and applies polynomial reduction when the shifted MSB is set. I queried arch_advise for GF multiplier guidance; it returned related examples but did not change the core algorithm—I used the noted widening-before-shift practice to avoid shift-width errors.

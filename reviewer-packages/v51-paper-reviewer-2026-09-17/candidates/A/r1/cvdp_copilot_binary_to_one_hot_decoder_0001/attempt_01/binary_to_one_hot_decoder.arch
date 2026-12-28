@@ -1,0 +1,26 @@
+//! ---
+//! spec_md: doc/specs/binary_to_one_hot_decoder.md
+//! tags: [decoder, onehot, combinational]
+//! refs:
+//!   - "cvdp_copilot_binary_to_one_hot_decoder_0001"
+//! ---
+//!
+//! Parameterized binary-to-one-hot decoder: converts a BINARY_WIDTH-bit
+//! binary index into an OUTPUT_WIDTH-bit one-hot vector. If the index is
+//! out of range (>= OUTPUT_WIDTH) the output is all-zero.
+
+/// Parameterized binary-to-one-hot combinational decoder.
+module binary_to_one_hot_decoder
+  //! Combinational decoder: set the bit at `binary_in` when in range.
+  param BINARY_WIDTH: const = 5;
+  param OUTPUT_WIDTH: const = 32;
+
+  port binary_in: in UInt<BINARY_WIDTH>;
+  port one_hot_out: out UInt<OUTPUT_WIDTH>;
+
+  // Drive the combinational output directly at module scope; resize the
+  // index for a width-matched comparison to avoid Verilator width-expansion
+  // warnings in generated SV.
+  let one_hot_out = (binary_in.resize<OUTPUT_WIDTH>() < OUTPUT_WIDTH) ? onehot(binary_in) : 0;
+
+end module binary_to_one_hot_decoder

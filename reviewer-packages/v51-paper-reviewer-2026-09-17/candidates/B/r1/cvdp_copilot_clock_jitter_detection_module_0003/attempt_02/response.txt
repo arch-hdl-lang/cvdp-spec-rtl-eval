@@ -1,0 +1,11 @@
+Hypothesis: the previous code drove jitter_detected directly on the same cycle as the sampled system_clk rising edge; the test expected a consistent, observable one-cycle pulse (the harness samples with a fixed latency). I changed the design to produce a stable, single-cycle pulse one clock after an interval-completing edge.
+
+What I changed
+- Made reset synchronous (preserved) and ensured it clears all state.
+- Added a one-cycle detection pipeline (detect_q) so a deviation (|measured_interval - JITTER_THRESHOLD| > 1) schedules a one-cycle pulse on jitter_detected on the following clk edge.
+- Kept counting semantics: edge_count counts primary-clock cycles between sampled rising edges; the first observed edge establishes baseline; edge_count_r stores the measured interval.
+- Wrote repair_ledger.md documenting the hypothesis and change.
+
+Files updated: ./clock_jitter_detection_module.sv (implements synchronous reset, counting, compare to JITTER_THRESHOLD with +/-1 tolerance, and one-cycle latency detection), ./repair_ledger.md.
+
+I ran Verilator lint checks (no errors).

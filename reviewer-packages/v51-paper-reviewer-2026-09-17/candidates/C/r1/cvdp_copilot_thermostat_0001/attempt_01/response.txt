@@ -1,0 +1,11 @@
+I implemented the thermostat FSM in thermostat.arch and built the SystemVerilog output.
+
+Design decisions:
+- Used an ARCH fsm with seven named states and default state AMBIENT.
+- Outputs are 1-cycle registered (pipe_reg<...,1>) with asynchronous active-low reset via i_rst.
+- Latched fault (fault_latched) holds the fault condition until i_clr clears it; while latched outputs are forced off.
+- Priority in transitions: i_clr → AMBIENT, disable (i_enable=0) → AMBIENT, then temperature-driven transitions (cold prioritized over hot); transitions inhibited while fault_latched.
+- Fan follows state outputs or i_fan_on, but is forced off under fault or disable.
+
+Files:
+- thermostat.arch (top-level ARCH construct thermostat; arch build produced thermostat.sv)

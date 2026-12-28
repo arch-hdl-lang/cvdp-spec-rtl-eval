@@ -1,0 +1,173 @@
+{
+  "problem": "cvdp_copilot_thermostat_0001",
+  "top_module": "thermostat",
+  "passed": true,
+  "row": {
+    "problem": "cvdp_copilot_thermostat_0001",
+    "top_module": "thermostat",
+    "candidate": "runs/2026-09/gpt5-mini-cumulative-v51/runs/arch-full/run1/cvdp_copilot_thermostat_0001/attempt_02/thermostat.arch",
+    "archived_first_pass": "pass",
+    "archived_final": "pass",
+    "archived_passing_attempt": "0",
+    "arch_build_ok": "True",
+    "sim_result": "pass",
+    "wall_time_s": "2.7",
+    "sv_identical": "False",
+    "outcome_changed": "False",
+    "runtime": "osvb-docker",
+    "lane": "arch",
+    "seeds": "1,2,3,4,5",
+    "seed_results": "pass,pass,pass,pass,pass",
+    "draw_dependent": "False",
+    "first_pass_multiseed": "fail,fail,fail,fail,fail",
+    "final_multiseed": "pass,pass,pass,pass,pass",
+    "passing_attempt": 1,
+    "attempts": 1,
+    "artifact_followups": 0,
+    "initial_raw_artifact": "pass",
+    "initial_final_artifact": "pass",
+    "tokens_in": 67650,
+    "tokens_out": 26132,
+    "cache_write": null,
+    "cache_read": 547328,
+    "wall_s": 317.0
+  },
+  "attempts": [
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 0,
+        "raw_check": "pass",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "pass",
+              "sha256": "71f32fdbee2bdef847bbe4c435bdcb02823801a558d1f4eec23d0081a8ac08d7",
+              "wall_s": 0.012366208946332335
+            },
+            "cumulative_usage": {
+              "totalTokens": 345393,
+              "inputTokens": 325136,
+              "cachedInputTokens": 289408,
+              "outputTokens": 20257,
+              "reasoningOutputTokens": 9664
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_thermostat_0001",
+      "top_module": "thermostat",
+      "attempt": 1,
+      "kind": "first_pass",
+      "prompt_sha256": "e2056fea46d4efd748db433c9aec1f6ed2f79b3e98646964a8403696aaeeddab",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0af1c-c3c0-7ef3-98ea-bd49d9c8b64e"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 235.0,
+      "usage": {
+        "input_tokens": 35728,
+        "output_tokens": 20257,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 289408
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "mcp__arch-hdl-release-v0722__get_construct_syntax",
+        "mcp__arch-hdl-release-v0722__get_construct_syntax",
+        "mcp__arch-hdl-release-v0722__read_arch_file",
+        "mcp__arch-hdl-release-v0722__arch_advise",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__arch_build_and_lint"
+      ],
+      "n_tool_calls": 8,
+      "arch_advise_calls": 1,
+      "candidate_present": true,
+      "candidate_sha256": "71f32fdbee2bdef847bbe4c435bdcb02823801a558d1f4eec23d0081a8ac08d7",
+      "gate": {
+        "status": "fail",
+        "seed_results": "fail,fail,fail,fail,fail",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 3.1
+      }
+    },
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 0,
+        "raw_check": "pass",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "pass",
+              "sha256": "b876c731870637c3079bd401718382ef43d845b0eb0891550c8694c1b8a8dba9",
+              "wall_s": 0.020861166063696146
+            },
+            "cumulative_usage": {
+              "totalTokens": 295717,
+              "inputTokens": 289842,
+              "cachedInputTokens": 257920,
+              "outputTokens": 5875,
+              "reasoningOutputTokens": 1088
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_thermostat_0001",
+      "top_module": "thermostat",
+      "attempt": 2,
+      "kind": "repair_1",
+      "prompt_sha256": "ef163f37cd175a50d57e9ab3f9cbdbf49b413c68fa7ce2f5d2584a7b9f57b51d",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0af20-65ca-7602-a0b4-afb3b2019a67"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 75.8,
+      "usage": {
+        "input_tokens": 31922,
+        "output_tokens": 5875,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 257920
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "mcp__arch-hdl-release-v0722__get_construct_syntax",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__arch_build_and_lint",
+        "command_execution",
+        "mcp__arch-hdl-release-v0722__arch_advise",
+        "command_execution"
+      ],
+      "n_tool_calls": 10,
+      "arch_advise_calls": 1,
+      "candidate_present": true,
+      "candidate_sha256": "b876c731870637c3079bd401718382ef43d845b0eb0891550c8694c1b8a8dba9",
+      "gate": {
+        "status": "pass",
+        "seed_results": "pass,pass,pass,pass,pass",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 3.1
+      }
+    }
+  ]
+}

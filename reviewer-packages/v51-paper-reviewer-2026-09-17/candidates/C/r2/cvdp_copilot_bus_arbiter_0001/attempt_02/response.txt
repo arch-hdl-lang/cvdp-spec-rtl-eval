@@ -1,0 +1,1 @@
+Hypothesis: the FSM forced a CLEAR cycle when leaving GRANT_2, so when req2 dropped while req1 was still asserted the design delayed GRANT_1 one extra cycle and failed the test. I changed the GRANT_2 -> next_state logic so that if req2 deasserts and req1 is asserted we go directly to GRANT_1; otherwise we go to CLEAR. I rebuilt and linted the design successfully.

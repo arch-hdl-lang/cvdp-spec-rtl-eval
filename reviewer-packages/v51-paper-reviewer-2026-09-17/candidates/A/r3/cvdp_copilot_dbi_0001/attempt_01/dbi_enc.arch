@@ -1,0 +1,75 @@
+//! ---
+//! spec_md: doc/specs/dbi_enc.md
+//! tags: [dbi, encoder, lowpower]
+//! ---
+//!
+//! DBI encoder for 40-bit words split into two 20-bit groups. Each group is
+//! inverted when the per-group Hamming distance to the previously-transmitted
+//! group exceeds 10. Previous-word state is the last transmitted encoded word.
+
+/// 40-bit Data Bus Inversion (DBI) encoder.
+///
+/// Splits 40-bit input into two 20-bit groups; per-group inversion decision
+/// (dbi_cntrl) is set when the Hamming distance vs the previous transmitted
+/// group's bits is > 10. Previous word initialized to zero on reset.
+module dbi_enc
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+
+  port data_in: in UInt<40>;
+  // Registered outputs: 1-cycle visible latency, reset to zero (active-low async)
+  port data_out: out pipe_reg<UInt<40>, 1> reset rst_n => 0;
+  port dbi_cntrl: out pipe_reg<UInt<2>, 1> reset rst_n => 0;
+
+  // Holds the previously transmitted encoded word (used for Hamming distance)
+  reg prev_data: UInt<40> reset rst_n => 0;
+
+  default seq on clk rising;
+
+  // Split current and previous groups
+  let g1_curr: UInt<20> = data_in[39:20];
+  let g0_curr: UInt<20> = data_in[19:0];
+  let g1_prev: UInt<20> = prev_data[39:20];
+  let g0_prev: UInt<20> = prev_data[19:0];
+
+  // Intermediate nets
+  wire diff1: UInt<20>;
+  wire diff0: UInt<20>;
+  wire cnt1: UInt<6>;
+  wire cnt0: UInt<6>;
+  wire ctrl1: Bool;
+  wire ctrl0: Bool;
+  let ctrl_vec: UInt<2> = {ctrl1, ctrl0};
+
+  // Compute per-group XOR and popcount (summation of bit diffs) in comb
+  comb
+    diff1 = g1_curr ^ g1_prev;
+    diff0 = g0_curr ^ g0_prev;
+
+    // zero the counters then accumulate each bit (0..19)
+    cnt1 = 0;
+    cnt0 = 0;
+    for i in 0..19
+      cnt1 = cnt1 +% unsigned(diff1[i]);
+      cnt0 = cnt0 +% unsigned(diff0[i]);
+    end for
+
+    // control bit: set when more than 10 bits differ
+    ctrl1 = cnt1 > 10;
+    ctrl0 = cnt0 > 10;
+
+  end comb
+
+  // Create encoded groups by XORing with replicated control bit (invert when ctrl=1)
+  let g1_out: UInt<20> = g1_curr ^ {20{ctrl1}};
+  let g0_out: UInt<20> = g0_curr ^ {20{ctrl0}};
+  let encoded_comb: UInt<40> = {g1_out, g0_out};
+
+  // Sequential updates: latch outputs and update previous-data with the encoded word
+  seq on clk rising
+    prev_data <= encoded_comb;
+    data_out@1 <= encoded_comb;
+    dbi_cntrl@1 <= ctrl_vec;
+  end seq
+
+end module dbi_enc

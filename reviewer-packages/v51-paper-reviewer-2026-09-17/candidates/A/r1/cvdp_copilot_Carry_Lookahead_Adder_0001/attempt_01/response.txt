@@ -1,0 +1,3 @@
+I created GP.arch (top-level GP module), type-checked it, and built GP.sv successfully.
+
+Design decisions: a combinational module with Bool ports; o_generate = i_A && i_B, o_propagate = i_A || i_B, and o_Cout = o_generate || (o_propagate && i_Cin) to match the provided truth table. The arch_advise search returned no GP-specific lessons and did not change the design.

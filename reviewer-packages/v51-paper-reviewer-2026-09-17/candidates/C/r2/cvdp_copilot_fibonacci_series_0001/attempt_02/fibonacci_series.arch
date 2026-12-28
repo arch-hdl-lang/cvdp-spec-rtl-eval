@@ -1,0 +1,83 @@
+fsm fibonacci_series
+  // 32-bit Fibonacci sequence generator with overflow detection
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+  port fib_out: out UInt<32>;
+  port overflow_flag: out Bool;
+
+  // Datapath registers: RegA = F(n-2), RegB = F(n-1)
+  reg reg_a: UInt<32> reset rst => 0;
+  reg reg_b: UInt<32> reset rst => 1;
+
+  // Control flags
+  reg init_done: Bool reset rst => false;     // one-cycle post-reset hold for fib_out
+  // Registered outputs
+  reg fib_out_r: UInt<32> reset rst => 0;
+  reg overflow_r: Bool reset rst => false;
+
+  // Extended sum to detect 33rd bit overflow
+  let next_fib: UInt<33> = reg_a + reg_b;
+
+  state [Running, OverflowPulse]
+  default state Running;
+
+  default
+    comb
+      // conservative defaults; states override as needed
+      fib_out = fib_out_r;
+      overflow_flag = overflow_r;
+    end comb
+  end default
+
+  state Running
+    comb
+      // expose registered outputs
+      fib_out = fib_out_r;
+      overflow_flag = overflow_r;
+    end comb
+
+    seq on clk rising
+      // mark that we've left the reset-hold after the first active cycle
+      if not init_done
+        init_done <= true;
+      end if
+
+      // clear any previously-visible overflow when running
+      overflow_r <= false;
+
+      // capture the visible output as the current RegB (pre-update)
+      fib_out_r <= reg_b;
+
+      // Compute next Fibonacci unless overflow would occur. On overflow, do not advance
+      if not next_fib[32]
+        reg_a <= reg_b;
+        reg_b <= next_fib[31:0];
+      end if
+    end seq
+
+    // transition to pulse state when overflow is detected combinationally
+    -> OverflowPulse when next_fib[32];
+  end state Running
+
+  state OverflowPulse
+    comb
+      // during the pulse, present the final Fibonacci (RegB) and assert the flag
+      fib_out = fib_out_r; // fib_out_r will be captured to reg_b (pre-restart) in the seq
+      overflow_flag = overflow_r;
+    end comb
+
+    seq on clk rising
+      // On the overflow cycle, present the final RegB, assert the flag, then restart
+      // capture final Fibonacci into the visible output (pre-restart value)
+      fib_out_r <= reg_b;
+      overflow_r <= true;
+
+      // restart sequence values
+      init_done <= false;    // ensure output holds 0 until first post-restart cycle
+      reg_a <= 0;
+      reg_b <= 1;
+    end seq
+
+    -> Running;
+  end state OverflowPulse
+end fsm fibonacci_series

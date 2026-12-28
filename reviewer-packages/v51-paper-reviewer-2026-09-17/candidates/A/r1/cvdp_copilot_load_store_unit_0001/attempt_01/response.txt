@@ -1,0 +1,10 @@
+I ran a brief ARCH advice query (query: "load store unit dmem_req dmem_gnt dmem_rvalid", feature=true) — it returned unrelated matches and did not materially change the design.
+
+I implemented the LSU as requested and saved it to ./load_store_unit.arch. Design decisions:
+- Combinational effective address = base + offset; BE computed per type and addr[1:0]; misaligned or unknown types produce BE=0 and requests are ignored.
+- One-cycle capture/issue latency: a captured EX request is staged and dmem_req_* are asserted the next cycle; ex_if_ready_o is deasserted with one-cycle latency when a request is accepted.
+- Grant handling: dmem_req_* are cleared on the cycle after dmem_gnt_i; stores complete on grant and reassert ex_if_ready_o with one-cycle latency.
+- Load handling: when dmem_rvalid_i arrives, wb_if_rdata_o/wb_if_rvalid_o are produced with one-cycle latency and ex_if_ready_o is reasserted one cycle later. Write data is shifted into the correct byte lanes according to addr[1:0], and BE selects the bytes.
+- Reset: registers are reset by rst_n (async, active-low).
+
+The file compiles cleanly (arch build + Verilator lint). The ARCH source is ./load_store_unit.arch.

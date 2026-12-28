@@ -1,0 +1,71 @@
+//! ---
+//! spec_md: doc/specs/cvdp_prbs_gen.md
+//! tags: [prbs, lfsr, checker, generator]
+//! ---
+//!
+//! CVDP PRBS generator/checker: parameterizable LFSR-based PRBS generator and checker.
+/// PRBS generator/checker top-level module.
+module cvdp_prbs_gen
+  // Parameters
+  param CHECK_MODE: const = 0;        // 0 = generator, 1 = checker
+  param POLY_LENGTH: const = 31;     // LFSR length (stages)
+  param POLY_TAP: const = 3;         // tap position (1-based index)
+  param WIDTH: const = 16;           // data bus width
+
+  // Ports
+  port clk: in Clock<SysDomain>;
+  // synchronous active-high reset
+  port rst: in Reset<Sync, High>;
+  port data_in: in UInt<WIDTH>;
+  port data_out: out UInt<WIDTH>;
+
+  /// Internal PRBS state register (LFSR)
+  reg prbs: UInt<POLY_LENGTH> reset rst => ~(0.resize<POLY_LENGTH>());
+  // registered output backing (one-cycle latency)
+  reg data_out_r: UInt<WIDTH> reset rst => ~(0.resize<WIDTH>());
+  let data_out = data_out_r;
+
+  // Workspace temporary for combinational multi-step PRBS generation
+  wire gen_bits: UInt<WIDTH>;
+  wire fb: UInt<1>;
+  wire prev_state: UInt<POLY_LENGTH>;
+  wire next_state: UInt<POLY_LENGTH>;
+
+  // Build the WIDTH-step PRBS evolution combinationally from current prbs.
+  comb
+    // initialize predecessor state
+    prev_state = prbs;
+    // accumulator for generated bits
+    gen_bits = 0;
+
+    for i in 0..WIDTH-1
+      // feedback is XOR of MSB and tap bit; place feedback into MSB of next state
+      fb = prev_state[POLY_LENGTH - 1] ^ prev_state[POLY_TAP - 1];
+      next_state = { fb, prev_state[POLY_LENGTH - 1 : 1] };
+      // collect the new MSB of next_state as the generated serial bit for this step,
+      // and pack it with the first generated bit at data_out LSB (LSB-first packing)
+      gen_bits = gen_bits | ( next_state[POLY_LENGTH - 1].resize<WIDTH>() << i );
+      // advance working state
+      prev_state = next_state;
+    end for
+  end comb
+
+  default seq on clk rising;
+
+  seq
+    // Normal (non-reset) sequential behaviour; resets are handled by the
+    // reg ... reset declarations above (outer reset guard generated automatically).
+
+    if CHECK_MODE == 0
+      // Generator mode: advance PRBS by WIDTH steps and emit the generated WIDTH bits
+      prbs <= prev_state;   // prev_state after WIDTH steps is the new PRBS
+      data_out_r <= gen_bits;
+    else
+      // Checker mode: generate expected WIDTH-bit pattern from local PRBS and compare with incoming data
+      data_out_r <= data_in ^ gen_bits;
+      // load incoming data into PRBS state (left-justified into POLY_LENGTH)
+      prbs <= data_in.resize<POLY_LENGTH>();
+    end if
+  end seq
+
+end module cvdp_prbs_gen

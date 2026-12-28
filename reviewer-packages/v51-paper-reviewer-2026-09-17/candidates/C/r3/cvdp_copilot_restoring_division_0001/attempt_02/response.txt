@@ -1,0 +1,3 @@
+Repair hypothesis: valid was being driven one cycle late because outputs were presented in a separate DONE state after the final restoring iteration. I moved output presentation into the RUN state's final-iteration cycle so quotient/remainder/valid are written when count_r == 1. I also fixed ARCH let placement and silenced a Verilator unused-bit warning.
+
+I updated ./restoring_division.arch (built successfully) and recorded the steps in repair_ledger.md.

@@ -1,0 +1,3 @@
+Hypothesis: the glitch was caused by a race when each domain sampled the other's enable directly — both en1 and en2 could briefly be 1 (or stale) across domains, producing an unexpected high on clkout during a switch. Reset behavior matched the spec (async active-low; clkout driven low during reset).
+
+Change made: added two-flop synchronizers for the opposite-domain enable (en1->clk2, en2->clk1) and changed each domain's enable decision to use the synchronized view of the other domain's enable. This prevents the target clock from enabling until the source's disable is observed. Verified the file compiles: verilator --lint-only -Wall ./glitch_free_mux.sv (OK) and iverilog -g2012 ./glitch_free_mux.sv (OK).

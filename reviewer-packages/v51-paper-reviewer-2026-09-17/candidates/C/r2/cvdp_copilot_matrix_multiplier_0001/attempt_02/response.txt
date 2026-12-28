@@ -1,0 +1,3 @@
+Hypothesis: the hi_index function used untyped intermediates, producing 1-bit SV temporaries and causing out-of-range slices that emitted 'X' on outputs; I typed those intermediates to the correct widths.
+
+Change made: explicitly typed idx_c and hi inside hi_index to proper UInt widths. Rebuilt to verify; arch check/build succeed. The module remains a purely combinational, parameterized unsigned matrix multiplier; outputs are assigned in always_comb so they update immediately.

@@ -1,0 +1,208 @@
+/// Thermostat controller: FSM-based heating/cooling with overrides
+fsm thermostat
+  // Ports
+  port i_clk:  in Clock<SysDomain>;
+  port i_rst:  in Reset<Async, Low>;
+
+  port i_temp_feedback: in UInt<6>;
+  port i_fan_on:         in Bool;
+  port i_enable:         in Bool;
+  port i_fault:          in Bool;
+  port i_clr:            in Bool;
+
+  port o_heater_full:   out pipe_reg<Bool, 1> reset i_rst => 0;
+  port o_heater_medium: out pipe_reg<Bool, 1> reset i_rst => 0;
+  port o_heater_low:    out pipe_reg<Bool, 1> reset i_rst => 0;
+
+  port o_aircon_full:   out pipe_reg<Bool, 1> reset i_rst => 0;
+  port o_aircon_medium: out pipe_reg<Bool, 1> reset i_rst => 0;
+  port o_aircon_low:    out pipe_reg<Bool, 1> reset i_rst => 0;
+
+  port o_fan:           out pipe_reg<Bool, 1> reset i_rst => 0;
+
+  // 3-bit state output (reflects FSM state); AMBIENT = 3'b011 on reset
+  port o_state:         out pipe_reg<UInt<3>, 1> reset i_rst => 3'b011;
+
+  // Internal combinational selects (driven in comb blocks)
+  wire sel_heater_full:   Bool;
+  wire sel_heater_medium: Bool;
+  wire sel_heater_low:    Bool;
+  wire sel_aircon_full:   Bool;
+  wire sel_aircon_medium: Bool;
+  wire sel_aircon_low:    Bool;
+  wire sel_fan:           Bool;
+  wire override_off:      Bool;
+
+  // Temp feedback decoded (combinational views)
+  let full_cold:  Bool = i_temp_feedback[5];
+  let medium_cold: Bool = i_temp_feedback[4];
+  let low_cold:    Bool = i_temp_feedback[3];
+  let low_hot:     Bool = i_temp_feedback[2];
+  let medium_hot:  Bool = i_temp_feedback[1];
+  let full_hot:    Bool = i_temp_feedback[0];
+
+  // Declare FSM states and reset state
+  state [HEAT_LOW, HEAT_MED, HEAT_FULL, AMBIENT, COOL_LOW, COOL_MED, COOL_FULL]
+  default state AMBIENT;
+
+  // Default assignments (applied before each state's body)
+  default
+    comb
+      // default: no outputs
+      sel_heater_full   = false;
+      sel_heater_medium = false;
+      sel_heater_low    = false;
+
+      sel_aircon_full   = false;
+      sel_aircon_medium = false;
+      sel_aircon_low    = false;
+
+      // override when disabled or faulted: forces all outputs off
+      override_off = (not i_enable) || i_fault;
+
+      // fan default — will be updated per-state; include i_fan_on only when not overridden
+      sel_fan = false;
+    end comb
+
+    // Registered port updates: apply the combinational selects into pipe_regs
+    seq on i_clk rising
+      // drive outputs according to selects (registered, visible 1 cycle later)
+      o_heater_full@1   <= sel_heater_full;
+      o_heater_medium@1 <= sel_heater_medium;
+      o_heater_low@1    <= sel_heater_low;
+
+      o_aircon_full@1   <= sel_aircon_full;
+      o_aircon_medium@1 <= sel_aircon_medium;
+      o_aircon_low@1    <= sel_aircon_low;
+
+      // fan follows any active heat/cool OR user request, unless overridden
+      o_fan@1 <= sel_fan;
+
+      // reflect current state encoding on o_state
+      match state
+        HEAT_LOW  => o_state@1 <= 3'b000;
+        HEAT_MED  => o_state@1 <= 3'b001;
+        HEAT_FULL => o_state@1 <= 3'b010;
+        AMBIENT   => o_state@1 <= 3'b011;
+        COOL_LOW  => o_state@1 <= 3'b100;
+        COOL_MED  => o_state@1 <= 3'b101;
+        COOL_FULL => o_state@1 <= 3'b110;
+      end match
+    end seq
+  end default
+
+  // State: HEAT_LOW
+  state HEAT_LOW
+    comb
+      // Only enable outputs when not overridden by fault/disable
+      sel_heater_low = (not override_off);
+      sel_fan       = (not override_off) && (i_fan_on || sel_heater_low);
+    end comb
+
+    // Transitions evaluate temperature feedback each clock
+    -> HEAT_FULL  when full_cold;
+    -> HEAT_MED   when medium_cold;
+    -> HEAT_LOW   when low_cold;
+    -> COOL_FULL  when full_hot;
+    -> COOL_MED   when medium_hot;
+    -> COOL_LOW   when low_hot;
+    -> AMBIENT    when not (full_cold || medium_cold || low_cold || full_hot || medium_hot || low_hot) || i_clr;
+  end state HEAT_LOW
+
+  // State: HEAT_MED
+  state HEAT_MED
+    comb
+      sel_heater_medium = (not override_off);
+      sel_fan           = (not override_off) && (i_fan_on || sel_heater_medium);
+    end comb
+
+    -> HEAT_FULL  when full_cold;
+    -> HEAT_MED   when medium_cold;
+    -> HEAT_LOW   when low_cold;
+    -> COOL_FULL  when full_hot;
+    -> COOL_MED   when medium_hot;
+    -> COOL_LOW   when low_hot;
+    -> AMBIENT    when not (full_cold || medium_cold || low_cold || full_hot || medium_hot || low_hot) || i_clr;
+  end state HEAT_MED
+
+  // State: HEAT_FULL
+  state HEAT_FULL
+    comb
+      sel_heater_full = (not override_off);
+      sel_fan         = (not override_off) && (i_fan_on || sel_heater_full);
+    end comb
+
+    -> HEAT_FULL  when full_cold;
+    -> HEAT_MED   when medium_cold;
+    -> HEAT_LOW   when low_cold;
+    -> COOL_FULL  when full_hot;
+    -> COOL_MED   when medium_hot;
+    -> COOL_LOW   when low_hot;
+    -> AMBIENT    when not (full_cold || medium_cold || low_cold || full_hot || medium_hot || low_hot) || i_clr;
+  end state HEAT_FULL
+
+  // State: AMBIENT
+  state AMBIENT
+    comb
+      // no heating/cooling
+      sel_fan = (not override_off) && i_fan_on;
+    end comb
+
+    -> HEAT_FULL  when full_cold;
+    -> HEAT_MED   when medium_cold;
+    -> HEAT_LOW   when low_cold;
+    -> COOL_FULL  when full_hot;
+    -> COOL_MED   when medium_hot;
+    -> COOL_LOW   when low_hot;
+    -> AMBIENT    when not (full_cold || medium_cold || low_cold || full_hot || medium_hot || low_hot) || i_clr;
+  end state AMBIENT
+
+  // State: COOL_LOW
+  state COOL_LOW
+    comb
+      sel_aircon_low = (not override_off);
+      sel_fan        = (not override_off) && (i_fan_on || sel_aircon_low);
+    end comb
+
+    -> HEAT_FULL  when full_cold;
+    -> HEAT_MED   when medium_cold;
+    -> HEAT_LOW   when low_cold;
+    -> COOL_FULL  when full_hot;
+    -> COOL_MED   when medium_hot;
+    -> COOL_LOW   when low_hot;
+    -> AMBIENT    when not (full_cold || medium_cold || low_cold || full_hot || medium_hot || low_hot) || i_clr;
+  end state COOL_LOW
+
+  // State: COOL_MED
+  state COOL_MED
+    comb
+      sel_aircon_medium = (not override_off);
+      sel_fan           = (not override_off) && (i_fan_on || sel_aircon_medium);
+    end comb
+
+    -> HEAT_FULL  when full_cold;
+    -> HEAT_MED   when medium_cold;
+    -> HEAT_LOW   when low_cold;
+    -> COOL_FULL  when full_hot;
+    -> COOL_MED   when medium_hot;
+    -> COOL_LOW   when low_hot;
+    -> AMBIENT    when not (full_cold || medium_cold || low_cold || full_hot || medium_hot || low_hot) || i_clr;
+  end state COOL_MED
+
+  // State: COOL_FULL
+  state COOL_FULL
+    comb
+      sel_aircon_full = (not override_off);
+      sel_fan         = (not override_off) && (i_fan_on || sel_aircon_full);
+    end comb
+
+    -> HEAT_FULL  when full_cold;
+    -> HEAT_MED   when medium_cold;
+    -> HEAT_LOW   when low_cold;
+    -> COOL_FULL  when full_hot;
+    -> COOL_MED   when medium_hot;
+    -> COOL_LOW   when low_hot;
+    -> AMBIENT    when not (full_cold || medium_cold || low_cold || full_hot || medium_hot || low_hot) || i_clr;
+  end state COOL_FULL
+
+end fsm thermostat

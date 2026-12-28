@@ -1,0 +1,78 @@
+//! ---
+//! spec_md: doc/specs/qam16_mapper_interpolated.md
+//! tags: [qam16, mapper, interpolation]
+//! ---
+//!
+//! QAM16 mapper with pairwise interpolation (combinational). Maps N 4-bit
+//! symbols (MSB -> I, LSB -> Q) into signed levels {-3,-1,1,3} and inserts
+//! the arithmetic mean between each adjacent pair. Outputs are packed I and
+//! Q buses with OUT_WIDTH-sized signed lanes.
+
+/// QAM16 mapper with interpolation.
+module qam16_mapper_interpolated
+  param N: const = 4 where N >= 2 and (N % 2) == 0;
+  param IN_WIDTH: const = 4;
+  param OUT_WIDTH: const = 3;
+
+  // Derived constants
+  local param PAIRS: const = N / 2;
+  local param OUT_COUNT: const = N + PAIRS;               // mapped + interpolated per pair
+  local param OUT_TOTAL_W: const = OUT_COUNT * OUT_WIDTH;
+
+  port bits: in UInt<N * IN_WIDTH>;
+  // Pack outputs as signed bit-vectors: each OUT_WIDTH slice is a two's-complement signed value
+  port I: out SInt<OUT_TOTAL_W>;
+  port Q: out SInt<OUT_TOTAL_W>;
+
+  //! Map 2-bit symbol to QAM16 level: 00->-3, 01->-1, 10->1, 11->3
+  function map2_to_level(code: UInt<2>) -> SInt<OUT_WIDTH>
+    let lvl: SInt<OUT_WIDTH> = code == 0 ? -3 : (code == 1 ? -1 : (code == 2 ? 1 : 3));
+    return lvl;
+  end function map2_to_level
+
+  // Internal vector storage for per-symbol mapped lanes and interpolants
+  wire mappedI: Vec<SInt<OUT_WIDTH>, N>;
+  wire mappedQ: Vec<SInt<OUT_WIDTH>, N>;
+  wire i_interp: Vec<SInt<OUT_WIDTH>, PAIRS>;
+  wire q_interp: Vec<SInt<OUT_WIDTH>, PAIRS>;
+
+  wire I_tmp: UInt<OUT_TOTAL_W>;
+  wire Q_tmp: UInt<OUT_TOTAL_W>;
+
+  // Combinational logic that fills mapped values, interpolants, and packs outputs
+  comb
+    // Map each input symbol to I/Q
+    // Extract symbols LSB-first from the packed input: symbol 0 is the least-significant group
+    for i in 0..N-1
+      // MSBs: bits [IN_WIDTH-1 : IN_WIDTH-2]
+      mappedI[i] = map2_to_level(bits[i * IN_WIDTH + IN_WIDTH - 1 : i * IN_WIDTH + IN_WIDTH - 2]);
+      // LSBs: bits [1:0]
+      mappedQ[i] = map2_to_level(bits[i * IN_WIDTH + 1 : i * IN_WIDTH]);
+    end for
+
+    // Interpolate each adjacent pair
+    for p in 0..PAIRS-1
+      // arithmetic mean computed directly (use one-bit wider intermediate via sext)
+      i_interp[p] = ((mappedI[p * 2].sext<OUT_WIDTH + 1>() + mappedI[p * 2 + 1].sext<OUT_WIDTH + 1>()) >> 1).trunc<OUT_WIDTH>();
+      q_interp[p] = ((mappedQ[p * 2].sext<OUT_WIDTH + 1>() + mappedQ[p * 2 + 1].sext<OUT_WIDTH + 1>()) >> 1).trunc<OUT_WIDTH>();
+    end for
+
+    // Pack parts into temporary wide unsigned vectors by LSB-up order so symbol 0 appears first
+    // Order per pair: mapped(a), interp, mapped(b)
+    for p in 0..PAIRS-1
+      for k in 0..2
+        I_tmp[(p * 3 + k) * OUT_WIDTH +: OUT_WIDTH] = unsigned(
+          k == 0 ? mappedI[p * 2] : (k == 1 ? i_interp[p] : mappedI[p * 2 + 1])
+        );
+        Q_tmp[(p * 3 + k) * OUT_WIDTH +: OUT_WIDTH] = unsigned(
+          k == 0 ? mappedQ[p * 2] : (k == 1 ? q_interp[p] : mappedQ[p * 2 + 1])
+        );
+      end for
+    end for
+
+    // assign final signed outputs by reinterpreting the packed unsigned bits as signed
+    I = signed(I_tmp);
+    Q = signed(Q_tmp);
+  end comb
+
+end module qam16_mapper_interpolated

@@ -1,0 +1,47 @@
+// Digital Dice Roller — ARCH HDL
+// Controls a 6-sided die counter that cycles 1..6 while button is held.
+
+fsm digital_dice_roller
+  port clk:      in Clock<SysDomain>;
+  port reset_n:  in Reset<Async, Low>;
+  port button:   in Bool;
+  port dice_value: out UInt<3>;
+
+  // internal 3-bit counter holding current displayed value (0 on reset)
+  reg counter_r: UInt<3> reset reset_n => 0;
+
+  state [IDLE, ROLLING]
+  default state IDLE;
+
+  // default comb outputs (kept conservative)
+  default
+    comb
+      // drive the output from the registered counter
+      dice_value = counter_r;
+    end comb
+  end default
+
+  state IDLE
+    // enter rolling when button is pressed
+    -> ROLLING when button;
+  end state IDLE
+
+  state ROLLING
+    // increment the counter on every rising clock while button remains HIGH.
+    // Wrap from 6 back to 1. Counter value 0 is only used during reset.
+    seq on clk rising
+      if button
+        // compute next: 6 -> 1, otherwise +1 (wrap-aware)
+        if counter_r == 6
+          counter_r <= 1;
+        else
+          counter_r <= counter_r +% 1;
+        end if
+      end if
+    end seq
+
+    // return to idle when button released
+    -> IDLE when not button;
+    // implicit hold to stay in ROLLING when button is still high
+  end state ROLLING
+end fsm digital_dice_roller

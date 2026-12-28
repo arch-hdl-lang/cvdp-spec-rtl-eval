@@ -1,0 +1,37 @@
+/// 8x3 priority encoder (bit 7 highest priority -> bit 0 lowest)
+/// Inputs:
+///   in[7:0] : 8-bit input vector
+/// Outputs:
+///   out[2:0] : index of highest-priority set bit (7..0). If none set, 0.
+///
+/// Combinational: output updates immediately on any input change.
+
+module priority_encoder_8x3
+  port in: in UInt<8>;
+  port out: out UInt<3>;
+
+  comb
+    // priority from MSB (7) down to LSB (0)
+    if in[7]
+      out = 7;
+    elsif in[6]
+      out = 6;
+    elsif in[5]
+      out = 5;
+    elsif in[4]
+      out = 4;
+    elsif in[3]
+      out = 3;
+    elsif in[2]
+      out = 2;
+    elsif in[1]
+      out = 1;
+    elsif in[0]
+      out = 0;
+    else
+      // default when no inputs are active
+      out = 0;
+    end if
+  end comb
+
+end module priority_encoder_8x3

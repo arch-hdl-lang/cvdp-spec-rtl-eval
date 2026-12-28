@@ -1,0 +1,1 @@
+I created dbi_enc.sv implementing the two 20-bit DBI groups, counting differing bits vs the previous encoded output, setting dbi_cntrl bits when differences > 10, inverting groups when the control bit is 1, and storing the encoded output as the previous value. Registers use asynchronous active-low reset (rst_n). The file compiles with Verilator and Icarus (iverilog).

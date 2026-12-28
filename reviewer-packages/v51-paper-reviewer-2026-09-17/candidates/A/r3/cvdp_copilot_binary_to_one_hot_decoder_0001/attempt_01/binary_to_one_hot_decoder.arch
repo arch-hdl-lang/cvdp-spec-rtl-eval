@@ -1,0 +1,33 @@
+//! ---
+//! spec_md: doc/specs/binary_to_one_hot_decoder.md
+//! tags: [decoder, onehot, combinational]
+//! ---
+//!
+//! Combinational binary-to-one-hot decoder with parameterized input and output widths.
+
+/// Combinational binary-to-one-hot decoder.
+///
+/// Produces a one-hot vector of width OUTPUT_WIDTH with the bit at `binary_in` set
+/// when `binary_in` is in range [0, OUTPUT_WIDTH). If out-of-range, the output is 0.
+module binary_to_one_hot_decoder
+  param BINARY_WIDTH: const = 5;
+  param OUTPUT_WIDTH: const = 32;
+
+  port binary_in: in UInt<BINARY_WIDTH>;
+  port one_hot_out: out UInt<OUTPUT_WIDTH>;
+
+  //! Implementation notes:
+  //! - Purely combinational: output follows binary_in changes.
+  //! - When binary_in >= OUTPUT_WIDTH, outputs are all zeros.
+
+  // build the one-hot vector procedurally to avoid width-expansion lint
+  wire _w: UInt<OUTPUT_WIDTH>;
+  comb
+    for i in 0..(OUTPUT_WIDTH - 1)
+      _w[i] = (binary_in == i.trunc<BINARY_WIDTH>());
+    end for
+  end comb
+
+  let one_hot_out = _w;
+
+end module binary_to_one_hot_decoder

@@ -1,0 +1,66 @@
+//! ---
+//! spec_md: doc/specs/matrix_multiplier.md
+//! tags: [matrix, multiplier, combinational]
+//! ---
+//!
+//! Parameterized combinational matrix multiplier. Accepts flattened input matrices
+//! (row-major, LSB holds element [0,0]) and produces flattened output matrix
+//! (row-major, same flatten ordering). Supports unsigned inputs and parameterized
+//! dimensions; output width should be provided by the evaluator.
+
+/// Parameterized combinational matrix multiplier.
+module matrix_multiplier
+  // parameters
+  param ROW_A: const = 4;
+  param COL_A: const = 4;
+  param ROW_B: const = 4;   // should equal COL_A in use
+  param COL_B: const = 4;
+  param INPUT_DATA_WIDTH: const = 8;
+  param OUTPUT_DATA_WIDTH: const = 18; // default; evaluator will set to 2*INPUT + ceil(log2(COL_A))
+
+  // local computed widths
+  local param A_FLAT_W: const = ROW_A * COL_A * INPUT_DATA_WIDTH;
+  local param B_FLAT_W: const = ROW_B * COL_B * INPUT_DATA_WIDTH;
+  local param OUT_FLAT_W: const = ROW_A * COL_B * OUTPUT_DATA_WIDTH;
+  local param PROD_W: const = INPUT_DATA_WIDTH * 2;
+  local param IDX_A_W: const = (A_FLAT_W <= 1) ? 1 : $clog2(A_FLAT_W);
+  local param IDX_B_W: const = (B_FLAT_W <= 1) ? 1 : $clog2(B_FLAT_W);
+
+  // ports: flattened vectors, row-major, element (r,c) at index ((r*COL)+c)
+  port matrix_a: in UInt<A_FLAT_W>;
+  port matrix_b: in UInt<B_FLAT_W>;
+  port matrix_c: out UInt<OUT_FLAT_W>;
+
+  // helper function: compute single output cell (r,c)
+  function compute_cell(r: UInt<32>, c: UInt<32>) -> UInt<OUTPUT_DATA_WIDTH>
+    let acc: UInt<OUTPUT_DATA_WIDTH> = 0;
+    for k in 0..(COL_A - 1)
+      let a_idx: UInt<IDX_A_W> = (((r * COL_A + k) * INPUT_DATA_WIDTH)).resize<IDX_A_W>();
+      let a_val: UInt<INPUT_DATA_WIDTH> = matrix_a[a_idx +: INPUT_DATA_WIDTH];
+
+      let b_idx: UInt<IDX_B_W> = (((k * COL_B + c) * INPUT_DATA_WIDTH)).resize<IDX_B_W>();
+      let b_val: UInt<INPUT_DATA_WIDTH> = matrix_b[b_idx +: INPUT_DATA_WIDTH];
+
+      let prod: UInt<PROD_W> = unsigned(a_val) * unsigned(b_val);
+      let prod_ext: UInt<OUTPUT_DATA_WIDTH> = prod.zext<OUTPUT_DATA_WIDTH>();
+
+      acc = acc +% prod_ext;
+    end for
+    return acc;
+  end function compute_cell
+
+  // flattened output temporary (module-scope wire)
+  wire out_flat: UInt<OUT_FLAT_W>;
+
+  // comb: compute every output element and pack into out_flat
+  comb
+    for r in 0..(ROW_A - 1)
+      for c in 0..(COL_B - 1)
+        out_flat[((r * COL_B + c) * OUTPUT_DATA_WIDTH) +: OUTPUT_DATA_WIDTH] = compute_cell(r, c);
+      end for
+    end for
+
+    matrix_c = out_flat;
+  end comb
+
+end module matrix_multiplier

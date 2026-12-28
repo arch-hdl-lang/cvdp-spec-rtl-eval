@@ -1,0 +1,9 @@
+Repair hypothesis: the change pulse could occur early because total_paid double-counted the last coin (total_paid = coins_accum + last_coin). That made change_calc nonzero and moved the FSM to RETURN_CHANGE out of sync with the pipe_reg-driven dispense pulse.
+
+What I changed
+- Confirmed reset semantics already matched the spec (async active-high, clears state/outputs).
+- Removed last_coin and changed total_paid to use coins_accum only.
+- Kept dispense scheduling in PAYMENT_VALIDATION using the pre-update test (coins_accum +% coin_input) so the dispense pipe_reg is scheduled one cycle later; compute change from coins_accum in DISPENSING_ITEM so return_change follows dispense by exactly one cycle.
+- Updated repair_ledger.md with the hypothesis and fix.
+
+Status: updated ./vending_machine.arch and local arch build + lint pass. Please run the black-box evaluator; if it still fails I'll inspect the new trace and iterate.

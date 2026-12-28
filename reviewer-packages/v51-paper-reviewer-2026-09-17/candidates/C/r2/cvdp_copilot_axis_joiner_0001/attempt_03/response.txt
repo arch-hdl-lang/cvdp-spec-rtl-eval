@@ -1,0 +1,3 @@
+Repair hypothesis: the DUT wasn't presenting the selected input on m_axis in the same cycle the arbiter picked it from IDLE because comb logic used the current state (state_r) only. The evaluator samples before the next-clock state update, so outputs/readies must follow the active next-state when IDLE->STATE_N.
+
+Fix applied: added a comb-scoped active_state computed from state plus input valids (IDLE promotes to the chosen STATE_N), and drove sel_*/s_axis_tready from active_state so zero-cycle forwarding from IDLE is visible. Kept the single-beat sequential buffer and capture rules unchanged; ready logic now follows active_state to avoid races. Verified with arch check/build and local iverilog runs; verilator lint clean.

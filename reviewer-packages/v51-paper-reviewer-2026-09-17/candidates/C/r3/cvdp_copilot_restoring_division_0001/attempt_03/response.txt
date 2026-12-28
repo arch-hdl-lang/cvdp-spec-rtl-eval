@@ -1,0 +1,9 @@
+Repair hypothesis: the module was using an ambiguous/extra iteration count and not driving outputs low while idle, which caused an extra restoring iteration (wrong quotient) and allowed valid to remain asserted. 
+
+What I changed
+- Simplified the iteration count to CYCLES = WIDTH and sized the counter with COUNT_W = $clog2(WIDTH + 1) (matches the example/test expectations).
+- In IDLE I now explicitly drive quotient@0, remainder@0, and valid@0 low each idle clock so the done pulse is exactly one cycle.
+- Kept output presentation in the RUN state's final iteration (quotient@0/remainder@0/valid@0) and preserved async active-low reset behavior.
+
+Verification
+- arch check/build succeed and I produced a compatibility Icarus build; a local iverilog run for the example (WIDTH=3, dividend=7, divisor=5) yields quotient=3'd1, remainder=3'd2 and a one-cycle valid pulse. The updated file is ./restoring_division.arch.

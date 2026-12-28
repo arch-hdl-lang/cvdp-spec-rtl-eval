@@ -1,0 +1,59 @@
+/// Cascaded adder: captures a flattened vector of N input elements (each W bits)
+/// on i_valid, computes their cumulative sum via a combinational cascaded adder,
+/// and presents the result two cycles after the input capture. Async active-low
+/// reset `rst_n` clears outputs and internal registers.
+module cascaded_adder
+  param IN_DATA_WIDTH: const = 16;
+  param IN_DATA_NS: const = 4;
+
+  // output width large enough to hold full sum without overflow
+  local param OUT_W: const = IN_DATA_WIDTH + $clog2(IN_DATA_NS);
+
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+
+  port i_valid: in Bool;
+  // flattened input: lane 0 at LSB..LSB+W-1, lane 1 next, etc.
+  port i_data: in UInt<IN_DATA_WIDTH * IN_DATA_NS>;
+
+  // Registered outputs: visible on rising edge (1-cycle pipe_reg). Combined with
+  // the input-register stage gives total 2-cycle latency.
+  port o_valid: out pipe_reg<Bool, 1> reset rst_n => false;
+  port o_data: out pipe_reg<UInt<OUT_W>, 1> reset rst_n => 0;
+
+  // First-stage registers: latch inputs when i_valid is asserted.
+  reg lat_valid_r: Bool reset rst_n => false;
+  reg data_r: Vec<UInt<IN_DATA_WIDTH>, IN_DATA_NS> reset rst_n => 0;
+
+  // Combinational cascaded adder over the registered elements. Accumulator
+  // width is OUT_W to avoid overflow.
+  wire acc_w: UInt<OUT_W>;
+  comb
+    acc_w = 0;
+    // loop must iterate 0..(IN_DATA_NS-1) inclusive; `0..IN_DATA_NS` would be
+    // off-by-one (inclusive ranges) and index out-of-bounds.
+    for i in 0..(IN_DATA_NS - 1)
+      acc_w = acc_w +% data_r[i].zext<OUT_W>();
+    end for
+  end comb
+
+  default seq on clk rising;
+
+  seq
+    // Stage 0: capture inputs into internal regs when i_valid
+    if i_valid
+      lat_valid_r <= true;
+      for i in 0..(IN_DATA_NS - 1)
+        data_r[i] <= i_data[(i * IN_DATA_WIDTH) +: IN_DATA_WIDTH];
+      end for
+    else
+      lat_valid_r <= false;
+    end if
+
+    // Stage 1 (output register stage): assign the pipe_reg outputs using the
+    // pre-update lat_valid_r and the combinational sum computed from data_r.
+    o_valid@1 <= lat_valid_r;
+    o_data@1  <= acc_w;
+  end seq
+
+end module cascaded_adder

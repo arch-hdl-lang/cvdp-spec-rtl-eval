@@ -1,0 +1,81 @@
+/// Bus arbiter FSM: two-requester arbiter that prioritizes req2 over req1.
+/// Asynchronous active-high reset. Grants are held in registers and
+/// updated on the clock edge alongside the FSM.
+
+fsm cvdp_copilot_bus_arbiter
+  port reset: in Reset<Async, High>;
+  port clk:   in Clock<SysDomain>;
+  port req1:  in Bool;
+  port req2:  in Bool;
+  port grant1: out Bool;
+  port grant2: out Bool;
+
+  // Internal registers holding the output grants; reset asynchronously
+  reg grant1_r: Bool reset reset => false;
+  reg grant2_r: Bool reset reset => false;
+
+  // Expose the registered grants on the output ports
+  let grant1 = grant1_r;
+  let grant2 = grant2_r;
+
+  state [IDLE, GRANT_1, GRANT_2, CLEAR]
+  default state IDLE;
+
+  // Default comb could be used for derived signals; registers are driven in seq
+  default
+    comb
+      // no combinational defaults required; outputs are registered
+    end comb
+  end default
+
+  state IDLE
+    // Deassert grants while idle
+    seq on clk rising
+      grant1_r <= false;
+      grant2_r <= false;
+    end seq
+
+    // Priority: req2 beats req1 when both asserted
+    -> GRANT_2 when req2;
+    -> GRANT_1 when req1;
+  end state IDLE
+
+  state GRANT_2
+    // Hold grant2 while req2 remains asserted
+    seq on clk rising
+      grant1_r <= false;
+      grant2_r <= true;
+    end seq
+
+    // If req2 deasserts, move to CLEAR to deassert grants before idling or switching
+    -> CLEAR   when not req2;
+    -> GRANT_2 when req2;
+  end state GRANT_2
+
+  state GRANT_1
+    // Grant master 1 unless preempted by req2
+    seq on clk rising
+      grant1_r <= true;
+      grant2_r <= false;
+    end seq
+
+    // Preempt immediately if req2 appears; otherwise clear when req1 deasserts
+    -> GRANT_2 when req2;
+    -> CLEAR   when not req1;
+    -> GRANT_1 when req1;
+  end state GRANT_1
+
+  state CLEAR
+    // Clear both grants while in the CLEAR state
+    seq on clk rising
+      grant1_r <= false;
+      grant2_r <= false;
+    end seq
+
+    // After clearing, if requests exist re-enter the appropriate grant state
+    -> GRANT_2 when req2;
+    -> GRANT_1 when req1;
+    -> IDLE    when not req1 and not req2;
+  end state CLEAR
+
+end fsm cvdp_copilot_bus_arbiter

@@ -1,0 +1,58 @@
+//! ---
+//! spec_md: doc/specs/static_branch_predict.md
+//! tags: [branching, riscv, static-predictor]
+//! ---
+//!
+//! Static, combinational branch/jump predictor for RV32I (and decompressed RV32C variants).
+
+/// Static branch predictor for RV32I / expanded RV32C branch and jump instructions.
+/// Predicts taken/not-taken purely from the instruction immediate sign (branches) or
+/// unconditionally for jumps; computes a PC-relative target address.
+module static_branch_predict
+  port fetch_rdata_i: in  UInt<32>;   // fetched (uncompressed 32-bit) instruction
+  port fetch_pc_i:    in  UInt<32>;   // program counter of fetched instruction
+  port fetch_valid_i: in  Bool;       // fetch valid
+
+  // Some testbenches reference the fetch-stage register id; expose it as a quiet input
+  // (unused by the combinational predictor) so harnesses can probe it.
+  port register_addr_i: in UInt<5>;
+
+  port predict_branch_taken_o: out Bool;    // predicted taken
+  port predict_branch_pc_o:    out UInt<32>; // predicted target PC (valid when taken)
+
+  // Local opcode constants (kept for readability; comparisons below use matching-width literals)
+  local param OPCODE_BRANCH: const = 7'h63;
+  local param OPCODE_JAL:    const = 7'h6F;
+  local param OPCODE_JALR:   const = 7'h67;
+
+  // Alias for instruction for readability
+  let instr: UInt<32> = fetch_rdata_i;
+
+  // Immediate extraction (sign-extended) per RISC-V encodings
+  // J-type (JAL / expanded C.J / C.JAL)
+  let imm_j_type: UInt<32> = { {12{instr[31]}}, instr[19:12], instr[20], instr[30:21], 1'b0 };
+
+  // B-type (Bxxx / expanded C.BEQZ / C.BNEZ)
+  let imm_b_type: UInt<32> = { {19{instr[31]}}, instr[31], instr[7], instr[30:25], instr[11:8], 1'b0 };
+
+  // I-type immediate used by JALR
+  let imm_jr_type: UInt<32> = { {20{instr[31]}}, instr[31:20] };
+
+  // Decoders: compare the low 7 bits
+  let is_branch: Bool = instr[6:0] == OPCODE_BRANCH;
+  let is_jal:    Bool = instr[6:0] == OPCODE_JAL;
+  let is_jalr:   Bool = instr[6:0] == OPCODE_JALR;
+
+  // Branch prediction rule: branches are predicted taken when their signed offset is negative
+  let instr_b_taken: Bool = is_branch && (imm_b_type[31] == 1'b1);
+
+  // Select the immediate to use for computing the target address
+  let branch_imm: UInt<32> = is_jal ? imm_j_type : (is_jalr ? imm_jr_type : (is_branch ? imm_b_type : 32'b0));
+
+  // Prediction: jumps always taken; branches taken if offset negative. Also require fetch_valid_i
+  let predict_taken: Bool = fetch_valid_i && (is_jal || is_jalr || instr_b_taken);
+
+  // Drive outputs (combinational)
+  let predict_branch_taken_o = predict_taken;
+  let predict_branch_pc_o = predict_taken ? (fetch_pc_i +% branch_imm) : 32'b0;
+end module static_branch_predict

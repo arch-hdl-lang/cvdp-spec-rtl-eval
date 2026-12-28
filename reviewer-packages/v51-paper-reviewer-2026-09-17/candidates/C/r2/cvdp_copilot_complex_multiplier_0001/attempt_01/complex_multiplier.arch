@@ -1,0 +1,34 @@
+/// Complex multiplier
+/// Async active-low reset, one-cycle latency.
+module complex_multiplier
+  port clk: in Clock<SysDomain>;
+  port arst_n: in Reset<Async, Low>;
+
+  // 16-bit signed inputs (two's complement)
+  port a_real: in SInt<16>;
+  port a_imag: in SInt<16>;
+  port b_real: in SInt<16>;
+  port b_imag: in SInt<16>;
+
+  // 32-bit signed outputs, 1-cycle registered latency
+  port result_real: out pipe_reg<SInt<32>, 1> reset arst_n => 0;
+  port result_imag: out pipe_reg<SInt<32>, 1> reset arst_n => 0;
+
+  // Combinational products (widen to 32 bits)
+  let prod_ac: SInt<32> = a_real * b_real;
+  let prod_bd: SInt<32> = a_imag * b_imag;
+  let prod_ad: SInt<32> = a_real * b_imag;
+  let prod_bc: SInt<32> = a_imag * b_real;
+
+  // Compute 32-bit signed results (wrapped semantics on overflow).
+  let real_acc: SInt<32> = prod_ac -% prod_bd;
+  let imag_acc: SInt<32> = prod_ad +% prod_bc;
+
+  default seq on clk rising;
+
+  seq
+    // Register outputs (visible next cycle)
+    result_real@1 <= real_acc;
+    result_imag@1 <= imag_acc;
+  end seq
+end module complex_multiplier

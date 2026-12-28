@@ -1,0 +1,50 @@
+module cvdp_prbs_gen
+  param CHECK_MODE: const = 0;
+  param POLY_LENGTH: const = 31;
+  param POLY_TAP: const = 3;
+  param WIDTH: const = 16;
+
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Sync, High>;
+  port data_in: in UInt<WIDTH>;
+  // reset to all ones using bitwise complement of zero
+  port data_out: out pipe_reg<UInt<WIDTH>, 1> reset rst => (~((0).resize<WIDTH>()));
+
+  // Internal PRBS state: POLY_LENGTH stages, reset to all ones
+  reg prbs_r: UInt<POLY_LENGTH> reset rst => (~((0).resize<POLY_LENGTH>()));
+
+  // Local constants for indexing
+  local param POLY_HI: const = POLY_LENGTH - 1;
+  local param TAP_IDX: const = POLY_TAP - 1;
+
+  // Combinational generation of WIDTH successive PRBS bits (parallel output)
+  wire gen_bits: UInt<WIDTH>;
+  // iterative combinational walker: cur holds the evolving PRBS state
+  wire cur: UInt<POLY_LENGTH>;
+  wire final_state: UInt<POLY_LENGTH>;
+
+  comb
+    cur = prbs_r;
+    for i in 0..WIDTH-1
+      // output the bit shifted out (LSB) for this step
+      gen_bits[i] = cur[0];
+      // step the LFSR: new MSB = xor(taps), shift right
+      cur = { cur[POLY_HI] ^ cur[TAP_IDX], cur[POLY_HI:1] };
+    end for
+    final_state = cur;
+  end comb
+
+  // Sequential update: synchronous reset, update PRBS state and registered output
+  // The reset is declared on the regs/port above; do not duplicate the guard.
+  seq on clk rising
+    // advance the PRBS by WIDTH shifts and present the parallel bits
+    prbs_r <= final_state;
+    if CHECK_MODE == 0
+      // generator mode: output generated PRBS vector
+      data_out@1 <= gen_bits;
+    else
+      // checker mode: compare incoming data with expected PRBS; non-zero => error
+      data_out@1 <= data_in ^ gen_bits;
+    end if
+  end seq
+end module cvdp_prbs_gen

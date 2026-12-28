@@ -1,0 +1,3 @@
+I implemented car_parking_system.sv as requested.
+
+Design notes: asynchronous active-high reset; edge-detect on sensors (process on rising edges) with an FSM (Idle, Entry, Exit, Full). Internal counters use integer arithmetic to avoid mixed-width issues; outputs are truncated to the required bit-width. led_status = 1 when spaces available, 0 when full. 7-seg decoder outputs 7-bit vectors {A..G} with MSB = A and LSB = G. Parameter TOTAL_SPACES defaults to 12. Verilator lint passed and Icarus Verilog compiled the file.

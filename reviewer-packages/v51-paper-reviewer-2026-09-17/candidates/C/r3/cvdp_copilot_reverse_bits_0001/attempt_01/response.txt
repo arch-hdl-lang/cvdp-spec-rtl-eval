@@ -1,0 +1,1 @@
+I've saved ./reverse_bits.arch and validated it with `arch check`, `arch build`, and Verilator linting. Design: a combinational module that assigns num_out[31-i] = num_in[i] in a comb for-loop, producing the bit-reversed 32-bit output.

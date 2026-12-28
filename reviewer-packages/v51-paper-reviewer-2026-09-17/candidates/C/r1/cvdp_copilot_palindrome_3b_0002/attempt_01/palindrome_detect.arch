@@ -1,0 +1,38 @@
+module palindrome_detect
+  param N: const = 3;
+
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Sync, High>;
+  port bit_stream: in Bool;
+  port palindrome_detected: out Bool;
+
+  // local parameter for the counter width (needs to count up to N)
+  local param COUNT_W: const = $clog2(N + 1);
+
+  // shift register holding the most recent N bits (MSB = oldest)
+  reg shift_r: UInt<N> reset reset => 0 sync high;
+
+  // count of how many bits have been received (saturates at N)
+  reg count_r: UInt<COUNT_W> reset reset => 0 sync high;
+
+  // N as the same typed width as the counter to avoid width-expansion on comparisons
+  let N_u: UInt<COUNT_W> = N.resize<COUNT_W>();
+
+  default seq on clk rising;
+
+  seq
+    // shift in new bit each cycle
+    shift_r <= { shift_r[N-2:0], bit_stream };
+
+    // saturating increment until we have N received samples
+    if count_r < N_u
+      count_r <= count_r +% 1;
+    else
+      count_r <= count_r;
+    end if
+  end seq
+
+  // combinational output: valid only once we have at least N bits
+  let palindrome_detected = (count_r >= N_u) ? (shift_r[N-1] == shift_r[0]) : false;
+
+end module palindrome_detect

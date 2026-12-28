@@ -1,0 +1,3 @@
+Saved ./morse_encoder.arch and verified with `arch check` (OK). 
+
+Design notes: combinational encoder (comb block) maps uppercase ASCII A–Z and digits 0–9 to right-aligned 10-bit Morse sequences (dot=0, dash=1) and a 4-bit length; unsupported inputs yield zeros.

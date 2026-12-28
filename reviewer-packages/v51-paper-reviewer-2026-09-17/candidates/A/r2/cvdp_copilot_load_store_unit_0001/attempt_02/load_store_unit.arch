@@ -1,0 +1,158 @@
+//! ---
+//! spec_md: doc/specs/load_store_unit.md
+//! tags: [load_store_unit, lsu, memory, pipeline]
+//! ---
+//!
+//! Load Store Unit (LSU) for memory access stage between EX and data-cache.
+
+/// Load-store unit managing byte/halfword/word accesses with one-cycle request/response
+/// timing offsets between EX, data-cache and WB. Align-checking discards misaligned requests.
+module load_store_unit
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Bool;                   // active-low reset
+
+  // Data-cache interface
+  port dmem_req_o: out Bool;
+  port dmem_gnt_i: in Bool;
+  port dmem_req_addr_o: out UInt<32>;
+  port dmem_req_we_o: out Bool;
+  port dmem_req_be_o: out UInt<4>;
+  port dmem_req_wdata_o: out UInt<32>;
+  port dmem_rvalid_i: in Bool;
+  port dmem_rsp_rdata_i: in UInt<32>;
+
+  // Execution stage interface
+  port ex_if_req_i: in Bool;
+  port ex_if_we_i: in Bool;
+  port ex_if_type_i: in UInt<2>;   // 2'b10 word, 2'b01 half, 2'b00 byte
+  port ex_if_wdata_i: in UInt<32>;
+  port ex_if_addr_base_i: in UInt<32>;
+  port ex_if_addr_offset_i: in UInt<32>;
+  port ex_if_ready_o: out Bool;
+
+  // Writeback interface
+  port wb_if_rdata_o: out UInt<32>;
+  port wb_if_rvalid_o: out Bool;
+
+  // Internal registers
+  reg state_r: UInt<2>;
+  wire state_next: UInt<2>;
+
+  reg req_addr_r: UInt<32>;
+  reg req_wdata_r: UInt<32>;
+  reg req_be_r: UInt<4>;
+  reg req_we_r: Bool;
+  reg req_is_load_r: Bool;
+  reg rsp_rdata_r: UInt<32>;
+
+  // combinational wires
+  let eff_addr: UInt<32> = ex_if_addr_base_i +% ex_if_addr_offset_i;
+  let addr_lsb2: UInt<2> = eff_addr[1:0];
+  wire be_calc: UInt<4>;
+  wire accept_req: Bool;
+  let is_byte: Bool = ex_if_type_i == 0;
+  let is_half: Bool = ex_if_type_i == 1;
+  let is_word: Bool = ex_if_type_i == 2;
+
+  // combinational next-state and outputs
+  comb
+    // defaults
+    state_next = state_r;
+    dmem_req_o = false;
+    dmem_req_addr_o = 0;
+    dmem_req_we_o = false;
+    dmem_req_be_o = 0;
+    dmem_req_wdata_o = 0;
+    ex_if_ready_o = false;
+    wb_if_rvalid_o = false;
+    wb_if_rdata_o = rsp_rdata_r;
+
+    // compute BE
+    be_calc = 0;
+    if is_byte
+      match addr_lsb2
+        0 => be_calc = 4'b0001;
+        1 => be_calc = 4'b0010;
+        2 => be_calc = 4'b0100;
+        3 => be_calc = 4'b1000;
+      end match
+    elsif is_half
+      match addr_lsb2
+        0 => be_calc = 4'b0011;
+        2 => be_calc = 4'b1100;
+      end match
+    elsif is_word
+      if addr_lsb2 == 0
+        be_calc = 4'b1111;
+      else
+        be_calc = 4'b0000;
+      end if
+    else
+      be_calc = 4'b0000;
+    end if
+
+    accept_req = ex_if_req_i && (be_calc != 0);
+
+    // state machine
+    if state_r == 2'd0 // IDLE
+      ex_if_ready_o = true;
+      if accept_req
+        state_next = 2'd1; // SEND
+      end if
+    elsif state_r == 2'd1 // SEND
+      dmem_req_o = true;
+      dmem_req_addr_o = req_addr_r;
+      dmem_req_we_o = req_we_r;
+      dmem_req_be_o = req_be_r;
+      dmem_req_wdata_o = req_wdata_r;
+      ex_if_ready_o = false; // deassert ready one cycle after acceptance
+      if (dmem_gnt_i && req_we_r)
+        state_next = 2'd3; // DONE
+      else
+        state_next = 2'd2; // WAIT
+      end if
+    elsif state_r == 2'd2 // WAIT
+      dmem_req_o = false;
+      ex_if_ready_o = false;
+      if ((req_we_r && dmem_gnt_i) || (!req_we_r && dmem_rvalid_i))
+        state_next = 2'd3; // DONE
+      end if
+    elsif state_r == 2'd3 // DONE
+      ex_if_ready_o = true;
+      if req_is_load_r
+        wb_if_rvalid_o = true;
+        wb_if_rdata_o = rsp_rdata_r;
+      end if
+      state_next = 2'd0; // IDLE
+    end if
+  end comb
+
+  // sequential: state and registers
+  seq on clk rising
+    if rst_n == 0
+      state_r <= 2'd0;
+      req_addr_r <= 0;
+      req_wdata_r <= 0;
+      req_be_r <= 0;
+      req_we_r <= false;
+      req_is_load_r <= false;
+      rsp_rdata_r <= 0;
+    else
+      state_r <= state_next;
+      // capture request in IDLE when accepted
+      if state_r == 2'd0 && accept_req
+        req_addr_r <= ex_if_addr_base_i +% ex_if_addr_offset_i;
+        req_wdata_r <= ex_if_wdata_i;
+        req_be_r <= be_calc;
+        req_we_r <= ex_if_we_i;
+        req_is_load_r <= !ex_if_we_i;
+      end if
+
+      // capture response data when rvalid for loads
+      if state_r == 2'd2 && dmem_rvalid_i && !req_we_r
+        rsp_rdata_r <= dmem_rsp_rdata_i;
+      end if
+    end if
+  end seq
+
+end module load_store_unit

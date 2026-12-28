@@ -1,0 +1,9 @@
+Done — I implemented a combinational ARCH module nbit_swizzling and verified it builds cleanly.
+
+Design decisions:
+- Combinational output (plain out port driven by let) as requested.
+- sel selects granularity: 0 → whole-word reverse, 1 → per-half, 2 → per-quarter, 3 → per-eighth.
+- DATA_WIDTH checked as a param (>=16 and multiple of 8) and used to derive HALF/QUARTER/EIGHTH as local params so loops use compile-time sizes.
+- Implemented per-section bit-reversal with nested for loops (no .reverse(), compatible with Icarus).
+
+Files written: ./nbit_swizzling.arch (compiled to nbit_swizzling.sv successfully).

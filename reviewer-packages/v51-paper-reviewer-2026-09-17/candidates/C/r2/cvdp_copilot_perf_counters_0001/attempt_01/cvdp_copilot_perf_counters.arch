@@ -1,0 +1,41 @@
+module cvdp_copilot_perf_counters
+  // Parameterizable performance counter with software-readable latch-and-clear
+  param CNT_W: const = 8;
+
+  // Ports
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port sw_req_i: in Bool;
+  port cpu_trig_i: in Bool;
+  port p_count_o: out UInt<CNT_W>;
+
+  // Stored counter (asynchronous active-high reset)
+  reg count_r: UInt<CNT_W> reset reset => 0;
+
+  // Combinational read-side: expose count only while software requests it;
+  // otherwise drive zero (visible between clock edges as required).
+  comb
+    p_count_o = sw_req_i ? count_r : 0;
+  end comb
+
+  // Small typed combinational helper to ensure arithmetic widths match
+  let inc: UInt<CNT_W> = cpu_trig_i ? 1 : 0;
+
+  // Default clock for sequential region
+  default seq on clk rising;
+
+  // Sequential update: on every rising edge, either clear (on sw read)
+  // or accumulate a wrapping increment when cpu_trig_i is asserted.
+  seq
+    if sw_req_i
+      // Software is reading: present count this cycle (via comb) and
+      // reset the stored counter for the next window. If a trigger
+      // arrives concurrently, start the new window at 1.
+      count_r <= inc;
+    else
+      // No software read: accumulate events modulo 2**CNT_W.
+      count_r <= count_r +% inc;
+    end if
+  end seq
+
+end module cvdp_copilot_perf_counters

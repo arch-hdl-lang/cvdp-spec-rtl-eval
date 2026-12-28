@@ -1,0 +1,66 @@
+//! ---
+//! spec_md: doc/specs/fibonacci_series.md
+//! tags: [fibonacci, overflow, sequence]
+//! refs:
+//!   - "cvdp_copilot_fibonacci_series_0001"
+//! ---
+//!
+//! 32-bit Fibonacci series generator with overflow detection and automatic restart.
+
+/// 32-bit Fibonacci series generator.
+///
+/// Generates F(0)=0, F(1)=1 and updates every rising clock edge. Detects 33-bit overflow
+/// on the next sum; asserts overflow_flag one cycle after detection to expose the last
+/// valid 32-bit Fibonacci value on fib_out, then restarts the sequence automatically.
+module fibonacci_series
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async,High>;
+  port fib_out: out UInt<32>;
+  port overflow_flag: out Bool;
+
+  //! Design-note: registers follow the spec: RegA holds the current Fibonacci value
+  //! visible on fib_out; RegB holds the next Fibonacci value candidate.
+
+  reg RegA: UInt<32> reset rst => 0;
+  reg RegB: UInt<32> reset rst => 1;
+
+  // Control flags for multi-cycle overflow handling
+  reg overflow_detected: Bool reset rst => false; // set in the cycle where next sum will overflow
+  reg overflow_flag_r: Bool reset rst => false;    // asserted one cycle after detection
+  reg restart_pending: Bool reset rst => false;    // when set, perform restart on next cycle
+
+  // Compute modular 32-bit sum and unsigned carry detection
+  let next_low: UInt<32> = RegA +% RegB;
+  let carry: Bool = (next_low < RegA) || (next_low < RegB);
+
+  // Output: fib_out presents the current Fibonacci number (RegA)
+  let fib_out = RegA;
+  let overflow_flag = overflow_flag_r;
+
+  default seq on clk rising;
+  seq
+    // Apply restart when pending: reset sequence to F0/F1 and clear flags
+    if restart_pending
+      RegA <= 0;
+      RegB <= 1;
+      overflow_detected <= false;
+      overflow_flag_r <= false;
+      restart_pending <= false;
+
+    // This cycle: assert overflow_flag and schedule restart next cycle.
+    elsif overflow_detected
+      overflow_flag_r <= true;
+      // hold the last valid Fibonacci number in RegA; schedule restart next cycle
+      restart_pending <= true;
+
+    // Normal update path: compute next Fibonacci and, if carry (overflow will occur
+    // for the following next), mark overflow_detected but still perform the update so
+    // the last valid 32-bit Fibonacci value appears on fib_out.
+    else
+      RegA <= RegB;
+      RegB <= next_low;
+      overflow_detected <= carry;
+    end if
+  end seq
+
+end module fibonacci_series

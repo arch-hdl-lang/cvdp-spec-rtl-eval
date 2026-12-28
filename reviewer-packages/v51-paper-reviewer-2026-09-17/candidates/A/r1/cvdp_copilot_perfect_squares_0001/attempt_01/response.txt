@@ -1,0 +1,11 @@
+I've written and type-checked perfect_squares_generator.arch and built/linted the generated SV.
+
+Design decisions (brief):
+- Outputs successive perfect squares using the incremental identity next = curr + 2*k + 1; maintains k (UInt<17>) and a registered output sqr_o (out pipe_reg<UInt<32>,1>).
+- Async active-high reset (reset) initializes sqr_o = 1 and k = 1 so the next rising edge produces 4, then 9, etc.
+- Overflow protection: compute the next value in a wider intermediate and saturate sqr_o to 32'hFFFFFFFF when any high bit above bit 31 would be set; once saturated the output is held at 0xFFFFFFFF.
+- Width-safe arithmetic: used a small k_term (2*k+1) and widened operands only as needed, and used wrapping (+%) where appropriate to keep register widths stable and avoid Verilator width/lint warnings.
+
+Arch advice: I queried arch_advise (feature=true) for a perfect-squares-style generator; a prior Fibonacci-style lesson showed detecting 33-bit overflow and saturating the final value — that influenced using a wider intermediate and explicit overflow detection before assignment.
+
+The ARCH file is saved as ./perfect_squares_generator.arch and successfully built/linted into perfect_squares_generator.sv.

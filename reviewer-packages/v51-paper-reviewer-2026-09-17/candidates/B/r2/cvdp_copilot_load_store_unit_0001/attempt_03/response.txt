@@ -1,0 +1,9 @@
+Diagnosis: I inspected feedback_02.txt (attempt 2) and the RTL. The failing symptom was "dmem_req_o must be deasserted" — dmem_req_o stayed asserted when the harness expected it deasserted.
+
+Reset check: reset is asynchronous active-low and the design resets all state and outputs on !rst_n; ex_if_ready_o is asserted after reset. Reset behavior matched the spec.
+
+Hypothesis: if the data-cache asserts dmem_gnt_i in the same clock cycle the LSU accepts the request, the original code could miss the grant because waiting_grant is only set at the end of that clock edge. Missing that pulse leaves dmem_req_r (and thus dmem_req_o) asserted indefinitely.
+
+Change made: when accepting an EX request, the LSU now samples dmem_gnt_i immediately and sets grant_seen if dmem_gnt_i is high in that same cycle, ensuring the grant is processed and dmem_req_* will be cleared on the following clock edge. This fixes the race where a grant coincides with request issuance.
+
+Verification: re-linted (verilator --lint-only -Wall ./load_store_unit.sv) and recompiled locally with iverilog (no errors). The repair_ledger.md was updated with the hypothesis and the applied fix.

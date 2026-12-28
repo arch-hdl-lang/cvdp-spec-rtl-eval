@@ -1,0 +1,5 @@
+Repair hypothesis: the tests failed because fib_out was 1 after reset (assertion “Expected 0, but got 1”), which matches the candidate mapping fib_out = RegB. The spec requires fib_out show F(0)=0 after reset, so fib_out should reflect RegA (F(n) = RegA) while RegB holds the next value.
+
+Fix applied: mapped fib_out to RegA (and left the overflow staging logic unchanged). I ran get_construct_syntax for module/seq, called arch_advise (no new guidance that changed the fix), then updated ./fibonacci_series.arch and rebuilt.
+
+Status: arch check/build succeed and the generated SV now assigns fib_out = RegA. I added ./repair_ledger.md recording the hypothesis, changes tried, and evidence.

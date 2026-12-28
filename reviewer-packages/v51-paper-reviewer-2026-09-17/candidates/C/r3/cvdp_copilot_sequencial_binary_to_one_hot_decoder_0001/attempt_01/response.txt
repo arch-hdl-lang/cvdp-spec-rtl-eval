@@ -1,0 +1,3 @@
+I've created binary_to_one_hot_decoder_sequential.arch, type-checked and built it to SystemVerilog successfully.
+
+Design decisions: I implemented a parameterized sequential decoder that samples i_binary_in on i_clk rising and writes a registered one-hot to a 1-cycle output pipe (o_one_hot_out). The port uses an asynchronous active-low reset (i_rstb) that clears the register to zero. I guard out-of-range indices and zero-extend the index for width-safe comparisons to avoid downstream SV lint warnings.

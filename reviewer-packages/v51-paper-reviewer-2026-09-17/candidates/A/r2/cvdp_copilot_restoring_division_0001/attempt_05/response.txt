@@ -1,0 +1,14 @@
+Repair hypothesis and first check
+- Hypothesis: the evaluator sampled valid and outputs in the same cycle as the last subtraction; the previous candidate produced the final quotient/remainder and valid on different cycles (registered/one-cycle misalignment), causing WIDTH=4 tests to observe valid=0 when expected 1.
+- Reset check: I verified rst is active-low asynchronous per spec and all regs use reset rst => 0; reset behavior matches the specification.
+
+What I changed
+- Made quotient and remainder reflect the post-iteration (next) values combinationally when a division is running, by adding q_next and rem_next and driving outputs as (running ? q_next : q_r).
+- Made valid a combinational one-cycle condition: valid = running && (count_r == 0). This ensures valid is high in the same cycle the final quotient/remainder are produced.
+- Kept internal sequential behavior (sampling inputs on start, shifting, subtract/restore, count down) and preserved async active-low reset on all registers.
+
+Files updated
+- Overwrote ./restoring_division.arch with the corrected candidate and rebuilt (arch check / arch build succeeded; only redundant reset-guard warnings remain).
+
+Next step
+- Re-run the black-box evaluation (the harness) to confirm the timing fix resolves the WIDTH=4 failure.

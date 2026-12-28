@@ -1,0 +1,3 @@
+Done — I implemented a parameterized, fully-combinational ARCH matrix multiplier in matrix_multiplier.arch and verified it with arch check, arch build, and Verilator lint.
+
+Design notes: I used a module (combinational) with parameters ROW_A, COL_A, ROW_B (constrained to equal COL_A), COL_B, INPUT_DATA_WIDTH, and OUTPUT_DATA_WIDTH (default =  evaluator formula). The inputs and output are flattened UInt vectors; element extraction/placement follows the flattening convention from the prompt (rows descending, columns descending, so a11 is LSB). Each output element accumulates products in an OUTPUT_DATA_WIDTH accumulator to avoid overflow; all logic is in a single comb block so outputs update immediately on input changes.

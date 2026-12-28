@@ -1,0 +1,7 @@
+Done. I implemented a fully combinational ARCH module qam16_mapper_interpolated that:
+
+- Maps each 4-bit input symbol (packed LSB-first groups) into signed I/Q levels {-3,-1,1,3} using the MSBs (I) and LSBs (Q).
+- Computes interpolated I/Q values for each adjacent pair using arithmetic right-shift (average), sizing intermediates to avoid overflow.
+- Packs outputs in the order: first mapped symbol, interpolated value, second mapped symbol for each pair, producing (N + N/2) entries per I/Q port.
+
+I checked (arch check), built (arch build → qam16_mapper_interpolated.sv) and linted the generated SV with Verilator; no errors. The source is saved as ./qam16_mapper_interpolated.arch.

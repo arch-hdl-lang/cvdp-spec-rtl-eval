@@ -1,0 +1,74 @@
+//! ---
+//! spec_md: doc/specs/cvdp_prbs_gen.md
+//! tags: [prbs, lfsr, checker]
+//! ---
+//!
+//! PRBS generator/checker (parallel WIDTH-bit per-cycle output). Parameterizable
+//! polynomial length and tap; supports GENERATOR (CHECK_MODE=0) and CHECKER (1).
+
+/// PRBS generator/checker top-level module.
+/// Emits WIDTH bits per cycle by advancing an LFSR WIDTH steps each clock.
+module cvdp_prbs_gen
+  param CHECK_MODE: const = 0;
+  param POLY_LENGTH: const = 31;
+  param POLY_TAP: const = 3;
+  param WIDTH: const = 16;
+
+  port clk: in Clock<SysDomain>;
+  port rst: in Bool;                     // synchronous active-high reset
+  port data_in: in UInt<WIDTH>;
+  port data_out: out UInt<WIDTH>;
+
+  // PRBS state register (LFSR).
+  reg prbs_state: UInt<POLY_LENGTH>;
+
+  // convenience all-ones constants sized to parameters
+  let ones_poly: UInt<POLY_LENGTH> = (~0).resize<POLY_LENGTH>();
+  let ones_word: UInt<WIDTH> = (~0).resize<WIDTH>();
+
+  /// Compute WIDTH output bits by stepping the LFSR WIDTH times.
+  function prbs_word(s: UInt<POLY_LENGTH>) -> UInt<WIDTH>
+    let tmp: UInt<POLY_LENGTH> = s;
+    let res: UInt<WIDTH> = 0;
+    for i in 0..WIDTH-1
+      // take the current LSB as the output bit, then advance the LFSR
+      let bit0: UInt<1> = unsigned(tmp[0]);
+      let shifted: UInt<WIDTH> = bit0.resize<WIDTH>() << i;
+      let res: UInt<WIDTH> = res | shifted;
+      let fb: Bool = tmp[POLY_LENGTH - 1] ^ tmp[POLY_TAP - 1];
+      let next: UInt<POLY_LENGTH> = {fb, tmp[POLY_LENGTH - 1 : 1]};
+      let tmp: UInt<POLY_LENGTH> = next;
+    end for
+    return res;
+  end function prbs_word
+
+  /// Advance the LFSR state by WIDTH steps and return the resulting state.
+  function prbs_advance(s: UInt<POLY_LENGTH>) -> UInt<POLY_LENGTH>
+    let tmp: UInt<POLY_LENGTH> = s;
+    for i in 0..WIDTH-1
+      let fb: Bool = tmp[POLY_LENGTH - 1] ^ tmp[POLY_TAP - 1];
+      let next: UInt<POLY_LENGTH> = {fb, tmp[POLY_LENGTH - 1 : 1]};
+      let tmp: UInt<POLY_LENGTH> = next;
+    end for
+    return tmp;
+  end function prbs_advance
+
+  // combinational views derived from current state
+  let expected_word: UInt<WIDTH> = prbs_word(prbs_state);
+  let next_state: UInt<POLY_LENGTH> = prbs_advance(prbs_state);
+
+  default seq on clk rising;
+  seq
+    if rst
+      // synchronous reset: state set to all ones
+      prbs_state <= ones_poly;
+    else
+      // update state each cycle
+      prbs_state <= next_state;
+    end if
+  end seq
+
+  // Output: during reset present all-ones; otherwise generator or checker result.
+  let comb_out: UInt<WIDTH> = rst ? ones_word : (CHECK_MODE == 0 ? expected_word : (data_in ^ expected_word));
+  let data_out = comb_out;
+end module cvdp_prbs_gen

@@ -1,0 +1,74 @@
+/// Factorial FSM: accepts a 5-bit input and computes its factorial in N cycles
+/// where N is the input value. Async active-low reset `arst_n`.
+fsm factorial
+  port clk: in Clock<SysDomain>;
+  port arst_n: in Reset<Async, Low>;
+  port num_in: in UInt<5>;
+  port start: in Bool;
+  port busy: out Bool;
+  port done: out pipe_reg<Bool, 1> reset arst_n => 0;
+  port fact: out pipe_reg<UInt<64>, 1> reset arst_n => 0;
+
+  // counter width: needs to hold 0..31 -> 6 bits
+  local param COUNT_W: const = 6;
+
+  // datapath registers
+  reg iter_r: UInt<COUNT_W> reset arst_n => 0;
+  reg prod_r: UInt<64> reset arst_n => 1;
+
+  default
+    comb
+      // default outputs: not busy unless BUSY state sets it
+      busy = false;
+    end comb
+  end default
+
+  state [IDLE, BUSY, DONE]
+
+  default state IDLE;
+
+  state IDLE
+    // accept a one-cycle start pulse when not busy
+    // if input is zero, skip BUSY and go to DONE next cycle; otherwise enter BUSY
+    -> DONE when start and num_in == 0;
+    -> BUSY when start and num_in != 0;
+
+    seq on clk rising
+      if start
+        // capture inputs and initialize datapath; multiplication begins in BUSY cycles
+        iter_r <= num_in.resize<COUNT_W>();
+        prod_r <= 1;
+      end if
+    end seq
+  end state IDLE
+
+  state BUSY
+    comb
+      busy = true;
+    end comb
+
+    // when the iterator is 1 we perform the final multiply this cycle and move to DONE
+    -> DONE when iter_r == 1;
+
+    seq on clk rising
+      // compute next product and decrement iterator each cycle
+      prod_r <= prod_r *% iter_r.resize<64>();
+      iter_r <= (iter_r -% 1).resize<COUNT_W>();
+
+      // on the final BUSY cycle (iter_r == 1) schedule outputs to appear next cycle
+      if iter_r == 1
+        fact@1 <= prod_r *% iter_r.resize<64>();
+        done@1 <= true;
+      end if
+    end seq
+  end state BUSY
+
+  state DONE
+    comb
+      // single-cycle DONE state: present outputs (they were scheduled), then return to IDLE
+      busy = false;
+    end comb
+    -> IDLE;
+  end state DONE
+
+end fsm factorial

@@ -1,0 +1,13 @@
+Repair hypothesis: the generator emitted the pre-update PRBS (all-ones seed) so the first-cycle output was wrong, and the checker compared against the current state rather than the next (shifted) PRBS — causing mismatches/Xs. Reset behavior matched the spec (synchronous active-high), so I did not change it.
+
+Change made (written to ./cvdp_prbs_gen.arch)
+- Compute combinational next_prbs = {feedback, prbs[POLY_LENGTH-1:1]} (fb declared as UInt<1>).
+- Generator (CHECK_MODE==0): prbs <= next_prbs; data_out <= next_prbs[WIDTH-1:0] (emit post-shift state).
+- Checker (CHECK_MODE==1): compare data_in to next_prbs[WIDTH-1:0] and then load data_in into prbs.
+- Kept synchronous active-high reset initializing state and output to all ones.
+
+Build/lint: arch build_and_lint succeeded and SV was emitted.
+
+arch_advise: ran arch_advise with query "prbs lfsr generator checker next state (feature=true)"; returned matches referencing the module (no change to the chosen approach).
+
+I updated repair_ledger.md recording the hypothesis, change tried, and evidence.

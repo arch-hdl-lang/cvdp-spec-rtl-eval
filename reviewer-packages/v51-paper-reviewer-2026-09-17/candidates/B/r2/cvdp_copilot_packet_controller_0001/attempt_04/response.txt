@@ -1,0 +1,10 @@
+Repair hypothesis: tx_start_o was being driven from registered outputs which introduced an extra-cycle latency and prevented the testbench handshake from seeing the start pulse in time. I also removed `unique` case qualifiers to avoid tool warnings.
+
+What I changed:
+- Replaced `unique case` with plain `case`.
+- Drive tx_start_o and tx_data_8_o directly from the combinational TX control (tx_start_r, tx_data_r) via an always_comb assignment so the start signal is visible without an extra registered cycle.
+- Kept the FSM, checksum, and response-byte latching logic intact.
+
+Reset behavior: verified active-high asynchronous reset is implemented; state, counters, buffers, and outputs are cleared on rst as specified.
+
+I ran verilator --lint-only and iverilog -g2012 locally and the file compiles (only minor tool warnings removed). The updated RTL is saved to ./packet_controller.sv.

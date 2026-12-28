@@ -1,0 +1,5 @@
+Hypothesis: the previous design produced a combinational detection from registers that were updated on the same clock edge, causing a race between register updates and combinational evaluation and producing intermittent false positives/negatives. Reset behavior in the prior candidate already matched the spec (synchronous, active-high), so I did not change reset timing or polarity.
+
+Fix/decisions: I made the design fully synchronous: compute next_shift combinationally from the current shift register and incoming bit, derive the palindrome result from that next_shift, then register both the N-bit shift register and the palindrome output on the rising clock with a synchronous active-high reset. This ensures the output deterministically reflects the post-shift 3-bit window in the same clock cycle. Verilator lint (--lint-only -Wall) passes and iverilog (SV mode) accepts the file.
+
+The updated implementation is saved as ./palindrome_detect.sv.

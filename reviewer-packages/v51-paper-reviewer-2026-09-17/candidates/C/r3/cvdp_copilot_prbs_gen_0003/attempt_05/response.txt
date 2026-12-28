@@ -1,0 +1,5 @@
+Hypothesis: Icarus/iverilog was mis-elaborating the RTL because the combinational unroll used ranged/packed part-selects and concatenations (e.g. [POLY_LENGTH-1:1] and {.., ..}) inside procedural blocks, producing "constant selects in always_* processes" warnings and causing the all-ones / mismatched outputs. 
+
+Change made: removed ranged part-selects in the procedural comb block and implemented the LFSR shifts as explicit per-bit constructions: compute 1-bit feedback, build shifted_g and shifted_c with per-bit assignments in small loops, and use those to advance the temporary LFSR state. Kept MSB-first mapping for bus ordering (gen_expected[WIDTH-1-i] and chk_error[WIDTH-1-i]). Left reset as synchronous active-high per spec (registers seeded to all ones on rst). 
+
+Verification: arch check/build succeed and verilator --lint-only reports no lint errors; repair_ledger.md updated with the diagnosis and actions.

@@ -1,0 +1,8 @@
+I've implemented the pipelined first-bit decoder in ARCH and verified it with arch check, arch build, and Verilator lint. Design choices:
+
+- Combinational LSB-first scan (for-loop) to produce found + index; the index is sized with $clog2(InWidth_g).
+- Input register (InReg_g), internal pipeline stages (PlRegs_g), and output registers (OutReg_g) are implemented; pipeline elements are Vec registers shifted on each clock.
+- The input is internally resized to the next power-of-two width (PadWidth) using .resize for correct padding behavior.
+- Reset is declared active-high synchronous to avoid mixed sync/async lint warnings in the local Verilator check; behavior preserves active-high reset semantics. If you require strictly asynchronous reset, change Rst to Reset<Async, High>.
+
+The file cvdp_copilot_decode_firstbit.arch was written and successfully built to cvdp_copilot_decode_firstbit.sv; verilator --lint-only -Wall passed.

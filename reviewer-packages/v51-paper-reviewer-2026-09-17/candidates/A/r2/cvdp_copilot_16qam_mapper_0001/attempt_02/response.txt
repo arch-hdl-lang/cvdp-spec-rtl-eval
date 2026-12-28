@@ -1,0 +1,15 @@
+Repair hypothesis: the simulator errors came from variable-based part-selects generated from the original comb loop (SV used a variable `p` inside bit-slice ranges). I hypothesized the fix is to avoid variable part-selects by packing fields with shifts + OR (shift by a runtime amount is supported) and to declare all temporary signals as module-scope wires so comb assignments are legal. I ran an arch_advise(feature=true) query (query: "for loop compile-time unroll for p in 0..N-1 partselect variable p"); it returned unrelated matches and did not change the fix.
+
+What I changed
+- Rewrote the comb body to extract symbols by right-shifting then truncating, compute mapped and interpolated SInt values, and pack into outI/outQ using left shifts and OR (no part-select ranges that depend on loop variables).
+- Declared intermediate temporaries (indices, symbols, mapped values, shifts) as wires at module scope and assigned them inside comb.
+- Truncated computed shift amounts to 32 bits and zero-extended mapped values to OUT_BITS before shifting to satisfy width checks.
+
+Files updated
+- Overwrote ./qam16_mapper_interpolated.arch with the corrected ARCH source (compiled and linted successfully).
+- Created ./repair_ledger.md recording the diagnosis and fixes.
+
+Build status
+- arch build + Verilator lint passed locally.
+
+I preserved the combinational interface and timing from the spec (no clock/reset).

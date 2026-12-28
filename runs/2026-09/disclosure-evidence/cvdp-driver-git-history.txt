@@ -1,0 +1,14 @@
+2cf31cc083032c24ef3db6876d5fd112ba1e183a 2026-09-16T22:16:58-07:00 Adapt packed array reads inside compound RHS expressions
+a6e1cec95f32152a42341f47064460192b0bcbed 2026-09-16T22:08:28-07:00 Preserve cascaded adder mismatch diagnostics for cocotb LogicArray
+68f3c11f663c238218144840058904d3cce650d1 2026-09-16T13:36:51-07:00 Handle packed-array reads in input function arguments
+d7b8ce8fd60fd8e0e502029121c1a5c59730af01 2026-09-14T23:34:27-07:00 temp
+525d26cdc54e98d15bb52f60c97ae4aaafce2dd5 2026-09-07T08:03:32-07:00 Lane B run 1 (CVDP, 50/50: first pass 31, final 42); tools/task5_report.py writes 10-results.md from the run artifacts; run.json keeps the original start across --resume
+b9bcb856d62dc84640b4b54cb22bf715e4b26b54 2026-09-07T01:33:12-07:00 run_lane.py: resumed attempts rebuild feedback through blackbox_text too
+e53414b32c77dd9922a4c7662c63a8f08c59faea 2026-09-07T01:32:58-07:00 run_lane.py: stop launching attempts after a driver error (parallel runs), set aside unfinished attempt dirs on --resume, log the error text
+46378e29def36ae0918a12499de121f5e6519fc1 2026-09-06T22:46:18-07:00 Lane A MCP compiler behind a per-store flock (arch-locked): arch-com's events.jsonl rewrite is not concurrency-safe
+51cb87ef878f78c3a8dee04a28af78510c0175b3 2026-09-06T21:39:11-07:00 run_lane.py: rewrite /private/var scratch paths in feedback; refresh driver.diff
+5f76cb11f170ac8425b26f1cf4c6e4a3ae363221 2026-09-06T21:38:41-07:00 run_lane.py: feed back the evaluator's stdout/stderr tails (not the record line), run the gate compiler with ARCH_NO_LEARN=1, substitute scratch paths before withholding lines
+5ec7cb7f449d6df27a996f59d3b9dbb03f9ac038 2026-09-06T21:30:05-07:00 TASK5 prep: per-attempt Claude Code driver, multi-seed gate on fresh candidates, lane prompts, stack pin (runs/2026-09)
+f2a189452ecfa251e7ed5e44bcb626ecabeaa350 2026-09-06T20:39:39-07:00 Evaluator: --seed / CVDP_RANDOM_SEED makes every harness random draw reproducible (container, pytest process, clock-reseeding harnesses); tools/reverify.py --seeds gates on all seeds passing
+45c0928dc4ced3beb3eb6cd36971d65379895003 2026-09-06T00:47:08-07:00 Input-init shim: pick the body indent from the first non-comment statement; tolerate trailing comments and CRLF (88/88 cocotb tests covered)
+a61978685dd3f7225361cf5c80728a95117edccc 2026-09-06T00:39:42-07:00 Evaluator shim: drive never-driven DUT inputs to 0 at the start of every cocotb test (both runtimes, both lanes); document the harness nondeterminism it removes

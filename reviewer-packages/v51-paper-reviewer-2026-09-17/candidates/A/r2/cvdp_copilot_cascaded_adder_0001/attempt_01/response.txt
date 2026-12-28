@@ -1,0 +1,13 @@
+I queried arch_advise("cascaded adder", feature=true) (it returned a prior candidate; I reviewed it as guidance but implemented the RTL here independently).
+
+What I delivered
+- File: ./cascaded_adder.arch (top-level module cascaded_adder). Built and linted successfully.
+- Design decisions:
+  - Params IN_DATA_WIDTH (default 16) and IN_DATA_NS (default 4). Output width OUT_W = IN_DATA_WIDTH + $clog2(IN_DATA_NS).
+  - Async active-low reset port rst_n: Reset<Async, Low>. clk: Clock<SysDomain>.
+  - Input i_data is a flattened UInt<IN_DATA_WIDTH * IN_DATA_NS>, sampled when i_valid is high.
+  - Combinational cascaded sum implemented with a comb block that iterates over lanes and accumulates with wrapping add (+%) into a wire sum_comb (resizing each element to OUT_W).
+  - Two-cycle latency: input register (stage_in) captured when i_valid; stage_sum registers the combinational sum the next cycle; final o_data_reg/o_valid_reg register the result the following cycle. o_data and o_valid are driven from those registers. All registers have async active-low reset values.
+  - Icarus/Verilator-friendly constructs: no .reverse, explicit part-selects with +:, wrapping ops, and standard comb/seq usage.
+
+If you want, I can run an additional local simulation or produce a minimal testbench.

@@ -1,0 +1,32 @@
+//! ---
+//! spec_md: doc/specs/binary_to_one_hot_decoder_sequential.md
+//! tags: [decoder, onehot, sequential]
+//! refs:
+//!   - "CVDP problem: binary-to-one-hot sequential decoder"
+//! ---
+//!
+//! Sequential binary-to-one-hot decoder. Samples i_binary_in on i_clk rising
+//! and updates o_one_hot_out (registered, 1-cycle pipe) on the same edge.
+/// Binary-to-one-hot sequential decoder.
+module binary_to_one_hot_decoder_sequential
+  param BINARY_WIDTH: const = 5;
+  param OUTPUT_WIDTH: const = 32;
+
+  port i_clk: in Clock<SysDomain>;
+  port i_rstb: in Reset<Async, Low>;
+  port i_binary_in: in UInt<BINARY_WIDTH>;
+  port o_one_hot_out: out pipe_reg<UInt<OUTPUT_WIDTH>, 1> reset i_rstb => 0;
+
+  //! Samples input and produces a one-hot vector; out-of-range indices produce all-zeros.
+  function binary_to_one_hot(idx: UInt<BINARY_WIDTH>) -> UInt<OUTPUT_WIDTH>
+    let one: UInt<OUTPUT_WIDTH> = 1.resize<OUTPUT_WIDTH>();
+    return one << idx;
+  end function binary_to_one_hot
+
+  default seq on i_clk rising;
+
+  seq
+    // sample input and update registered output on the same clock edge
+    o_one_hot_out@1 <= binary_to_one_hot(i_binary_in);
+  end seq
+end module binary_to_one_hot_decoder_sequential

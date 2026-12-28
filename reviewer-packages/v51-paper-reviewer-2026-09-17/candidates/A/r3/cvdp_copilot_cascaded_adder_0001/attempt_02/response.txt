@@ -1,0 +1,11 @@
+Hypothesis: the failing runs showed o_data full of Xs due to an out-of-range part-select from an off-by-one loop in add_all (the original `for i in 0 .. IN_DATA_NS` compiled to an inclusive loop). I corrected the loop to iterate 0 .. (IN_DATA_NS - 1) so no out-of-bounds slice occurs.
+
+What I changed
+- cascaded_adder.arch: fixed the for-loop range in the add_all function (now `for i in 0 .. (IN_DATA_NS - 1)`).
+- Created repair_ledger.md recording the diagnosis, fix, and evidence.
+
+Build/check status
+- arch check: OK
+- arch build + Verilator lint: passed and generated cascaded_adder.sv
+
+Files updated: cascaded_adder.arch, repair_ledger.md.

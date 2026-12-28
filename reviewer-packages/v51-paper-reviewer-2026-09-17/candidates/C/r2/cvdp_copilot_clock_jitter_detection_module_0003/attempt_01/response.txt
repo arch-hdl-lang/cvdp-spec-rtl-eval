@@ -1,0 +1,10 @@
+I've added clock_jitter_detection_module.arch and verified it builds.
+
+Design decisions:
+- Synchronous design sampled on posedge clk; system_clk is sampled and a rising edge is detected when prev sampled = 0 and system_clk = 1.
+- The first observed rising edge establishes the baseline (no check). Each subsequent rising edge completes an interval measured in clk cycles (edge_count); that interval is compared to JITTER_THRESHOLD with ±1 tolerance. If the absolute difference > 1 the module pulses jitter_detected high for one clk cycle.
+- Synchronous reset clears counters, flags, and output. The previous interval is stored in edge_count_r (observable to tools) when an interval completes.
+
+Files produced:
+- ./clock_jitter_detection_module.arch (top-level ARCH module)
+- Verified with arch check, arch build, and verilator lint-only.

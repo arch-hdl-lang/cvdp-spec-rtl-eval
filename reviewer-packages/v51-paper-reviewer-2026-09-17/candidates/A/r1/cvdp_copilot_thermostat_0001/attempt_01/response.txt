@@ -1,0 +1,10 @@
+I ran an ARCH advice query ("fsm fault enable reset active-low") — it returned related FSM/module examples but did not change the approach.
+
+I've implemented the design as a top-level FSM named thermostat and type-checked + linted it. File: thermostat.arch (compiled to thermostat.sv). Design decisions in brief:
+- Top-level fsm (thermostat) with Reset<Async, Low> and Clock<SysDomain>.
+- Outputs are registered pipe_reg<...,1> (synchronous to i_clk, async reset low) as requested.
+- Faults are latched (fault_latched) when i_fault is asserted and cleared by i_clr; while fault or latched-fault (or i_enable==0) all outputs are forced 0.
+- FSM transitions follow the specified priority: disable / clear→AMBIENT, then cold checks (full→med→low), then hot checks (full→med→low), otherwise AMBIENT.
+- o_state is a 3-bit registered encoding per the state mapping; o_fan is active if any heater/aircon output is active or i_fan_on, subject to overrides.
+
+If you want, I can run any further checks, produce the generated SystemVerilog, or adjust output timing (e.g. make outputs combinational instead of registered).

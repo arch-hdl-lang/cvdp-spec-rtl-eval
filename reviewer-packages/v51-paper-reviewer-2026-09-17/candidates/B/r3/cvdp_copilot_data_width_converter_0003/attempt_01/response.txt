@@ -1,0 +1,3 @@
+I've created data_width_converter.sv, linted it with Verilator, and compiled it with Icarus Verilog successfully.
+
+Design decisions: asynchronous active-high reset, require four consecutive data_valid cycles (a low data_valid clears progress), accumulate by shifting a 128-bit buffer left 32 bits and OR-ing the new 32-bit sample (zero-extended) so the first sample becomes the most-significant 32 bits. The output is asserted valid for one clock cycle when the fourth sample arrives.

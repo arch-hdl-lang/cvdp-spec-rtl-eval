@@ -1,0 +1,74 @@
+//! ---
+//! spec_md: doc/specs/cascaded_adder.md
+//! tags: [adder, pipeline, combinational]
+//! ---
+//!
+//! Cascaded adder: accepts a flattened vector of N elements and returns their
+//! cumulative sum. Two-cycle latency: input register + output register. Async
+//! active-low reset (rst_n).
+
+/// Cascaded adder module.
+///
+/// Registers the input on i_valid, sums the N elements combinationally, and
+/// presents the result one cycle later on o_data with o_valid asserted.
+module cascaded_adder
+  param IN_DATA_WIDTH: const = 16;
+  param IN_DATA_NS: const = 4;
+
+  // output width sized to hold full sum without overflow
+  local param OUT_W: const = IN_DATA_WIDTH + $clog2(IN_DATA_NS);
+
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+
+  port i_valid: in Bool;
+  port i_data: in UInt<IN_DATA_WIDTH * IN_DATA_NS>;
+
+  // registered 1-cycle-latency outputs (reset to 0 on async low reset)
+  port o_valid: out pipe_reg<Bool, 1> reset rst_n => false;
+  port o_data: out pipe_reg<UInt<OUT_W>, 1> reset rst_n => 0;
+
+  //! Module-local helper: sum a flattened vector of N elements.
+  function sum_flat(flat: UInt<IN_DATA_WIDTH * IN_DATA_NS>) -> UInt<OUT_W>
+    let result: UInt<OUT_W> = 0;
+    for i in 0..(IN_DATA_NS - 1)
+      // runtime part-select: start = i * IN_DATA_WIDTH
+      let start: UInt<32> = (i * IN_DATA_WIDTH);
+      let elem: UInt<IN_DATA_WIDTH> = flat[start +: IN_DATA_WIDTH];
+      let elem_ext: UInt<OUT_W> = elem.zext<OUT_W>();
+      // use wrapping add to keep the accumulator width stable (OUT_W)
+      result = result +% elem_ext;
+    end for
+    return result;
+  end function sum_flat
+
+  // default asynchronous active-low reset applied to regs declared below
+  reg default: reset rst_n => 0;
+
+  // stage-1 registers: capture input when i_valid asserted
+  reg input_r: UInt<IN_DATA_WIDTH * IN_DATA_NS> reset rst_n => 0;
+  reg stage1_valid: Bool reset rst_n => false;
+
+  default seq on clk rising;
+
+  seq
+    // stage-2: when stage1_valid (old) is true, compute sum of the registered input
+    if stage1_valid
+      // sum the previously-registered input; result is scheduled into the output pipe_reg
+      o_data <= sum_flat(input_r);
+      o_valid <= true;
+    else
+      // drive outputs low when no valid input was present in prior stage
+      o_valid <= false;
+      // o_data left unchanged when o_valid false (could be assigned 0 if desired)
+    end if
+
+    // stage-1 capture: latch input when i_valid asserted (sampled this edge)
+    if i_valid
+      input_r <= i_data;
+    end if
+
+    // update stage1_valid for next-cycle use
+    stage1_valid <= i_valid;
+  end seq
+end module cascaded_adder

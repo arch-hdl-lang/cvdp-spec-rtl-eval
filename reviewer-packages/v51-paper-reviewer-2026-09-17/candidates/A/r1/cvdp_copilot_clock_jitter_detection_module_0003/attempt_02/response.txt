@@ -1,0 +1,10 @@
+Repair hypothesis: the evaluator observed no one-cycle jitter pulses because output timing and update semantics were ambiguous (registered output/pipeline timing). I made the reset explicit and changed the output handling so detection is sampled synchronously and scheduled with a fixed 1-cycle latency (pipe_reg@1) and the interval comparison uses unsigned wrapping arithmetic as intended.
+
+What I changed
+- Ensured synchronous reset clears all state including the output.
+- Implemented rising-edge detection (sample previous system_clk, compare to current).
+- Count clk cycles between rising edges into edge_count, store previous interval in edge_count_r.
+- Compare the measured interval against JITTER_THRESHOLD with an allowed ±1 tolerance; when deviation >1 assert jitter_detected for one clk cycle using a pipe_reg@1 assignment (fixed 1-cycle latency).
+- Preserved the required top-level name and ports.
+
+I updated ./clock_jitter_detection_module.arch and confirmed arch check/build succeed.

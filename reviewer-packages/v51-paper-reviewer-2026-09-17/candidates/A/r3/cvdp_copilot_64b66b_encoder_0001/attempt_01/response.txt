@@ -1,0 +1,3 @@
+Done — I wrote and compiled encoder_64b66b.arch.
+
+Design summary: a single-module 64b/66b encoder that implements the pure-data path. When encoder_control_in == 8'b00000000 the output (1-cycle latency) is {2'b01, encoder_data_in}; otherwise the output is {2'b10, 64'd0}. encoder_data_out is a 1-cycle pipe_reg (registered output) with active-high asynchronous reset that clears the output to zero. I queried arch_advise with "64b/66b encoder" (feature=true); returned matches confirming the same pure-data encoding semantics and influenced documentation/verification checks.

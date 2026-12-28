@@ -1,0 +1,70 @@
+//! ---
+//! spec_md: doc/specs/bcd_counter.md
+//! tags: [bcd, clock, rtc]
+//! refs:
+//!   - "CVDP: cvdp_copilot_bcd_counter_0001"
+//! ---
+//! 24-hour BCD clock: counts from 00:00:00 to 23:59:59 and wraps to 00:00:00.
+
+/// 24-hour BCD clock top-level module.
+module bcd_counter
+  //! Uses BCD digit counters; reset is active-high asynchronous. Outputs are 4-bit BCD digits.
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+
+  port ms_hr: out pipe_reg<UInt<4>, 1> reset rst => 0;
+  port ls_hr: out pipe_reg<UInt<4>, 1> reset rst => 0;
+
+  port ms_min: out pipe_reg<UInt<4>, 1> reset rst => 0;
+  port ls_min: out pipe_reg<UInt<4>, 1> reset rst => 0;
+
+  port ms_sec: out pipe_reg<UInt<4>, 1> reset rst => 0;
+  port ls_sec: out pipe_reg<UInt<4>, 1> reset rst => 0;
+
+  //! BCD counting semantics: ls_sec 0-9, ms_sec 0-5; ls_min 0-9, ms_min 0-5; hours 00..23.
+  default seq on clk rising;
+
+  seq
+    // increment seconds units
+    if ls_sec != 9
+      ls_sec <= ls_sec +% 1;
+    else
+      ls_sec <= 0;
+      // increment seconds tens
+      if ms_sec != 5
+        ms_sec <= ms_sec +% 1;
+      else
+        ms_sec <= 0;
+        // increment minutes units
+        if ls_min != 9
+          ls_min <= ls_min +% 1;
+        else
+          ls_min <= 0;
+          // increment minutes tens
+          if ms_min != 5
+            ms_min <= ms_min +% 1;
+          else
+            ms_min <= 0;
+            // increment hours with 24-hour wrap
+            if ms_hr == 2
+              if ls_hr != 3
+                ls_hr <= ls_hr +% 1;
+              else
+                // 23 -> 00
+                ls_hr <= 0;
+                ms_hr <= 0;
+              end if
+            else
+              if ls_hr != 9
+                ls_hr <= ls_hr +% 1;
+              else
+                ls_hr <= 0;
+                ms_hr <= ms_hr +% 1;
+              end if
+            end if
+          end if
+        end if
+      end if
+    end if
+  end seq
+end module bcd_counter

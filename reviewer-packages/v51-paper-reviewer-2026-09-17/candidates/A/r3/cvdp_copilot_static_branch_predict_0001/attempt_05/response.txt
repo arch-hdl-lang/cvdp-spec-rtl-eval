@@ -1,0 +1,3 @@
+Hypothesis: the harness drives a full-word register operand into register_addr_i, but my previous candidate declared it as UInt<5>, causing cocotb OverflowError when assigning large ints. Fix: widened register_addr_i from UInt<5> to UInt<32> so the testbench can drive a full-word value; left all predictor logic combinational and preserved fetch_valid_i PC-forwarding semantics.
+
+I called arch_advise with the overflow diagnostic query; it returned unrelated items and did not change the fix. I rebuilt and linted the design successfully with the ARCH toolchain. The updated file static_branch_predict.arch is saved.

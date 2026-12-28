@@ -1,0 +1,71 @@
+//! ---
+//! spec_md: doc/specs/dig_stopwatch.md
+//! tags: [stopwatch, timebase, clock-divider]
+//! ---
+//!
+//! Digital stopwatch: counts seconds and minutes and raises `hour` after one hour.
+/// Digital stopwatch top-level module.
+///
+/// Counts wall-clock seconds using an internal cycle counter derived from CLK_FREQ.
+module dig_stopwatch
+  param CLK_FREQ: const = 50000000;
+  local param COUNT_W: const = $clog2(CLK_FREQ);
+  local param TICK_MAX: UInt<COUNT_W> = (CLK_FREQ - 1).resize<COUNT_W>();
+
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port start_stop: in Bool;
+
+  port seconds: out UInt<6>;
+  port minutes: out UInt<6>;
+  port hour: out Bool;
+
+  // registers with asynchronous active-high reset
+  reg cyc_r: UInt<COUNT_W> reset reset => 0 async high;
+  reg sec_r: UInt<6> reset reset => 0 async high;
+  reg min_r: UInt<6> reset reset => 0 async high;
+  reg hour_r: Bool reset reset => 0 async high;
+
+  // Export current counters as combinational outputs
+  let seconds = sec_r;
+  let minutes = min_r;
+  let hour = hour_r;
+
+  default seq on clk rising;
+
+  seq
+    // If hour has been reached, hold at 1:00:00 until reset
+    if hour_r
+      cyc_r <= cyc_r; // explicit hold (no-op)
+      sec_r <= 0;
+      min_r <= 0;
+      hour_r <= 1;
+    else
+      // when paused (start_stop low) hold counters and partial progress
+      if start_stop
+        if cyc_r == TICK_MAX
+          cyc_r <= 0;
+          if sec_r == 59
+            sec_r <= 0;
+            if min_r == 59
+              min_r <= 0;
+              hour_r <= 1;
+            else
+              min_r <= min_r +% 1;
+            end if
+          else
+            sec_r <= sec_r +% 1;
+          end if
+        else
+          cyc_r <= cyc_r +% 1;
+        end if
+      else
+        // paused: hold registers explicitly
+        cyc_r <= cyc_r;
+        sec_r <= sec_r;
+        min_r <= min_r;
+        hour_r <= hour_r;
+      end if
+    end if
+  end seq
+end module dig_stopwatch

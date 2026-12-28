@@ -1,0 +1,62 @@
+{
+  "model": "gpt-5-mini-2025-08-07",
+  "requested_effort": "high",
+  "effort": "high",
+  "effective_effort": "high",
+  "effort_choice_confirmed": true,
+  "state": "ready",
+  "protocol": "task5-gpt5-mini-artifact-pilot-v50",
+  "problems": [
+    {
+      "id": "cvdp_copilot_data_bus_controller_0001"
+    },
+    {
+      "id": "cvdp_copilot_fibonacci_series_0001"
+    },
+    {
+      "id": "cvdp_copilot_restoring_division_0001"
+    }
+  ],
+  "generation_replicates": 1,
+  "test_seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "max_repairs": 4,
+  "jobs": 1,
+  "gate_jobs": 2,
+  "concurrent_lanes": 3,
+  "lanes": [
+    "arch-full",
+    "sv-symmetrized",
+    "arch-noretrieval"
+  ],
+  "selection": "Three previously problematic cases, one fresh generation per lane, up to four evaluator repairs each.",
+  "learning_store": "empty per repetition; accumulates only inside lane A",
+  "effort_mapping_source": "OpenAI GPT-5 family supports high; verifying actual app-server request via startup response",
+  "dataset_sha256": "04e4e60b6228cd8d33fae0f794c756656eb81f657ff76a227c56f1899e07362c",
+  "provider": "OpenAI API",
+  "pricing_per_million": {
+    "input": 0.25,
+    "cached_input": 0.025,
+    "output": 2.0
+  },
+  "baseline": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-A-high-no-patch-v40",
+  "transport": "codex-app-server-eager-mcp-functions for all lanes",
+  "comparison_caveat": "New execution protocol; bounded local-validation followups tracked separately from four black-box evaluator repairs. No hidden test feedback in local checks.",
+  "intervention": [
+    "shared artifact and final compilation validation",
+    "shared reset guidance and repair ledger",
+    "compiler concat sizing and parser hints",
+    "private router lock fix"
+  ],
+  "planned": 9,
+  "artifact_followups_max": 2,
+  "artifact_check_timeout_s": 30,
+  "attempt_timeout_s": 1800,
+  "prepared": "2026-09-15T21:40:39.151586-07:00",
+  "preparation_source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-full-artifact-check-v50"
+}

@@ -1,0 +1,33 @@
+//! ---
+//! spec_md: doc/specs/encoder_64b66b.md
+//! tags: [64b66b, encoder, serial]
+//! refs: []
+//! ---
+//!
+//! 64b/66b encoder that implements only the pure-data encoding path.
+//! When encoder_control_in == 8'b00000000 the 2-bit sync header 2'b01 is
+//! prepended to the 64-bit payload. Otherwise the sync 2'b10 and a
+//! zero payload are emitted. Output has 1-cycle registered latency and
+//! an active-high asynchronous reset that clears the output to zero.
+
+/// Top-level 64b/66b encoder (pure-data encoding only).
+module encoder_64b66b
+  port clk_in: in Clock<SysDomain>;
+  port encoder_data_in: in UInt<64>;
+  port encoder_control_in: in UInt<8>;
+  port rst_in: in Reset<Async>;
+  port encoder_data_out: out pipe_reg<UInt<66>, 1> reset rst_in => 0;
+
+  //! Pure-data path chosen when control==0; otherwise emit sync=2'b10 + zero payload.
+
+  default seq on clk_in rising;
+
+  seq
+    if encoder_control_in == 0
+      encoder_data_out <= {2'b01, encoder_data_in};
+    else
+      encoder_data_out <= {2'b10, 64'b0};
+    end if
+  end seq
+
+end module encoder_64b66b

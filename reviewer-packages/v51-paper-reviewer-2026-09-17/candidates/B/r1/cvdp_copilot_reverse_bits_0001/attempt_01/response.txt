@@ -1,0 +1,1 @@
+I wrote reverse_bits.sv (combinational, uses a generate loop to map num_out[i] = num_in[31-i]), linted with verilator (no issues) and compiled with iverilog successfully.

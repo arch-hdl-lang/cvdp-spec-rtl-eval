@@ -1,0 +1,1 @@
+Saved ./bcd_counter.sv and verified with Verilator and Icarus. Design choices: asynchronous active-high reset; cascaded BCD digits for seconds/minutes (units 0–9, tens 0–5) and hours with explicit 23 -> 00 rollover.

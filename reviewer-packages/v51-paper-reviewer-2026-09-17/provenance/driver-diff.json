@@ -1,0 +1,7 @@
+{
+  "repository": "/Users/shuqingzhao/github/cvdp-v51-codex",
+  "baseline": "8ef7d8cb",
+  "baseline_path": "tools/run_lane.py",
+  "target": "frozen-inputs/tools/run_lane.py",
+  "scope": "driver only; all other frozen dependencies packaged separately"
+}

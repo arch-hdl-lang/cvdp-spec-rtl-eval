@@ -1,0 +1,45 @@
+//! ---
+//! spec_md: doc/specs/convolutional_encoder.md
+//! tags: [convolutional, convolutional-encoder, viterbi-input]
+//! refs: []
+//! ---
+//!
+//! 3-bit constraint convolutional encoder (rate 1/2, K=3) using generators g1=111 and g2=101.
+
+/// Convolutional encoder (K=3) producing two encoded bits per input bit.
+module convolutional_encoder
+  //! Implements a serial-input convolutional encoder with constraint length 3.
+
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async>;
+  port data_in: in UInt<1>;
+
+  // Registered (1-cycle) outputs. Asynchronous reset active-high clears outputs to 0.
+  port encoded_bit1: out pipe_reg<UInt<1>, 1> reset rst => 0;
+  port encoded_bit2: out pipe_reg<UInt<1>, 1> reset rst => 0;
+
+  // 2-bit shift register holding the previous two input bits:
+  // shift_r[1] = most-recent previous bit (m1), shift_r[0] = previous-2 (m2)
+  reg shift_r: UInt<2> reset rst => 0;
+
+  // Combinational helpers: capture single-bit taps before slicing
+  let s_in: UInt<1> = data_in;
+  let tap_m1: UInt<1> = shift_r[1];
+  let tap_m2: UInt<1> = shift_r[0];
+
+  // Generator polynomials:
+  // g1 = 111 -> enc1 = m0 ^ m1 ^ m2
+  // g2 = 101 -> enc2 = m0 ^ m2
+  let enc1: UInt<1> = s_in ^ tap_m1 ^ tap_m2;
+  let enc2: UInt<1> = s_in ^ tap_m2;
+
+  default seq on clk rising;
+  seq
+    // Drive registered outputs (visible after the rising edge)
+    encoded_bit1 <= enc1;
+    encoded_bit2 <= enc2;
+
+    // Update shift register: new state holds current input and previous m1
+    shift_r <= { s_in, tap_m1 };
+  end seq
+end module convolutional_encoder

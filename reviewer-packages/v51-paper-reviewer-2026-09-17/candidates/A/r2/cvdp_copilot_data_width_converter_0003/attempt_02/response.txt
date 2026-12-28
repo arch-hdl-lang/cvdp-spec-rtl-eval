@@ -1,0 +1,17 @@
+Repair hypothesis: the simulator/cocotb failed converting the DUT output to an integer because the original design drove the top-level outputs via combinational lets from internal regs; changing the outputs to explicit 1-cycle registered ports (pipe_reg) and driving them procedurally produces simulator-friendly SV values. I confirmed reset semantics matched the spec (async, active-high; all internal regs and outputs reset to zero/false) so I did not change reset.
+
+What I changed
+- Replaced internal output registers + combinational lets with port-level 1-cycle pipe_reg outputs:
+  - o_data_out: out pipe_reg<UInt<128>,1> reset reset => 0
+  - o_data_out_valid: out pipe_reg<Bool,1> reset reset => false
+- Drive those pipe_reg ports in the seq block with o_data_out@1 <= new_buf and o_data_out_valid@1 <= true/false when the 4th sample is received.
+- Kept accumulation buffer (s_buf) and 2-bit counter; reset behavior preserved.
+- Ran arch build — SV emits registered outputs driven in always_ff.
+
+arch_advise query used: "data width converter pipe_reg outputs o_data_out" (feature=true). It returned only local matches (the candidate); it did not change the fix.
+
+Files updated
+- data_width_converter.arch (complete candidate, rebuilt)
+- repair_ledger.md (notes of hypothesis and change)
+
+The candidate compiles (arch build wrote data_width_converter.sv).

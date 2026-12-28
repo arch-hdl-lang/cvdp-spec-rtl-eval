@@ -1,0 +1,7 @@
+Done. I implemented a 1-cycle-latency two-master → one-slave controller in data_bus_controller.arch. Design choices:
+- Preserve first-come-first-served via a single-entry pending latch that records the first master to assert valid when the slave isn't ready.
+- Simultaneous arrivals are resolved by the AFINITY parameter (0 → m0, 1 → m1).
+- Masters' ready outputs reflect the slave's ready and the current selection; a master sees ready only when it is the selected/oldest requester and no transfer is inflight.
+- s_valid and s_data are 1-cycle pipe_reg outputs so a master handshake in cycle t produces slave-visible valid/data in cycle t+1.
+
+I built and linted the design; data_bus_controller.sv was emitted.

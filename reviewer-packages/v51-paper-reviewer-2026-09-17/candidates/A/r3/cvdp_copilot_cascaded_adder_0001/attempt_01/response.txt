@@ -1,0 +1,9 @@
+Done — I implemented cascaded_adder.arch, type-checked and built it.
+
+Summary of decisions:
+- Two-stage pipeline: input capture register (samples i_data when i_valid) and an output register (o_data/o_valid) for the summed result, matching the requested two-cycle latency (input capture + output register).
+- Combinational cascaded addition is performed on a module-scope wire computed by a helper function add_all that folds the flattened input vector using wrapping addition (+%) and uses variable part-selects (start +: width) for tool compatibility.
+- Reset: rst_n is declared as an active-low asynchronous Reset<Async, Low> per spec; internal regs and output pipe_regs use that reset.
+- Output width OUT_W = IN_DATA_WIDTH + $clog2(IN_DATA_NS) to avoid overflow.
+
+The file saved is ./cascaded_adder.arch.

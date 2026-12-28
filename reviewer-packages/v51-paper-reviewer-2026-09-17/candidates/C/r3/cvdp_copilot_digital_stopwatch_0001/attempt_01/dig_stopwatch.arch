@@ -1,0 +1,68 @@
+// Digital stopwatch: counts seconds, minutes, and a one-hour flag.
+// Async active-high reset. start_stop high runs, low pauses (holds
+// counters and the internal cycle counter so partial progress is preserved).
+module dig_stopwatch
+  param CLK_FREQ: const = 50000000;
+
+  // ports
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port start_stop: in Bool;
+
+  port seconds: out UInt<6>;
+  port minutes: out UInt<6>;
+  port hour: out Bool;
+
+  // Local constants
+  local param COUNT_W: const = $clog2(CLK_FREQ + 1);
+
+  // Typed constant for the terminal divider value sized to the counter width
+  let TICKS_MAX: UInt<COUNT_W> = (CLK_FREQ - 1).resize<COUNT_W>();
+
+  // Registers with asynchronous reset (active-high 'reset' port)
+  reg cycle_count_r: UInt<COUNT_W> reset reset => 0 async high;
+  reg seconds_r: UInt<6>    reset reset => 0 async high;
+  reg minutes_r: UInt<6>    reset reset => 0 async high;
+  reg hour_r: Bool          reset reset => 0 async high;
+
+  // Expose registered state on outputs (combinational view)
+  let seconds = seconds_r;
+  let minutes = minutes_r;
+  let hour = hour_r;
+
+  // Default clock for sequential blocks
+  default seq on clk rising;
+
+  // Sequencer: advance divider and time when running. When paused, hold
+  // counters and the cycle counter so partial progress is preserved.
+  seq
+    // If already at one hour, hold 1:00:00 until reset
+    if hour_r
+      // no assignments -> retain all registers
+    elsif start_stop
+      // running: advance divider toward one-second tick
+      if cycle_count_r == TICKS_MAX
+        // one-second event: reset divider and advance time
+        cycle_count_r <= 0;
+
+        if seconds_r == 59
+          seconds_r <= 0;
+          if minutes_r == 59
+            minutes_r <= 0;
+            hour_r <= 1; // latch hour and hold thereafter
+          else
+            minutes_r <= minutes_r +% 1;
+          end if
+        else
+          seconds_r <= seconds_r +% 1;
+        end if
+
+      else
+        cycle_count_r <= cycle_count_r +% 1;
+      end if
+    else
+      // paused: do nothing (retain cycle_count_r and time regs)
+    end if
+  end seq
+
+end module dig_stopwatch

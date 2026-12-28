@@ -1,0 +1,10 @@
+Repair hypothesis: the evaluator failure ("dispense_item must be a one-cycle pulse") was caused by how the dispense and other one-cycle signals were driven at the port level; they could remain asserted across cycles. I changed the design to generate explicit internal single-cycle pulse registers (dispense_item_pulse, return_change_pulse, error_pulse, return_money_pulse), clear them by default each clock, and set them only on the event branches so each is high exactly one clock after being scheduled. I also adjusted the scheduling of return_change so it appears one cycle after dispensing.
+
+What I changed:
+- Replaced port pipe_reg usage for pulse signals with plain out Bool ports and internal pulse regs.
+- Implemented default clearing of pulses at the top of the seq block and set pulses in the appropriate branches (payment sufficient, invalid coin, cancel/return flows).
+- Aligned return_change scheduling to appear the cycle after dispense.
+
+Files updated: ./vending_machine.arch (rebuilt and checked: arch check OK, arch build wrote vending_machine.sv).
+
+If you want, I can run any additional static checks (lint/Verilator) or prepare a local Icarus compatibility build.

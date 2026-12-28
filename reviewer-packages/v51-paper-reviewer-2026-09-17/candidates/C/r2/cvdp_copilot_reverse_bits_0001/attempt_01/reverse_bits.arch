@@ -1,0 +1,12 @@
+module reverse_bits
+  // Reverse the bits of a 32-bit input combinationally.
+  port num_in: in UInt<32>;
+  port num_out: out UInt<32>;
+
+  comb
+    // For each bit position i in the input, drive the output bit at 31-i.
+    for i in 0..31
+      num_out[31 - i] = num_in[i];
+    end for
+  end comb
+end module reverse_bits

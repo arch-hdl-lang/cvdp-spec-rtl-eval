@@ -1,0 +1,3 @@
+I queried arch_advise for "priority encoder" (feature=true); it returned a related encoder example but did not change the straightforward combinational design.
+
+Design decisions: combinational module (no clock) so out updates immediately on input change; chained if/elsif from bit 7 down to 0 chooses the highest-priority set bit; out defaults to 3'b000 when inputs are all zero. The ARCH file was written, type-checked, and built to SystemVerilog successfully — see priority_encoder_8x3.arch.

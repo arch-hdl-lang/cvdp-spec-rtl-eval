@@ -1,0 +1,10 @@
+Repair hypothesis: the FSM used the sequentially-latched header register when deciding whether to accept a packet, but that register isn't updated until the clock edge — the combinational next-state logic therefore saw the old header and rejected valid packets. I fixed the ordering dependency and some nonblocking ordering risks.
+
+What I changed
+- Use a combinational header_c = {buf0, buf1} (derived from buffered bytes) for the header check in S_RECV_CHECKSUM instead of the sequential header register.
+- Compute the response result and all 5 response bytes combinationally (result_c, resp0_c..resp4_c) from the latched operands/opcode.
+- Latch the prepared response bytes into resp0..resp4 when entering the send state so transmission logic sees stable bytes.
+- Removed the unused header_r and cleaned up checksum/result sequencing to avoid NB-assignment ordering hazards.
+- Kept reset asynchronous and active-high per spec. Verified with verilator --lint-only -Wall (passes).
+
+Files updated: ./packet_controller.sv (complete top-level module), repair_ledger.md (diagnosis and changes).

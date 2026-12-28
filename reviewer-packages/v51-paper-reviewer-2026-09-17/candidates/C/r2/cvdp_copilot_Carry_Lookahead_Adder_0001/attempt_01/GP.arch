@@ -1,0 +1,22 @@
+// Generate/Propagate (GP) module for a carry-lookahead adder
+// - o_generate: high when i_A and i_B both 1 (generate)
+// - o_propagate: high when i_A or i_B is 1 (propagate)
+// - o_Cout: carry-out = generate || (propagate && i_Cin)
+
+module GP
+  port i_A: in Bool;
+  port i_B: in Bool;
+  port i_Cin: in Bool;
+
+  port o_generate: out Bool;
+  port o_propagate: out Bool;
+  port o_Cout: out Bool;
+
+  comb
+    // basic bitwise/boolean combinational logic
+    o_generate = i_A & i_B;
+    o_propagate = i_A | i_B;
+    o_Cout = o_generate | (o_propagate & i_Cin);
+  end comb
+
+end module GP

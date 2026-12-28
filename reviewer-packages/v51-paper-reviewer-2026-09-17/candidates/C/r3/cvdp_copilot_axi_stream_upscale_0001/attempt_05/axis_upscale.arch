@@ -1,0 +1,99 @@
+/// ---
+/// module: axis_upscale
+/// AXI-stream upsizer: 24-bit input -> 32-bit output with optional
+/// data-formatting (invert MSB, sign/zero extension) and a single registered
+/// output stage. Active-low synchronous reset `resetn` clears output valid/data.
+/// ---
+module axis_upscale
+  port clk: in Clock<SysDomain>;
+  port resetn: in Reset<Sync, Low>;
+
+  // Data-format controls
+  port dfmt_enable: in Bool;
+  port dfmt_type:   in Bool;   // 1 -> invert input MSB when forwarding, 0 -> forward as-is
+  port dfmt_se:     in Bool;   // 1 -> replicate forwarded MSB into bits[31:24], 0 -> zero-extend
+
+  // Slave interface (input)
+  port s_axis_valid: in Bool;
+  port s_axis_data:  in UInt<24>;
+
+  // Master interface (downstream)
+  port m_axis_ready: in Bool;
+
+  // Handshake outputs
+  port s_axis_ready: out Bool;
+  // Master outputs
+  port m_axis_valid: out Bool;
+  port m_axis_data:  out UInt<32>;
+
+  // Single registered output stage
+  reg m_valid_r: Bool;
+  reg m_data_r:  UInt<32>;
+
+  // expose registered outputs
+  // expose registered outputs; allow zero-cycle pass-through when a new
+  // beat is accepted and downstream is ready in the same cycle.
+  comb
+    m_axis_valid = m_valid_r or (accept_in and m_axis_ready);
+    // If we have a stored beat present use it; otherwise if we're accepting
+    // a new beat this cycle and the master is ready, drive that beat
+    // combinationally. When neither holds, drive zeros.
+    if m_valid_r
+      m_axis_data = m_data_r;
+    elsif (accept_in and m_axis_ready)
+      m_axis_data = next_data;
+    else
+      m_axis_data = 0;
+    end if
+  end comb
+
+  // combinational formatting and ready logic
+  wire msb: Bool;
+  wire forwarded_msb: Bool;
+  wire upper: UInt<8>;
+  wire next_data: UInt<32>;
+  wire accept_in: Bool;
+
+  comb
+    msb = s_axis_data[23];
+    forwarded_msb = dfmt_type ? not msb : msb;
+
+    if dfmt_enable
+      if dfmt_se
+        upper = {8{forwarded_msb}};
+      else
+        upper = 8'h00;
+      end if
+    else
+      upper = 8'h00;
+    end if
+
+    next_data = {upper, s_axis_data};
+
+    // ready when slot free or downstream accepts this cycle
+    s_axis_ready = (not m_valid_r) or m_axis_ready;
+
+    accept_in = s_axis_valid and s_axis_ready;
+  end comb
+
+  default seq on clk rising;
+  seq
+    // synchronous active-low reset
+    if (!resetn)
+      m_data_r <= 0;
+      m_valid_r <= false;
+    else
+      // If a new beat is accepted and downstream is NOT ready to accept it
+      // this cycle, capture it into the output register and assert valid.
+      // If downstream is ready in the same cycle, perform a zero-cycle
+      // pass-through (combinationally) and do not set the stored valid bit.
+      if (accept_in and not m_axis_ready)
+        m_data_r <= next_data;
+        m_valid_r <= true;
+      elsif (m_valid_r and m_axis_ready)
+        // downstream accepted stored beat; clear valid
+        m_valid_r <= false;
+      end if
+    end if
+  end seq
+end module axis_upscale

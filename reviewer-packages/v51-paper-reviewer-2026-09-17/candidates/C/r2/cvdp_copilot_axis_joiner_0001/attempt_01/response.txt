@@ -1,0 +1,8 @@
+I've implemented axis_joiner.arch using an ARCH fsm. Design decisions:
+- Used a first-class fsm (STATE_IDLE, STATE_1/2/3) with priority selection (1 > 2 > 3).
+- Single-beat internal buffer (out_data/out_last/out_user/out_valid) holds data when m_axis_tready stalls; concurrent accept+forward handled so a new beat can be captured the same cycle the previous beat is accepted.
+- s_axis_tready is asserted only for the active stream and only when the module can accept (buffer empty or output being accepted).
+- m_axis_tuser tags: 2-bit TAG_IDs 1,2,3. busy asserted when not idle or buffer holds data.
+- Async active-high reset used for registers.
+
+I ran arch check and arch build successfully and linted the generated SV with Verilator (no lint errors). The ARCH source is saved as ./axis_joiner.arch.

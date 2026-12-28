@@ -1,0 +1,390 @@
+//! ---
+//! spec_md: doc/specs/thermostat.md
+//! tags: [thermostat, fsm, control]
+//! ---
+//!
+//! Thermostat controller FSM: switches between heating and cooling levels
+//! based on prioritized temperature feedback, with enable and fault overrides.
+
+/// Thermostat FSM: HEAT_LOW, HEAT_MED, HEAT_FULL, AMBIENT, COOL_LOW, COOL_MED, COOL_FULL.
+/// Prioritized temperature-driven transitions; fault latching and enable override.
+fsm thermostat
+  port i_clk: in Clock<SysDomain>;
+  port i_rst: in Reset<Async, Low>;
+
+  port i_temp_feedback: in UInt<6>; // [5]=full_cold ... [0]=full_hot
+  port i_fan_on: in Bool;
+  port i_enable: in Bool;
+  port i_fault: in Bool;
+  port i_clr: in Bool;
+
+  port o_heater_full: out pipe_reg<Bool, 1> reset i_rst => 0;
+  port o_heater_medium: out pipe_reg<Bool, 1> reset i_rst => 0;
+  port o_heater_low: out pipe_reg<Bool, 1> reset i_rst => 0;
+
+  port o_aircon_full: out pipe_reg<Bool, 1> reset i_rst => 0;
+  port o_aircon_medium: out pipe_reg<Bool, 1> reset i_rst => 0;
+  port o_aircon_low: out pipe_reg<Bool, 1> reset i_rst => 0;
+
+  port o_fan: out pipe_reg<Bool, 1> reset i_rst => 0;
+
+  // 3-bit state output: encodings per spec
+  port o_state: out pipe_reg<UInt<3>, 1> reset i_rst => 3; // AMBIENT = 3
+
+  // Latched fault: once asserted stays until cleared by i_clr (sampled on rising clock)
+  reg fault_active: Bool reset i_rst => 0;
+
+  // Declare combinational wires for next-output generation
+  wire next_heater_full: Bool;
+  wire next_heater_medium: Bool;
+  wire next_heater_low: Bool;
+  wire next_aircon_full: Bool;
+  wire next_aircon_medium: Bool;
+  wire next_aircon_low: Bool;
+  wire next_fan_req: Bool;
+  wire next_state_code: UInt<3>;
+
+  // State list and reset state
+  state [HEAT_LOW, HEAT_MED, HEAT_FULL, AMBIENT, COOL_LOW, COOL_MED, COOL_FULL]
+  default state AMBIENT;
+
+  // Default combinational values (overridden by each state body)
+  default
+    comb
+      next_heater_full = false;
+      next_heater_medium = false;
+      next_heater_low = false;
+      next_aircon_full = false;
+      next_aircon_medium = false;
+      next_aircon_low = false;
+      next_fan_req = false;
+      next_state_code = 3; // AMBIENT
+    end comb
+  end default
+
+  // Helper: extract bits (indexed constants are legal here)
+  // mapping: [5]=full_cold, [4]=medium_cold, [3]=low_cold, [2]=low_hot, [1]=medium_hot, [0]=full_hot
+
+  state HEAT_LOW
+    comb
+      next_heater_low = true;
+      next_fan_req = true;
+      next_state_code = 0; // HEAT_LOW = 3'b000
+    end comb
+
+    // Transitions: priority cold (full→med→low), then hot (full→med→low), then ambient.
+    -> HEAT_FULL when (i_enable && !fault_active && i_temp_feedback[5]);
+    -> HEAT_MED  when (i_enable && !fault_active && i_temp_feedback[4]);
+    -> HEAT_LOW  when (i_enable && !fault_active && i_temp_feedback[3]);
+    -> COOL_FULL when (i_enable && !fault_active && i_temp_feedback[0]);
+    -> COOL_MED  when (i_enable && !fault_active && i_temp_feedback[1]);
+    -> COOL_LOW  when (i_enable && !fault_active && i_temp_feedback[2]);
+    -> AMBIENT   when i_clr;            // clear forces return-to-ambient on next clock
+    -> AMBIENT   when !i_enable;        // disable forces ambient
+    -> AMBIENT   when (i_enable && !fault_active && (i_temp_feedback == 0));
+
+    seq on i_clk rising
+      if i_fault
+        fault_active <= true;
+      elsif i_clr
+        fault_active <= false;
+      end if
+
+      if fault_active || !i_enable
+        o_heater_full <= false;
+        o_heater_medium <= false;
+        o_heater_low <= false;
+        o_aircon_full <= false;
+        o_aircon_medium <= false;
+        o_aircon_low <= false;
+        o_fan <= false;
+        o_state <= 3;
+      else
+        o_heater_full <= next_heater_full;
+        o_heater_medium <= next_heater_medium;
+        o_heater_low <= next_heater_low;
+        o_aircon_full <= next_aircon_full;
+        o_aircon_medium <= next_aircon_medium;
+        o_aircon_low <= next_aircon_low;
+        o_fan <= (next_fan_req || i_fan_on);
+        o_state <= next_state_code;
+      end if
+    end seq
+  end state HEAT_LOW
+
+  state HEAT_MED
+    comb
+      next_heater_medium = true;
+      next_fan_req = true;
+      next_state_code = 1; // HEAT_MED = 3'b001
+    end comb
+
+    -> HEAT_FULL when (i_enable && !fault_active && i_temp_feedback[5]);
+    -> HEAT_MED  when (i_enable && !fault_active && i_temp_feedback[4]);
+    -> HEAT_LOW  when (i_enable && !fault_active && i_temp_feedback[3]);
+    -> COOL_FULL when (i_enable && !fault_active && i_temp_feedback[0]);
+    -> COOL_MED  when (i_enable && !fault_active && i_temp_feedback[1]);
+    -> COOL_LOW  when (i_enable && !fault_active && i_temp_feedback[2]);
+    -> AMBIENT   when i_clr;
+    -> AMBIENT   when !i_enable;
+    -> AMBIENT   when (i_enable && !fault_active && (i_temp_feedback == 0));
+
+    seq on i_clk rising
+      if i_fault
+        fault_active <= true;
+      elsif i_clr
+        fault_active <= false;
+      end if
+
+      if fault_active || !i_enable
+        o_heater_full <= false;
+        o_heater_medium <= false;
+        o_heater_low <= false;
+        o_aircon_full <= false;
+        o_aircon_medium <= false;
+        o_aircon_low <= false;
+        o_fan <= false;
+        o_state <= 3;
+      else
+        o_heater_full <= next_heater_full;
+        o_heater_medium <= next_heater_medium;
+        o_heater_low <= next_heater_low;
+        o_aircon_full <= next_aircon_full;
+        o_aircon_medium <= next_aircon_medium;
+        o_aircon_low <= next_aircon_low;
+        o_fan <= (next_fan_req || i_fan_on);
+        o_state <= next_state_code;
+      end if
+    end seq
+  end state HEAT_MED
+
+  state HEAT_FULL
+    comb
+      next_heater_full = true;
+      next_fan_req = true;
+      next_state_code = 2; // HEAT_FULL = 3'b010
+    end comb
+
+    -> HEAT_FULL when (i_enable && !fault_active && i_temp_feedback[5]);
+    -> HEAT_MED  when (i_enable && !fault_active && i_temp_feedback[4]);
+    -> HEAT_LOW  when (i_enable && !fault_active && i_temp_feedback[3]);
+    -> COOL_FULL when (i_enable && !fault_active && i_temp_feedback[0]);
+    -> COOL_MED  when (i_enable && !fault_active && i_temp_feedback[1]);
+    -> COOL_LOW  when (i_enable && !fault_active && i_temp_feedback[2]);
+    -> AMBIENT   when i_clr;
+    -> AMBIENT   when !i_enable;
+    -> AMBIENT   when (i_enable && !fault_active && (i_temp_feedback == 0));
+
+    seq on i_clk rising
+      if i_fault
+        fault_active <= true;
+      elsif i_clr
+        fault_active <= false;
+      end if
+
+      if fault_active || !i_enable
+        o_heater_full <= false;
+        o_heater_medium <= false;
+        o_heater_low <= false;
+        o_aircon_full <= false;
+        o_aircon_medium <= false;
+        o_aircon_low <= false;
+        o_fan <= false;
+        o_state <= 3;
+      else
+        o_heater_full <= next_heater_full;
+        o_heater_medium <= next_heater_medium;
+        o_heater_low <= next_heater_low;
+        o_aircon_full <= next_aircon_full;
+        o_aircon_medium <= next_aircon_medium;
+        o_aircon_low <= next_aircon_low;
+        o_fan <= (next_fan_req || i_fan_on);
+        o_state <= next_state_code;
+      end if
+    end seq
+  end state HEAT_FULL
+
+  state AMBIENT
+    comb
+      // all heater/aircon outputs false
+      next_fan_req = false;
+      next_state_code = 3; // AMBIENT = 3'b011
+    end comb
+
+    -> HEAT_FULL when (i_enable && !fault_active && i_temp_feedback[5]);
+    -> HEAT_MED  when (i_enable && !fault_active && i_temp_feedback[4]);
+    -> HEAT_LOW  when (i_enable && !fault_active && i_temp_feedback[3]);
+    -> COOL_FULL when (i_enable && !fault_active && i_temp_feedback[0]);
+    -> COOL_MED  when (i_enable && !fault_active && i_temp_feedback[1]);
+    -> COOL_LOW  when (i_enable && !fault_active && i_temp_feedback[2]);
+    -> AMBIENT   when i_clr;
+    -> AMBIENT   when !i_enable;
+
+    seq on i_clk rising
+      if i_fault
+        fault_active <= true;
+      elsif i_clr
+        fault_active <= false;
+      end if
+
+      if fault_active || !i_enable
+        o_heater_full <= false;
+        o_heater_medium <= false;
+        o_heater_low <= false;
+        o_aircon_full <= false;
+        o_aircon_medium <= false;
+        o_aircon_low <= false;
+        o_fan <= false;
+        o_state <= 3;
+      else
+        o_heater_full <= next_heater_full;
+        o_heater_medium <= next_heater_medium;
+        o_heater_low <= next_heater_low;
+        o_aircon_full <= next_aircon_full;
+        o_aircon_medium <= next_aircon_medium;
+        o_aircon_low <= next_aircon_low;
+        o_fan <= (next_fan_req || i_fan_on);
+        o_state <= next_state_code;
+      end if
+    end seq
+  end state AMBIENT
+
+  state COOL_LOW
+    comb
+      next_aircon_low = true;
+      next_fan_req = true;
+      next_state_code = 4; // COOL_LOW = 3'b100
+    end comb
+
+    -> HEAT_FULL when (i_enable && !fault_active && i_temp_feedback[5]);
+    -> HEAT_MED  when (i_enable && !fault_active && i_temp_feedback[4]);
+    -> HEAT_LOW  when (i_enable && !fault_active && i_temp_feedback[3]);
+    -> COOL_FULL when (i_enable && !fault_active && i_temp_feedback[0]);
+    -> COOL_MED  when (i_enable && !fault_active && i_temp_feedback[1]);
+    -> COOL_LOW  when (i_enable && !fault_active && i_temp_feedback[2]);
+    -> AMBIENT   when i_clr;
+    -> AMBIENT   when !i_enable;
+    -> AMBIENT   when (i_enable && !fault_active && (i_temp_feedback == 0));
+
+    seq on i_clk rising
+      if i_fault
+        fault_active <= true;
+      elsif i_clr
+        fault_active <= false;
+      end if
+
+      if fault_active || !i_enable
+        o_heater_full <= false;
+        o_heater_medium <= false;
+        o_heater_low <= false;
+        o_aircon_full <= false;
+        o_aircon_medium <= false;
+        o_aircon_low <= false;
+        o_fan <= false;
+        o_state <= 3;
+      else
+        o_heater_full <= next_heater_full;
+        o_heater_medium <= next_heater_medium;
+        o_heater_low <= next_heater_low;
+        o_aircon_full <= next_aircon_full;
+        o_aircon_medium <= next_aircon_medium;
+        o_aircon_low <= next_aircon_low;
+        o_fan <= (next_fan_req || i_fan_on);
+        o_state <= next_state_code;
+      end if
+    end seq
+  end state COOL_LOW
+
+  state COOL_MED
+    comb
+      next_aircon_medium = true;
+      next_fan_req = true;
+      next_state_code = 5; // COOL_MED = 3'b101
+    end comb
+
+    -> HEAT_FULL when (i_enable && !fault_active && i_temp_feedback[5]);
+    -> HEAT_MED  when (i_enable && !fault_active && i_temp_feedback[4]);
+    -> HEAT_LOW  when (i_enable && !fault_active && i_temp_feedback[3]);
+    -> COOL_FULL when (i_enable && !fault_active && i_temp_feedback[0]);
+    -> COOL_MED  when (i_enable && !fault_active && i_temp_feedback[1]);
+    -> COOL_LOW  when (i_enable && !fault_active && i_temp_feedback[2]);
+    -> AMBIENT   when i_clr;
+    -> AMBIENT   when !i_enable;
+    -> AMBIENT   when (i_enable && !fault_active && (i_temp_feedback == 0));
+
+    seq on i_clk rising
+      if i_fault
+        fault_active <= true;
+      elsif i_clr
+        fault_active <= false;
+      end if
+
+      if fault_active || !i_enable
+        o_heater_full <= false;
+        o_heater_medium <= false;
+        o_heater_low <= false;
+        o_aircon_full <= false;
+        o_aircon_medium <= false;
+        o_aircon_low <= false;
+        o_fan <= false;
+        o_state <= 3;
+      else
+        o_heater_full <= next_heater_full;
+        o_heater_medium <= next_heater_medium;
+        o_heater_low <= next_heater_low;
+        o_aircon_full <= next_aircon_full;
+        o_aircon_medium <= next_aircon_medium;
+        o_aircon_low <= next_aircon_low;
+        o_fan <= (next_fan_req || i_fan_on);
+        o_state <= next_state_code;
+      end if
+    end seq
+  end state COOL_MED
+
+  state COOL_FULL
+    comb
+      next_aircon_full = true;
+      next_fan_req = true;
+      next_state_code = 6; // COOL_FULL = 3'b110
+    end comb
+
+    -> HEAT_FULL when (i_enable && !fault_active && i_temp_feedback[5]);
+    -> HEAT_MED  when (i_enable && !fault_active && i_temp_feedback[4]);
+    -> HEAT_LOW  when (i_enable && !fault_active && i_temp_feedback[3]);
+    -> COOL_FULL when (i_enable && !fault_active && i_temp_feedback[0]);
+    -> COOL_MED  when (i_enable && !fault_active && i_temp_feedback[1]);
+    -> COOL_LOW  when (i_enable && !fault_active && i_temp_feedback[2]);
+    -> AMBIENT   when i_clr;
+    -> AMBIENT   when !i_enable;
+    -> AMBIENT   when (i_enable && !fault_active && (i_temp_feedback == 0));
+
+    seq on i_clk rising
+      if i_fault
+        fault_active <= true;
+      elsif i_clr
+        fault_active <= false;
+      end if
+
+      if fault_active || !i_enable
+        o_heater_full <= false;
+        o_heater_medium <= false;
+        o_heater_low <= false;
+        o_aircon_full <= false;
+        o_aircon_medium <= false;
+        o_aircon_low <= false;
+        o_fan <= false;
+        o_state <= 3;
+      else
+        o_heater_full <= next_heater_full;
+        o_heater_medium <= next_heater_medium;
+        o_heater_low <= next_heater_low;
+        o_aircon_full <= next_aircon_full;
+        o_aircon_medium <= next_aircon_medium;
+        o_aircon_low <= next_aircon_low;
+        o_fan <= (next_fan_req || i_fan_on);
+        o_state <= next_state_code;
+      end if
+    end seq
+  end state COOL_FULL
+
+end fsm thermostat

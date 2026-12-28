@@ -1,0 +1,3 @@
+Implemented clock_jitter_detection_module.arch and verified with arch check/build + Verilator lint.
+
+Design notes: synchronous (clk) sampling of system_clk with prev_sample; a 16-bit edge_count counts clk cycles between sampled rising edges. On each sampled rising edge the module compares the previously-stored interval (edge_count_r) to JITTER_THRESHOLD ±1; if the difference exceeds 1 the module pulses jitter_detected for one clk cycle (output is a 1-cycle pipe_reg). Synchronous reset clears counters, flags, and the output.

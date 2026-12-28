@@ -1,0 +1,5 @@
+Hypothesis: the design missed matches (and produced long/incorrect interrupt intervals) because match detection compared the incremented next_count to match_r (look-ahead), creating an off-by-one and failing to catch matches when count already equaled match at the clock edge. I confirmed reset semantics matched the spec (active-high async, clears all regs) and left it unchanged.
+
+Change made: switched match detection to compare the current count (count_r[15:0] == match_r[15:0]). On a match the code sets the sticky interrupt (if enabled) and either reloads count_r (interval mode) or holds it (non-interval). Other behavior (AXI write/read mapping, status clear on write, synchronous register writes) preserved.
+
+I updated ttc_counter_lite.arch and added repair_ledger.md documenting the hypothesis and change. arch check reports OK and arch build produced ttc_counter_lite.sv.

@@ -1,0 +1,7 @@
+I wrote a combinational ARCH module caesar_cipher (caesar_cipher.arch) that:
+
+- Preserves case: shifts 'A'-'Z' and 'a'-'z' within their ranges, non-letters pass through.
+- Implements ((c - base + key) % 26) + base with an explicit wrap (if sum >= 26 subtract 26).
+- Uses small, bounded intermediate widths and the wrapping +% operator to avoid unintended bit-width growth and keep the design Icarus-compatible; final outputs are resized to 8 bits.
+
+I also ran arch_advise with query "caesar cipher ascii modulo 26" (feature=true); results included the current module doc and did not change the implementation. arch build/lint completed successfully and produced caesar_cipher.sv.

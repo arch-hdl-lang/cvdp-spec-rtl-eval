@@ -1,0 +1,40 @@
+module matrix_multiplier
+  // Parameters
+  param ROW_A: const = 4;
+  param COL_A: const = 4;
+  param ROW_B: const = 4 where ROW_B == COL_A;
+  param COL_B: const = 4;
+  param INPUT_DATA_WIDTH: const = 8;
+  // Output width sized to hold sums of COL_A products of two INPUT_DATA_WIDTH values
+  param OUTPUT_DATA_WIDTH: const = 2 * INPUT_DATA_WIDTH + $clog2(COL_A);
+
+  // Ports: flattened row-major with element (r,c) at index (r*COL + c);
+  // concatenation order places element index 0 at the least-significant bits.
+  port matrix_a: in UInt<ROW_A * COL_A * INPUT_DATA_WIDTH>;
+  port matrix_b: in UInt<ROW_B * COL_B * INPUT_DATA_WIDTH>;
+  port matrix_c: out UInt<ROW_A * COL_B * OUTPUT_DATA_WIDTH>;
+
+  // (compile-time parameter constraint ensures ROW_B == COL_A)
+
+  // temporary accumulator array for combinational accumulation
+  wire accs: Vec<UInt<OUTPUT_DATA_WIDTH>, ROW_A * COL_B>;
+
+  comb
+    // compute each output element c[r][cb] = sum_{k=0..COL_A-1} a[r][k] * b[k][cb]
+    for r in 0..ROW_A
+      for cb in 0..COL_B
+        // initialize accumulator for this output element
+        accs[r * COL_B + cb] = 0;
+        for k in 0..COL_A
+          // extract elements directly from flattened inputs and accumulate
+          accs[r * COL_B + cb] = accs[r * COL_B + cb] +%
+            ((matrix_a[((r * COL_A + k) * INPUT_DATA_WIDTH) +: INPUT_DATA_WIDTH] *
+              matrix_b[((k * COL_B + cb) * INPUT_DATA_WIDTH) +: INPUT_DATA_WIDTH]).resize<OUTPUT_DATA_WIDTH>());
+        end for
+
+        // write result into flattened output vector (LSB-first element ordering)
+        matrix_c[(r * COL_B + cb) * OUTPUT_DATA_WIDTH +: OUTPUT_DATA_WIDTH] = accs[r * COL_B + cb];
+      end for
+    end for
+  end comb
+end module matrix_multiplier

@@ -1,0 +1,12 @@
+Hypothesis: spurious jitter_detected pulses were caused by using a pipelined/port-assigned output that produced unexpected timing/retention; switching to an explicit internal pulse register sampled and cleared synchronously ensures a single-cycle pulse at a consistent latency.
+
+What I changed
+- Replaced the deprecated/pipe output with a synchronous port-reg output: port reg jitter_detected: out Bool reset rst => 0;
+- Added an internal jitter_pulse reg that is set only on sampled rising-edge comparisons and then sampled into jitter_detected on the next clk, with jitter_pulse cleared to guarantee one-cycle width.
+- Verified with arch check, arch build and Verilator lint (warnings only).
+
+Files updated
+- clock_jitter_detection_module.arch (complete ARCH module)
+- repair_ledger.md (notes)
+
+Run `arch build -o clock_jitter_detection_module.sv clock_jitter_detection_module.arch` to regenerate the SystemVerilog; the build succeeds locally.

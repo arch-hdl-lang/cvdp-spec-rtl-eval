@@ -1,0 +1,64 @@
+//! ---
+//! spec_md: doc/specs/axis_upscale.md
+//! tags: [axis, upsizer, axi_stream]
+//! ---
+//!
+//! AXI-stream 24->32-bit upsizer with optional data-formatting (inversion + sign extension)
+
+/// AXIS upscaler: accepts 24-bit s_axis_data and emits 32-bit m_axis_data with a
+/// single registered output stage. Formatting (msb invert / sign-extend) is applied
+/// when dfmt_enable is asserted; synchronous active-low reset clears the output.
+module axis_upscale
+  port clk: in Clock<SysDomain>;
+  port resetn: in Reset<Sync, Low>;
+
+  // data-format control
+  port dfmt_enable: in Bool;
+  port dfmt_type: in Bool; // 1 = invert MSB before carrying, 0 = pass MSB through
+  port dfmt_se: in Bool;   // 1 = sign-extend (replicate MSB), 0 = zero-extend
+
+  // AXI-stream slave (input)
+  port s_axis_valid: in Bool;
+  port s_axis_data: in UInt<24>;
+
+  // AXI-stream master (output)
+  port m_axis_ready: in Bool;
+  port s_axis_ready: out Bool;
+  port m_axis_valid: out Bool;
+  port m_axis_data: out UInt<32>;
+
+  // Registered output stage and internal state
+  reg m_valid_r: Bool reset resetn => 0;
+  reg m_data_r: UInt<32> reset resetn => 0;
+
+  // Combinational formatting logic
+  let msb_modified: Bool = dfmt_enable ? (dfmt_type ? !s_axis_data[23] : s_axis_data[23]) : s_axis_data[23];
+  let lower24: UInt<24> = dfmt_enable ? { msb_modified, s_axis_data[22:0] } : s_axis_data;
+  let upper8: UInt<8> = dfmt_enable ? (dfmt_se ? {8{msb_modified}} : 0) : 0;
+  let formatted: UInt<32> = { upper8, lower24 };
+
+  // accept combinational
+  let accept: Bool = s_axis_valid && ((!m_valid_r) || m_axis_ready);
+
+  // Handshake: ready when output register is free or the downstream can accept
+  let s_axis_ready = (!m_valid_r) || m_axis_ready;
+
+  // Expose registered outputs
+  let m_axis_valid = m_valid_r;
+  let m_axis_data = m_data_r;
+
+  default seq on clk rising;
+
+  seq
+    if accept
+      // capture incoming (formatted) data into the registered output stage
+      m_data_r <= formatted;
+      m_valid_r <= 1;
+
+    // when no new accept, if master accepted the pending beat this cycle, clear
+    elsif m_valid_r && m_axis_ready
+      m_valid_r <= 0;
+    end if
+  end seq
+
+end module axis_upscale

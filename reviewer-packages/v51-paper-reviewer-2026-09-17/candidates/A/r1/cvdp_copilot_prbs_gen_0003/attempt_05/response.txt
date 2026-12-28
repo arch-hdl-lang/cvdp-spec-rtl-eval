@@ -1,0 +1,5 @@
+Repair hypothesis: the failing tests showed a one-bit-wide, repeatable inversion (expected 0x2A vs actual 0xAA etc.), indicating a bit-order packing mismatch between the generated PRBS bits and the output bus. I confirmed reset behavior matched the spec (synchronous active‑high; LFSR and data_out set to all ones on rst) and did not change reset.
+
+Fix applied: remapped the per-stage generated bits so the i'th generated bit is placed at gen_out[i] (was previously reversed), ensuring the test-harness receives bits in the expected positions. Rebuilt and type-checked (arch check OK). I also called arch_advise with query "prbs lfsr bit order"; it returned only local matches and did not change the repair approach.
+
+Files updated: ./cvdp_prbs_gen.arch (top-level cvdp_prbs_gen). The change is limited to the gen_out indexing to correct bit ordering.

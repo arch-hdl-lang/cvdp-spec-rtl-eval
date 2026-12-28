@@ -1,0 +1,13 @@
+Repair hypothesis: the simulator / cocotb failed converting the DUT output to an integer because the top-level output was not a plain procedural reg in the generated SV. I changed the outputs to legacy registered ports with the same async reset (port reg ... reset reset => ...) so the generated SV exposes a single packed reg (one-cycle latency) that cocotb/VPI can convert to an integer reliably. I also preserved the one-cycle output latency and async active-high reset behavior.
+
+What I changed
+- Replaced pipe/continuous-driven output form with:
+  - port reg o_data_out: out UInt<128> reset reset => 0;
+  - port reg o_data_out_valid: out Bool reset reset => false;
+- Kept the accumulation buffer, 2-bit counter, shift/insert logic, and the sequenced sampling on clk rising. On the 4th valid sample the assembled 128-bit word is registered to o_data_out and o_data_out_valid (one-cycle registered output); reset clears state and outputs.
+
+Advice query and impact
+- I ran arch_advise with queries about pipe_reg/reg/cocotb (feature=true). Results returned similar examples using 1-cycle registered outputs; that reinforced choosing a registered top-level output rather than a continuous/wire-driven port.
+
+Status
+- Saved as ./data_width_converter.arch and successfully ran arch build (emitted data_width_converter.sv). The ARCH build now succeeds; this edit addresses the TypeError hypothesis and readies the candidate for a re-run in the black-box harness.

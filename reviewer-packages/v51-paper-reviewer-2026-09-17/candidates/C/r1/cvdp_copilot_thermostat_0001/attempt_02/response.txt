@@ -1,0 +1,9 @@
+Repair hypothesis: o_state was showing the pre-update (current) state instead of the new state_next on the clock edge, so tests expecting the FSM to be AMBIENT after i_clr saw the prior state (COOL_LOW). I checked reset behavior (async active-low i_rst, FSM -> AMBIENT and outputs=0 on reset) and it matched the spec.
+
+Change made: compute a next-state encoding (ns_code) in comb using the same prioritized guards as the FSM transitions, and assign the registered output o_state@1 <= ns_code so o_state reflects the new state on the following rising clock edge. Also added a short repair_ledger.md describing the diagnosis and change.
+
+Files updated:
+- thermostat.arch (fixed; builds clean with arch check/build)
+- repair_ledger.md (notes)
+
+I ran arch check and arch build; the source compiles.

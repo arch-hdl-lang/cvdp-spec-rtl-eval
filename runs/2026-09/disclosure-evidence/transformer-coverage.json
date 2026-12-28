@@ -1,0 +1,157 @@
+[
+  {
+    "file": "frozen-inputs/tools/task5_harnesses/axis_upscale_public_contract.py",
+    "sha256": "95bc83398f29f8388c60088e2572c9e63b22dcb58db3110e81cacfb198ff343c",
+    "explicit_ids": [],
+    "selected_ids": [],
+    "note": "Harness templates without IDs are mapped by importing contract builders; see source."
+  },
+  {
+    "file": "frozen-inputs/tools/task5_harnesses/clock_public_contract.py",
+    "sha256": "9cd00e395356d7f8abec0456d618f9354cd79cc8a834a2ea7e6364e72c5dc99d",
+    "explicit_ids": [],
+    "selected_ids": [],
+    "note": "Harness templates without IDs are mapped by importing contract builders; see source."
+  },
+  {
+    "file": "frozen-inputs/tools/task5_harnesses/dice_scoreboard.py",
+    "sha256": "c57352851d9964a4c8aa4d231ccc9078c41e89420f01dee7fa60c39fb796ffec",
+    "explicit_ids": [],
+    "selected_ids": [],
+    "note": "Harness templates without IDs are mapped by importing contract builders; see source."
+  },
+  {
+    "file": "frozen-inputs/tools/task5_harnesses/hebbian_scoreboard.py",
+    "sha256": "0b2f7aebb6a1088f8c8f13e529fe32e10478270a6e008969461fcf451ba0289e",
+    "explicit_ids": [],
+    "selected_ids": [],
+    "note": "Harness templates without IDs are mapped by importing contract builders; see source."
+  },
+  {
+    "file": "frozen-inputs/tools/task5_harnesses/perf_counter_scoreboard.py",
+    "sha256": "78ccc43cbe82e30f876287e59f857970a2f2a2d56e66c13113e6e842431a2868",
+    "explicit_ids": [],
+    "selected_ids": [],
+    "note": "Harness templates without IDs are mapped by importing contract builders; see source."
+  },
+  {
+    "file": "frozen-inputs/tools/task5_harnesses/stopwatch_public_contract.py",
+    "sha256": "0f8f6db5efa8b0984499369d4a8a7b6f8b275bebb3b21a3b1de43929e041e3d0",
+    "explicit_ids": [],
+    "selected_ids": [],
+    "note": "Harness templates without IDs are mapped by importing contract builders; see source."
+  },
+  {
+    "file": "frozen-inputs/tools/task5_harnesses/vending_public_contract.py",
+    "sha256": "a8ee3c0dbcdb9bc1fe0dd156a05e24217d8186426c0cae51d82b09084faaa69b",
+    "explicit_ids": [],
+    "selected_ids": [],
+    "note": "Harness templates without IDs are mapped by importing contract builders; see source."
+  },
+  {
+    "file": "frozen-inputs/tools/task5_scoreboard_contracts.py",
+    "sha256": "9e47502ce58e3b3396dd0d5821f7ec223915db32c64b355719681f3a232c8878",
+    "explicit_ids": [
+      "cvdp_copilot_hebbian_rule_0017",
+      "cvdp_copilot_perf_counters_0001"
+    ],
+    "selected_ids": [
+      "cvdp_copilot_hebbian_rule_0017",
+      "cvdp_copilot_perf_counters_0001"
+    ],
+    "note": "Harness templates without IDs are mapped by importing contract builders; see source."
+  },
+  {
+    "file": "frozen-inputs/tools/task5_public_contracts.py",
+    "sha256": "2a09e83676baacdeef0fc19c099474bae43e98c9ceb39d902c5bde696bda8cd1",
+    "explicit_ids": [
+      "cvdp_copilot_clock_jitter_detection_module_0003",
+      "cvdp_copilot_vending_machine_0001"
+    ],
+    "selected_ids": [
+      "cvdp_copilot_clock_jitter_detection_module_0003",
+      "cvdp_copilot_vending_machine_0001"
+    ],
+    "note": "Harness templates without IDs are mapped by importing contract builders; see source."
+  },
+  {
+    "file": "frozen-inputs/tools/task5_corrected_harness.py",
+    "sha256": "7bddfecdb25e15e41115a49efa748381b3c83b53d22a59518e359230e126297c",
+    "explicit_ids": [
+      "cvdp_copilot_digital_stopwatch_0001",
+      "cvdp_copilot_packet_controller_0001"
+    ],
+    "selected_ids": [
+      "cvdp_copilot_digital_stopwatch_0001",
+      "cvdp_copilot_packet_controller_0001"
+    ],
+    "note": "Harness templates without IDs are mapped by importing contract builders; see source."
+  },
+  {
+    "file": "frozen-inputs/tools/task5_input_only_harness.py",
+    "sha256": "34fbe49983d5fd1138c5de8b818043d7b1d6c1f0511afdeea883fb3a7ec33a13",
+    "explicit_ids": [
+      "cvdp_copilot_restoring_division_0001"
+    ],
+    "selected_ids": [
+      "cvdp_copilot_restoring_division_0001"
+    ],
+    "note": "Harness templates without IDs are mapped by importing contract builders; see source."
+  },
+  {
+    "file": "frozen-inputs/tools/task5_shared_parameters.py",
+    "sha256": "6a006e50129c51e5bc23aea0c7ef36aa289e42dc3f8e6098321db124098160ba",
+    "explicit_ids": [
+      "cvdp_copilot_16qam_mapper_0001",
+      "cvdp_copilot_16qam_mapper_0006",
+      "cvdp_copilot_binary_to_one_hot_decoder_0001",
+      "cvdp_copilot_car_parking_management_0001",
+      "cvdp_copilot_cascaded_adder_0001",
+      "cvdp_copilot_clock_jitter_detection_module_0003",
+      "cvdp_copilot_comparator_0001",
+      "cvdp_copilot_data_bus_controller_0001",
+      "cvdp_copilot_decode_firstbit_0001",
+      "cvdp_copilot_digital_stopwatch_0001",
+      "cvdp_copilot_matrix_multiplier_0001",
+      "cvdp_copilot_nbit_swizzling_0001",
+      "cvdp_copilot_palindrome_3b_0002",
+      "cvdp_copilot_perf_counters_0001",
+      "cvdp_copilot_prbs_gen_0003",
+      "cvdp_copilot_restoring_division_0001",
+      "cvdp_copilot_sequencial_binary_to_one_hot_decoder_0001",
+      "cvdp_copilot_sync_lifo_0001"
+    ],
+    "selected_ids": [
+      "cvdp_copilot_16qam_mapper_0001",
+      "cvdp_copilot_16qam_mapper_0006",
+      "cvdp_copilot_binary_to_one_hot_decoder_0001",
+      "cvdp_copilot_car_parking_management_0001",
+      "cvdp_copilot_cascaded_adder_0001",
+      "cvdp_copilot_clock_jitter_detection_module_0003",
+      "cvdp_copilot_comparator_0001",
+      "cvdp_copilot_data_bus_controller_0001",
+      "cvdp_copilot_decode_firstbit_0001",
+      "cvdp_copilot_digital_stopwatch_0001",
+      "cvdp_copilot_matrix_multiplier_0001",
+      "cvdp_copilot_nbit_swizzling_0001",
+      "cvdp_copilot_palindrome_3b_0002",
+      "cvdp_copilot_perf_counters_0001",
+      "cvdp_copilot_prbs_gen_0003",
+      "cvdp_copilot_restoring_division_0001",
+      "cvdp_copilot_sequencial_binary_to_one_hot_decoder_0001",
+      "cvdp_copilot_sync_lifo_0001"
+    ],
+    "note": "Harness templates without IDs are mapped by importing contract builders; see source."
+  },
+  {
+    "file": "frozen-inputs/tools/task5_axi_contract.py",
+    "sha256": "5a30d54be49a6f442e66992b423a1bc7e8585329299c52f737e2355c97b704fa",
+    "explicit_ids": [
+      "cvdp_copilot_axi_stream_upscale_0001"
+    ],
+    "selected_ids": [
+      "cvdp_copilot_axi_stream_upscale_0001"
+    ],
+    "note": "Harness templates without IDs are mapped by importing contract builders; see source."
+  }
+]

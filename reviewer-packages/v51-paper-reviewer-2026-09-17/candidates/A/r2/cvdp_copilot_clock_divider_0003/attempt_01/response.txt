@@ -1,0 +1,5 @@
+Done — I wrote and type-checked ./clock_divider.arch and built + linted the generated SV.
+
+Design summary: clock_divider is a registered module (clk on rising edge, async active-low rst_n) that supports sel = 2'b00 -> /2, 2'b01 -> /4, 2'b10 -> /8; an internal 3-bit counter toggles an internal reg at half-periods 1/2/4 and drives clk_out as a 1-cycle pipe_reg. On rst_n asserted or when sel is out-of-range, clk_out is held low and the counter is cleared.
+
+I queried arch_advise ("clock divider sel divide by 2 4 8", feature=true); it returned a prior matching example which influenced using the same doc-style and the valid/hold-low behavior.

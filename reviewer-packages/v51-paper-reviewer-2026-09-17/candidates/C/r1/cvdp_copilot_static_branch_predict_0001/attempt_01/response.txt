@@ -1,0 +1,7 @@
+I've implemented the combinational static branch predictor in ARCH and verified it:
+
+- File: static_branch_predict.arch (top-level module static_branch_predict)
+- Behavior: detects JAL, JALR, and B-type instructions by opcode; extracts and sign-extends immediates for J-type, I-type (JALR), and B-type; predicts jumps always taken and branches taken when the branch immediate is negative (sign bit = 1); outputs the predicted target as fetch_pc_i + sign-extended immediate; outputs are zero when not taken.
+- Checks: `arch check` passed, `arch build` produced static_branch_predict.sv, and `verilator --lint-only -Wall` passed.
+
+If you want, I can now run additional tests or adjust handling of JALR (e.g., include rs1-based target if you provide rs1).

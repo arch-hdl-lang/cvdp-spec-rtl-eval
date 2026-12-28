@@ -1,0 +1,3 @@
+Hypothesis: the evaluator expected an input named reset but the candidate used rst, causing cocotb to fail with "no child object named reset." I renamed the port and all reset bindings from rst -> reset and re-built.
+
+What I changed: sync_lifo.arch now uses a synchronous active-high port named reset, and sp, mem, and the data_out pipe_reg are reset with "reset reset => 0". The LIFO semantics (push, pop, simultaneous push+pop, full/empty, overflow/underflow behavior) were preserved. arch build succeeds and emits sync_lifo.sv.

@@ -1,0 +1,14 @@
+Hypothesis: the FSM failed to return to IDLE in the same cycle when the last beat was accepted and forwarded immediately (zero-cycle accept + forward). The original transitions only checked the buffered-out condition (out_valid && m_axis_tready && out_last) and missed the case where out_valid was false but an input beat with tlast was accepted and m_axis_tready was true in the same cycle.
+
+What I changed
+- Added immediate-exit transitions for each stream state so the FSM returns to IDLE when the last beat is accepted and forwarded in the same cycle:
+  - -> STATE_IDLE when s_axis_tvalid_1 && s_axis_tready_1 && s_axis_tlast_1 && m_axis_tready;
+  - -> STATE_IDLE when s_axis_tvalid_2 && s_axis_tready_2 && s_axis_tlast_2 && m_axis_tready;
+  - -> STATE_IDLE when s_axis_tvalid_3 && s_axis_tready_3 && s_axis_tlast_3 && m_axis_tready;
+- Left reset semantics (async active-high) and single-beat buffering intact.
+- Updated repair_ledger.md with the hypothesis and the attempted fix.
+
+Verification
+- arch check and arch build both succeed and produced axis_joiner.sv; verilator lint shows no blocking issues.
+
+I saved the corrected candidate as ./axis_joiner.arch.

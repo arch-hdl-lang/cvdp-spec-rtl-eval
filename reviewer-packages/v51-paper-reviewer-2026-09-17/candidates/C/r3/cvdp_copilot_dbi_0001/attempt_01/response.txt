@@ -1,0 +1,9 @@
+I've implemented dbi_enc.arch per the spec.
+
+Design decisions:
+- Registered outputs: data_out and dbi_cntrl are pipe_reg<...,1> (synchronized to clk), reset to zeros on async active-low reset.
+- Previous codeword stored in prev_r (UInt<40>), compared against incoming data_in each cycle; initial compare uses zeros after reset.
+- Per-group 20-bit Hamming difference counted with a simple loop using wrapping add (+%) into a 5-bit counter; control bit set when count > 10; group inverted when control is 1.
+- data_out and dbi_cntrl update are registered and prev_r is updated from the current transmitted codeword.
+
+Files produced: ./dbi_enc.arch (ARCH source). The design compiles: arch check/build succeeded and the generated dbi_enc.sv linted with Verilator.

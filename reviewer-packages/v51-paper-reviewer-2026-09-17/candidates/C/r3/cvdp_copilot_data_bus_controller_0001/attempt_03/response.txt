@@ -1,0 +1,3 @@
+Hypothesis: the previous implementation didn't remember which master asserted valid earlier when the slave was not ready, so when the slave later became ready and both masters were valid the design used only the current-cycle arbitration (AFINITY) and lost the required first-come-first-served behavior. I added a small two-entry arrival queue and rising-edge detection to record arrival order (simultaneous arrivals still resolved by AFINITY, loser ignored). Reset is asynchronous active-low and was already correct; I preserved it.
+
+I updated ./data_bus_controller.arch (built and linted); arch check/build and verilator lint pass. The design now captures earlier arrivals and delivers them to the slave with one-cycle latency while obeying AFINITY for same-cycle contention.

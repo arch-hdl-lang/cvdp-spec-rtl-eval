@@ -1,0 +1,5 @@
+Hypothesis: the LSU was asserting dmem_req_o and deasserting ex_if_ready_o in the same cycle it accepted an EX request (no one-cycle acceptance latency), which violated the spec and produced spurious/early dmem_req_o activity seen by the harness. I also confirmed reset behavior matched the spec (asynchronous active-low, outputs cleared, ex_if_ready_o asserted on reset).
+
+Change made: replaced ad-hoc logic with a small FSM (IDLE -> PENDING -> REQ -> WAIT_RV). The LSU now latches an EX request into pending registers when ex_if_req_i && ex_if_ready_o && aligned, issues the dmem request and deasserts ex_if_ready_o one cycle later, and then follows the grant/rvalid sequence per spec. Grant and rvalid edges that coincide with issuance are sampled so pulses are handled correctly. All outputs and internal registers are cleared on async negedge rst_n.
+
+I updated repair_ledger.md to record the hypothesis and the targeted fix. The file compiles cleanly with Verilator --lint-only.

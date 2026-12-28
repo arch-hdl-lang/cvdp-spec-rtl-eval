@@ -1,0 +1,89 @@
+//! ---
+//! spec_md: doc/specs/bcd_counter.md
+//! tags: [bcd, clock, rtc]
+//! refs:
+//!   - "CVDP: cvdp_copilot_bcd_counter_0001"
+//! ---
+//!
+//! 24-hour BCD clock counter. Counts from 00:00:00 to 23:59:59 and rolls to 00:00:00.
+
+/// 24-hour BCD clock top-level module.
+///
+/// Implements seconds, minutes, and hours as independent BCD digit counters
+/// with an asynchronous active-high reset. Outputs are 4-bit BCD digits.
+module bcd_counter
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+
+  // BCD digit outputs (tens and units for hr/min/sec). Combinational outputs
+  // driven directly from internal registers so external observers see the
+  // current clock value without an extra cycle of latency.
+  port ms_hr: out UInt<4>;
+  port ls_hr: out UInt<4>;
+  port ms_min: out UInt<4>;
+  port ls_min: out UInt<4>;
+  port ms_sec: out UInt<4>;
+  port ls_sec: out UInt<4>;
+
+  // Internal registers holding the current BCD digits (as 4-bit values).
+  // Each register has an async active-high reset to 0.
+  reg ls_sec_r: UInt<4> reset rst => 0;
+  reg ms_sec_r: UInt<4> reset rst => 0;
+  reg ls_min_r: UInt<4> reset rst => 0;
+  reg ms_min_r: UInt<4> reset rst => 0;
+  reg ls_hr_r:  UInt<4> reset rst => 0;
+  reg ms_hr_r:  UInt<4> reset rst => 0;
+
+  // Combinational helpers for hour increment: compute binary hour and next value.
+  // Use full-width (non-wrapping) arithmetic so 2 * 10 -> 20 (no modulo wrap).
+  let hr_bin: UInt<10> = ms_hr_r * 10 + ls_hr_r;
+  let hr_next: UInt<10> = (hr_bin == 23) ? 0 : (hr_bin + 1);
+  // Determine new tens-digit from hr_next.
+  let new_ms_hr: UInt<4> = (hr_next >= 20) ? 2 : ((hr_next >= 10) ? 1 : 0);
+  let hr6: UInt<6> = hr_next.trunc<6>();
+  let new_ls_hr: UInt<4> = (hr6 >= 20) ? (hr6 - 20).trunc<4>() : ((hr6 >= 10) ? (hr6 - 10).trunc<4>() : hr6.trunc<4>());
+
+  // Use the module clock as default for sequential blocks.
+  default seq on clk rising;
+
+  seq
+    // Synchronous updates; registers have async-high reset via their reset clauses
+    // so no explicit `if rst` outer branch is needed (compiler generates reset guard).
+
+    // Increment seconds units; on carry, propagate to tens and minutes/hours.
+    if ls_sec_r != 9
+      ls_sec_r <= ls_sec_r +% 1;
+    else
+      ls_sec_r <= 0;
+      if ms_sec_r != 5
+        ms_sec_r <= ms_sec_r +% 1;
+      else
+        ms_sec_r <= 0;
+        // Increment minutes units; carry to minutes tens and then hours.
+        if ls_min_r != 9
+          ls_min_r <= ls_min_r +% 1;
+        else
+          ls_min_r <= 0;
+          if ms_min_r != 5
+            ms_min_r <= ms_min_r +% 1;
+          else
+            ms_min_r <= 0;
+            // Minute rollover -> increment hour (use precomputed new_ms_hr/new_ls_hr).
+            ms_hr_r <= new_ms_hr;
+            ls_hr_r <= new_ls_hr;
+          end if
+        end if
+      end if
+    end if
+  end seq
+
+  // Drive combinational outputs from internal BCD registers so external
+  // observers see the updated register values immediately after the clock edge.
+  let ms_hr = ms_hr_r;
+  let ls_hr = ls_hr_r;
+  let ms_min = ms_min_r;
+  let ls_min = ls_min_r;
+  let ms_sec = ms_sec_r;
+  let ls_sec = ls_sec_r;
+
+end module bcd_counter

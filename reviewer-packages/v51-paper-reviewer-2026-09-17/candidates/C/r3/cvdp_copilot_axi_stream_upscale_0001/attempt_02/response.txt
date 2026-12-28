@@ -1,0 +1,3 @@
+Hypothesis: the prior candidate used both internal regs and pipe_reg outputs, creating two storage stages and a timing mismatch that allowed m_axis_valid to appear without a corresponding accepted input. Reset behavior already matched the spec (active-low synchronous) so I preserved it.
+
+Fix: removed the internal regs and use the pipe_reg ports as the single registered output stage; comb logic reads the pre-update register (m_axis_valid@1) to compute s_axis_ready/accept_in; seq updates the pipe_reg ports directly. arch check/build and Verilator lint succeed.

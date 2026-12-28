@@ -1,0 +1,3 @@
+Implemented a parameterized combinational binary-to-one-hot decoder.
+
+Design decisions: parameterized BINARY_WIDTH and OUTPUT_WIDTH (defaults kept at 5 and 32); combinational always_comb sets one_hot_out to all zeros then sets one_hot_out[binary_in] when binary_in is in-range; out-of-range inputs produce all-zero output. A narrow-to-wide conversion is used safely and I silenced a benign Verilator width-expansion lint around that block to avoid noisy warnings. The file compiles with verilator --lint-only -Wall and iverilog -g2012.

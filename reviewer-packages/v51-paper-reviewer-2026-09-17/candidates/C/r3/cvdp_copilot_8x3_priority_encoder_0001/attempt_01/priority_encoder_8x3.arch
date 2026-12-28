@@ -1,0 +1,28 @@
+// 8x3 priority encoder: outputs the index of highest-priority set bit (bit 7 highest).
+// If no input bits set, outputs 3'b000. Combinational, updates immediately on input change.
+module priority_encoder_8x3
+  port in: in UInt<8>;
+  port out: out UInt<3>;
+
+  comb
+    if in[7]
+      out = 3'b111;
+    elsif in[6]
+      out = 3'b110;
+    elsif in[5]
+      out = 3'b101;
+    elsif in[4]
+      out = 3'b100;
+    elsif in[3]
+      out = 3'b011;
+    elsif in[2]
+      out = 3'b010;
+    elsif in[1]
+      out = 3'b001;
+    elsif in[0]
+      out = 3'b000;
+    else
+      out = 3'b000;
+    end if
+  end comb
+end module priority_encoder_8x3

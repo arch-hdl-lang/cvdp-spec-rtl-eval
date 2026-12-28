@@ -1,0 +1,5 @@
+Hypothesis: the failing tests showed an "encoding/history mismatch" because the encoder's outputs were registered — producing the encoded bits one cycle late relative to the input/history expected by the testbench. Reset behavior matched the spec (async, active-high, state cleared to 0), so I did not change reset.
+
+Change made: removed the registered output flops and made encoded_bit1/encoded_bit2 combinational functions of data_in and the 2-bit shift history; kept the 2-bit shift register updated on the rising clock with asynchronous active‑high reset. This preserves history semantics while producing the 2-bit encoded output in the same cycle the input is presented.
+
+Local checks: arch check/build succeed and Verilator lint passes. The updated file is ./convolutional_encoder.arch.

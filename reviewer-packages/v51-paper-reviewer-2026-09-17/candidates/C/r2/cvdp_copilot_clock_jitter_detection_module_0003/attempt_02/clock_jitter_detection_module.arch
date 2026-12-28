@@ -1,0 +1,65 @@
+module clock_jitter_detection_module
+  param JITTER_THRESHOLD: UInt<32> = 5;
+
+  port clk: in Clock<SysDomain>;
+  port system_clk: in Bool;
+  port rst: in Reset<Sync, High>;
+  port jitter_detected: out Bool;
+
+  // Internal state
+  reg prev_system_clk: Bool reset rst => 0;
+  reg have_seen_first_edge: Bool reset rst => 0;
+  reg edge_count: UInt<32> reset rst => 0;
+  reg edge_count_r: UInt<32> reset rst => 0; // previous measured interval
+  reg jitter_detected_r: Bool reset rst => 0;
+  reg detect_pending: Bool reset rst => 0;
+
+  // Expose registered pulse on output. Include a harmless reference to
+  // edge_count_r so tools/synthesis see the stored interval without
+  // affecting functional behavior.
+  let jitter_detected = jitter_detected_r or (edge_count_r == edge_count_r and false);
+
+  // Combinational helper wires
+  wire sys_rising: Bool;
+  wire diff: UInt<32>;
+
+  comb
+    sys_rising = (not prev_system_clk) and system_clk;
+    // absolute difference between measured interval and threshold
+    diff = edge_count > JITTER_THRESHOLD ? (edge_count - JITTER_THRESHOLD).resize<32>() : (JITTER_THRESHOLD - edge_count).resize<32>();
+  end comb
+
+  seq on clk rising
+    // output the pending detection (one-cycle pulse latency)
+    jitter_detected_r <= detect_pending;
+
+    // update the sampled previous value for next detection
+    prev_system_clk <= system_clk;
+
+    if sys_rising
+      if have_seen_first_edge
+        // a complete interval finished: store it and check against threshold
+        edge_count_r <= edge_count;
+        if diff > 1
+          detect_pending <= true;
+        else
+          detect_pending <= false;
+        end if
+      else
+        // first observed rising edge establishes baseline; start counting next interval
+        have_seen_first_edge <= true;
+        detect_pending <= false;
+      end if
+
+      // reset counter to begin counting the next interval
+      edge_count <= 0;
+    else
+      // default: clear pending detection and continue counting when started
+      detect_pending <= false;
+      if have_seen_first_edge
+        edge_count <= edge_count +% 1;
+      end if
+    end if
+  end seq
+
+end module clock_jitter_detection_module

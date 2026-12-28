@@ -1,0 +1,63 @@
+module cascaded_adder
+  param IN_DATA_WIDTH: const = 16;
+  param IN_DATA_NS: const = 4;
+  local param OUT_W: const = IN_DATA_WIDTH + $clog2(IN_DATA_NS);
+  local param ACC_W: const = OUT_W + 1;
+
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+  port i_valid: in Bool;
+  port i_data: in UInt<IN_DATA_WIDTH * IN_DATA_NS>;
+
+  // Registered outputs: 1-cycle output registers. Total latency = 2 cycles
+  // (1 cycle to register inputs, 1 cycle to register the computed sum).
+  port o_valid: out pipe_reg<Bool, 1> reset rst_n => 0;
+  port o_data: out pipe_reg<UInt<OUT_W>, 1> reset rst_n => 0;
+
+  // Internal registers
+  reg default: reset rst_n => 0;
+  reg in_reg: UInt<IN_DATA_WIDTH * IN_DATA_NS>;
+  reg valid_r1: Bool;
+  reg sum_r: UInt<OUT_W>;
+
+  // Combinational cascaded adder that operates on the registered input.
+  // Extract each element using a shift + truncation, widen, and add.
+  wire acc_w: UInt<ACC_W>;
+  wire sum_comb: UInt<OUT_W>;
+  // temporary narrow element and widened temporary used inside the loop
+  wire elt_bits: UInt<IN_DATA_WIDTH>;
+  wire elt_w: UInt<ACC_W>;
+  comb
+    acc_w = 0;
+    for i in 0..(IN_DATA_NS - 1)
+      // shift down the selected element, truncate to element width,
+      // then zero-extend into the accumulator width before adding.
+      elt_bits = (in_reg >> (i * IN_DATA_WIDTH)).trunc<IN_DATA_WIDTH>();
+      elt_w = elt_bits.zext<ACC_W>();
+      acc_w = acc_w +% elt_w;
+    end for
+    // final accumulator fits into OUT_W by design; take low bits
+    sum_comb = acc_w[OUT_W - 1 : 0];
+  end comb
+
+  // Sequential logic: capture input when i_valid, register the combinational
+  // sum into sum_r, and drive the 1-cycle output pipe registers. This yields
+  // a two-cycle latency from i_data/i_valid to o_data/o_valid.
+  default seq on clk rising;
+  seq
+    // sample incoming data when valid
+    if i_valid
+      in_reg <= i_data;
+      valid_r1 <= true;
+    else
+      valid_r1 <= false;
+    end if
+
+    // compute-and-hold the sum of the registered input (combinational input)
+    sum_r <= sum_comb;
+
+    // drive the 1-cycle output registers (final output appears 1 cycle later)
+    o_data@1 <= sum_r;
+    o_valid@1 <= valid_r1;
+  end seq
+end module cascaded_adder

@@ -1,0 +1,114 @@
+{
+  "problem": "cvdp_copilot_perfect_squares_0001",
+  "top_module": "perfect_squares_generator",
+  "passed": true,
+  "row": {
+    "problem": "cvdp_copilot_perfect_squares_0001",
+    "top_module": "perfect_squares_generator",
+    "candidate": "runs/2026-09/gpt5-mini-cumulative-v51/runs/arch-full/run1/cvdp_copilot_perfect_squares_0001/attempt_01/perfect_squares_generator.arch",
+    "archived_first_pass": "pass",
+    "archived_final": "pass",
+    "archived_passing_attempt": "0",
+    "arch_build_ok": "True",
+    "sim_result": "pass",
+    "wall_time_s": "29.6",
+    "sv_identical": "False",
+    "outcome_changed": "False",
+    "runtime": "osvb-docker",
+    "lane": "arch",
+    "seeds": "1,2,3,4,5",
+    "seed_results": "pass,pass,pass,pass,pass",
+    "draw_dependent": "False",
+    "first_pass_multiseed": "pass,pass,pass,pass,pass",
+    "final_multiseed": "pass,pass,pass,pass,pass",
+    "passing_attempt": 0,
+    "attempts": 0,
+    "artifact_followups": 0,
+    "initial_raw_artifact": "pass",
+    "initial_final_artifact": "pass",
+    "tokens_in": 57731,
+    "tokens_out": 16661,
+    "cache_write": null,
+    "cache_read": 481920,
+    "wall_s": 226.2
+  },
+  "attempts": [
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 0,
+        "raw_check": "pass",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "pass",
+              "sha256": "646dd525a83b61b8f21f7a3ffddc40453e4448f1250b5e594258442f76215ad4",
+              "wall_s": 0.01657983288168907
+            },
+            "cumulative_usage": {
+              "totalTokens": 556312,
+              "inputTokens": 539651,
+              "cachedInputTokens": 481920,
+              "outputTokens": 16661,
+              "reasoningOutputTokens": 8832
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_perfect_squares_0001",
+      "top_module": "perfect_squares_generator",
+      "attempt": 1,
+      "kind": "first_pass",
+      "prompt_sha256": "280226b5496e7c6001feef7dd2557f208c6fe074b6809963aa28868e492db8a3",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0aefd-8c73-7340-bea6-f0f8bb33cac7"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 196.2,
+      "usage": {
+        "input_tokens": 57731,
+        "output_tokens": 16661,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 481920
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "mcp__arch-hdl-release-v0722__arch_advise",
+        "mcp__arch-hdl-release-v0722__get_construct_syntax",
+        "mcp__arch-hdl-release-v0722__get_construct_syntax",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__arch_build_and_lint",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__arch_build_and_lint",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__arch_build_and_lint"
+      ],
+      "n_tool_calls": 18,
+      "arch_advise_calls": 1,
+      "candidate_present": true,
+      "candidate_sha256": "646dd525a83b61b8f21f7a3ffddc40453e4448f1250b5e594258442f76215ad4",
+      "gate": {
+        "status": "pass",
+        "seed_results": "pass,pass,pass,pass,pass",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 30.0
+      }
+    }
+  ]
+}

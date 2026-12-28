@@ -1,0 +1,13 @@
+from pathlib import Path
+import sys
+SOURCE=Path('/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-full-high-v32')
+sys.path.insert(0,str(SOURCE))
+from preflight import check
+check()
+from configure import d
+BASE=Path(__file__).resolve().parent
+d.RUNS=BASE/'runs'
+d.SANDBOX_ROOT=BASE/'workers'
+d.EFFORT='medium'
+d.EVALUATION_PROTOCOL='task5-perceptron-medium-v36-same-v32-evaluator'
+raise SystemExit(d.main())

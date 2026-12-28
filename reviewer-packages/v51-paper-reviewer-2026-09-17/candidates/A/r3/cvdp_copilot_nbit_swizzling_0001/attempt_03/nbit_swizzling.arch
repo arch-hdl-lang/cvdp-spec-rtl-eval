@@ -1,0 +1,48 @@
+//! ---
+//! spec_md: doc/specs/nbit_swizzling.md
+//! tags: [swizzle, bit-reverse, combinational]
+//! ---
+//!
+//! Combinational selectable n-bit swizzling unit. Reverses bits across the whole word
+//! or within sub-sections according to `sel` (0: full, 1: halves, 2: quarters, 3: eighths).
+
+/// Combinational unit that selectively reverses bits within the input word according to `sel`.
+module nbit_swizzling
+  param DATA_WIDTH: const = 64;
+
+  // Ports
+  port data_in: in UInt<DATA_WIDTH>;
+  port sel: in UInt<2>;
+  port data_out: out UInt<DATA_WIDTH>;
+
+  //! Inner notes: DATA_WIDTH must be >=16 and a multiple of 8. The module is purely combinational.
+
+  // Working wires
+  wire out_w: UInt<DATA_WIDTH>;
+  wire sections_w: UInt<32>;
+  wire section_width_w: UInt<32>;
+
+  comb
+    // Map sel -> number of sections (1,2,4,8). Provide a wildcard default to avoid X-driven unassigned paths.
+    match sel
+      0 => sections_w = 1;
+      1 => sections_w = 2;
+      2 => sections_w = 4;
+      3 => sections_w = 8;
+      _ => sections_w = 1;
+    end match
+
+    // section width in bits (DATA_WIDTH is a const param so division yields integer for allowed widths)
+    section_width_w = DATA_WIDTH / sections_w;
+
+    // Build output bit-by-bit. The loop is unrolled at compile-time; each iteration computes
+    // the source bit index inside the selected section and assigns the corresponding bit.
+    for i in 0..(DATA_WIDTH - 1)
+      out_w[i] = data_in[((i / section_width_w) * section_width_w + (section_width_w - 1 - (i % section_width_w)) )];
+    end for
+  end comb
+
+  // drive output port from recomposed word
+  let data_out = out_w;
+
+end module nbit_swizzling

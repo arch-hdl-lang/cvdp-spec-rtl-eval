@@ -1,0 +1,14 @@
+Hypothesis: the previous candidate used wrong port names (m0_read/m1_read/s_read) while the testbench expects m0_ready/m1_ready/s_ready, causing an immediate AttributeError. Reset semantics were already correct (async, active-low, registers reset to IDLE/0).
+
+What I changed
+- Renamed top-level ports to exactly match the specification: m0_ready, m1_ready (outputs), s_ready (input), plus m0_valid/m1_valid/m0_data/m1_data and s_valid/s_data.
+- Kept the FSM implementation (fsm data_bus_controller) with two states IDLE and SEND to ensure one-cycle latency: request accepted on the clock edge in IDLE, then next cycle SEND asserts s_valid with the captured data until slave accepts.
+- Arbitration: first-come-first-served across cycles (natural from per-cycle selection); same-cycle contention resolved by parameter AFINITY (0 => m0 wins, 1 => m1 wins).
+- Masters' ready = slave's ready gated by winner selection; slave's ready is forwarded per spec.
+
+Verification
+- arch check: OK
+- arch build: produced data_bus_controller.sv
+- verilator --lint-only: passed
+
+The updated ARCH source is saved at ./data_bus_controller.arch.

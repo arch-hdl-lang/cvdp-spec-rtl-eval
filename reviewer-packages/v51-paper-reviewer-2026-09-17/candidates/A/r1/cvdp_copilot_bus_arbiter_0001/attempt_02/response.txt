@@ -1,0 +1,7 @@
+Hypothesis: the original fsm used per-state seq blocks plus a default seq that cleared grants, so grant registers were not driven from the computed next_state at the clock edge (mismatch with the reference Verilog), causing incorrect grant values in tests. I reimplemented the design as an explicit module that computes a combinational next_state and updates state + registered grants on posedge clk (and async active-high reset), so outputs reflect next_state the same way the Verilog reference does. I also ran arch_advise (query: "fsm state machine next_state outputs registered async reset", feature=true) — it returned local matches but did not change the repair approach.
+
+Files updated:
+- cvdp_copilot_bus_arbiter.arch (overwritten with module-based implementation)
+- repair_ledger.md (diagnosis and performed change)
+
+I compiled the ARCH to SystemVerilog (arch check/build OK).

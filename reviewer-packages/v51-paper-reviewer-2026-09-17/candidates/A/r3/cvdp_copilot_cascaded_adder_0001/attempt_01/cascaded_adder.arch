@@ -1,0 +1,61 @@
+//! ---
+//! spec_md: doc/specs/cascaded_adder.md
+//! tags: [adder, pipeline, arithmetic]
+//! ---
+//!
+//! Cascaded adder: samples a flattened vector of N elements when i_valid is high,
+//! performs a cascaded combinational addition across the N lanes, and presents
+//! the summed result after two clock cycles (input capture + output register).
+
+/// Cascaded adder module.
+///
+/// Registers the flattened input when i_valid is asserted, sums the registered
+/// lanes combinationally, and registers the final sum to the output.
+module cascaded_adder
+  param IN_DATA_WIDTH: const = 16;
+  param IN_DATA_NS: const = 4;
+  local param OUT_W: const = IN_DATA_WIDTH + $clog2(IN_DATA_NS);
+
+  port clk: in Clock<SysDomain>;
+  // active-low asynchronous reset per spec
+  port rst_n: in Reset<Async, Low>;
+  port i_valid: in Bool;
+  port i_data: in UInt<IN_DATA_WIDTH * IN_DATA_NS>;
+  port o_valid: out pipe_reg<Bool, 1> reset rst_n => false;
+  port o_data: out pipe_reg<UInt<OUT_W>, 1> reset rst_n => 0;
+
+  // Input capture stage (first pipeline register)
+  reg in_reg_data: UInt<IN_DATA_WIDTH * IN_DATA_NS> reset rst_n => 0;
+  reg in_reg_valid: Bool reset rst_n => false;
+
+  // Sample input when i_valid is asserted; otherwise hold previous state
+  seq on clk rising
+    if i_valid
+      in_reg_data <= i_data;
+      in_reg_valid <= true;
+    else
+      in_reg_valid <= false;
+    end if
+  end seq
+
+  // Helper function: add all packed lanes in a flattened vector
+  function add_all(d: UInt<IN_DATA_WIDTH * IN_DATA_NS>) -> UInt<OUT_W>
+    let acc: UInt<OUT_W> = 0;
+    for i in 0 .. IN_DATA_NS
+      // use +: part-select to keep indices compatible with SV tools
+      let lane: UInt<IN_DATA_WIDTH> = d[i * IN_DATA_WIDTH +: IN_DATA_WIDTH];
+      let acc = acc +% lane;
+    end for
+    return acc;
+  end function add_all
+
+  // Combinational cascaded addition of the registered lanes (module-scope wire)
+  let sum_comb: UInt<OUT_W> = add_all(in_reg_data);
+
+  // Output register stage (second pipeline register)
+  seq on clk rising
+    o_data <= sum_comb;
+    o_valid <= in_reg_valid;
+  end seq
+
+end module cascaded_adder

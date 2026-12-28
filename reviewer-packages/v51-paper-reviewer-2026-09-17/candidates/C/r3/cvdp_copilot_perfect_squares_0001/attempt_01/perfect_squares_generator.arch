@@ -1,0 +1,50 @@
+/// perfect_squares_generator.arch
+/// Generates sequential perfect squares starting at 1 using the
+/// odd-number incremental method: next_square = current + (2*n + 1).
+/// Asynchronous active-high reset initializes to first square (1).
+module perfect_squares_generator
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port sqr_o: out UInt<32>;
+
+  // Width for the base integer `n`. sqrt(0xFFFFFFFF) < 65536 → 16 bits sufficient.
+  local param N_W: const = 16;
+  local param MAX32: const = 0xFFFFFFFF;
+
+  // Stored state: current square and current base n (starts at 1).
+  reg sqr_r: UInt<32> reset reset => 1;
+  reg n_r: UInt<N_W> reset reset => 1;
+
+  // Expose the registered square as the output (combinational view of state).
+  let sqr_o = sqr_r;
+
+  // Wide combinational intermediates used by the sequential update.
+  // `let` must be declared at module scope; their values follow the
+  // current register contents and are sampled in the `seq` block.
+  // Compute the odd increment as a small-width value and use a safe
+  // subtraction-based overflow check so the addition does not require
+  // aggressive auto-widening of intermediates.
+  let n_ext: UInt<17> = n_r.zext<17>();
+  let delta: UInt<17> = (n_ext *% 2) +% 1;        // 2*n + 1, fits in 17 bits
+  let delta32: UInt<32> = delta.zext<32>();
+  // Use wrapping add at 32 bits to detect unsigned overflow: if (a +% b) < a
+  // then the true sum exceeded 32 bits. When no overflow, sum32_wrapped is exact.
+  let sum32_wrapped: UInt<32> = sqr_r +% delta32;
+  let will_overflow: Bool = sum32_wrapped < sqr_r;
+
+  // Sequential update on the rising edge of clk.
+  seq on clk rising
+    // Asynchronous reset handled by register declarations (reset reset => ...)
+    if sqr_r == MAX32
+      // already saturated — remain at max
+      sqr_r <= MAX32;
+      n_r <= n_r; // hold n
+    elsif will_overflow    // overflow beyond 32 bits
+      sqr_r <= MAX32; // saturate to max
+      n_r <= n_r;     // stop incrementing once saturated
+    else
+      sqr_r <= sum32_wrapped;
+      n_r <= n_r +% 1; // increment base for next square
+    end if
+  end seq
+end module perfect_squares_generator

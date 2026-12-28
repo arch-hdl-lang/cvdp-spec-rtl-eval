@@ -1,0 +1,3 @@
+I implemented a combinational, parameterized ARCH module nbit_swizzling (DATA_WIDTH default 64) that implements the four swizzle modes (0: full reverse, 1: per-half, 2: per-quarter, 3: per-eighth). The design computes each output bit's source index in a single comb-for loop (no added pipeline stages), preserving the requested timing and Icarus-friendly coding rules. Saved as ./nbit_swizzling.arch and verified with arch build + Verilator lint.
+
+I queried arch_advise("bit reverse swizzling", feature=true) for guidance; results returned related examples but did not materially change the implementation approach.

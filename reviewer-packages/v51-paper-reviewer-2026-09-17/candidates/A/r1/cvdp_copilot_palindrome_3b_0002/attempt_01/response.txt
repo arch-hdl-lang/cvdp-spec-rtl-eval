@@ -1,0 +1,1 @@
+I implemented a simple 3-stage shift register and compare (bit[t] == bit[t-2]) with synchronous active-high reset. The ARCH file is saved as ./palindrome_detect.arch and built to palindrome_detect.sv; Verilator lint passed.

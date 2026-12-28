@@ -1,0 +1,3 @@
+I called arch_advise with query "packet controller fsm checksum header opcode response 8 bytes" (feature=true); it returned examples of similar controllers but did not change the implementation approach.
+
+I generated packet_controller.arch (FSM-based). Design notes: FSM collects 8 RX bytes, verifies 16'hBACD header and zero-sum checksum, computes a 16-bit result (add/sub per opcode 0x00/0x01), builds a 5-byte response [0xAB,0xCD,result_hi,result_lo,checksum], and transmits bytes driven by tx_start_o/tx_data_8_o, advancing on tx_done_tick_i. Invalid header or checksum resets to S_IDLE. The ARCH source compiled cleanly (packet_controller.sv produced and Verilator lint passed).

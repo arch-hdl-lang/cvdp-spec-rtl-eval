@@ -1,0 +1,231 @@
+//! ---
+//! spec_md: doc/specs/perceptron_gates.md
+//! tags: [perceptron, microcode, training]
+//! ---
+//!
+//! Microcoded perceptron trainer for 2-input logical gates (AND/OR/NAND/NOR).
+/// Perceptron microcoded controller: cycles through micro-instructions to
+/// compute outputs, select targets (by gate type and input_index), update
+/// weights/bias, and detect convergence (stop).
+fsm perceptron_gates
+  //! Microcoded FSM implementing actions 0..5 described in the spec.
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Sync, Low>;
+
+  port x1: in SInt<4>;
+  port x2: in SInt<4>;
+  port learning_rate: in UInt<1>;
+  port threshold: in SInt<4>;
+  port gate_select: in UInt<2>;
+
+  port percep_w1: out SInt<4>;
+  port percep_w2: out SInt<4>;
+  port percep_bias: out SInt<4>;
+  port present_addr: out UInt<4>;
+  port stop: out Bool;
+  port input_index: out UInt<3>;
+  port y_in: out SInt<4>;
+  port y: out SInt<4>;
+  port prev_percep_wt_1: out SInt<4>;
+  port prev_percep_wt_2: out SInt<4>;
+  port prev_percep_bias: out SInt<4>;
+
+  // Registers: model state and microcode pointers
+  reg percep_w1_r: SInt<4> reset rst_n => 0;
+  reg percep_w2_r: SInt<4> reset rst_n => 0;
+  reg percep_bias_r: SInt<4> reset rst_n => 0;
+
+  reg prev_percep_w1_r: SInt<4> reset rst_n => 0;   // previous-iteration weights (for output)
+  reg prev_percep_w2_r: SInt<4> reset rst_n => 0;
+  reg prev_percep_bias_r: SInt<4> reset rst_n => 0;
+
+  // previous update values (wt updates from last iteration) used for convergence test
+  reg prev_up_w1: SInt<4> reset rst_n => 0;
+  reg prev_up_w2: SInt<4> reset rst_n => 0;
+  reg prev_up_b: SInt<4> reset rst_n => 0;
+
+  // temporaries / current updates (captured in microcode steps)
+  reg cur_up_w1: SInt<4> reset rst_n => 0;
+  reg cur_up_w2: SInt<4> reset rst_n => 0;
+  reg cur_up_b: SInt<4> reset rst_n => 0;
+
+  reg addr_r: UInt<4> reset rst_n => 0;           // microcode ROM address
+  reg index_r: UInt<3> reset rst_n => 0;          // input index 0..3
+  reg stop_r: Bool reset rst_n => false;
+  reg target_r: SInt<4> reset rst_n => 0;         // selected target for current input
+
+  // wires for comb-assigned temporaries
+  wire t1: SInt<4>;
+  wire t2: SInt<4>;
+  wire t3: SInt<4>;
+  wire t4: SInt<4>;
+  wire target_w: SInt<4>;
+  wire lr_en: Bool;
+  wire wt1_up_c: SInt<4>;
+  wire wt2_up_c: SInt<4>;
+  wire b_up_c: SInt<4>;
+
+  // Combinational datapath: compute perceptron sum and thresholded output
+  let prod1: SInt<8> = x1.sext<8>() *% percep_w1_r.sext<8>();
+  let prod2: SInt<8> = x2.sext<8>() *% percep_w2_r.sext<8>();
+  let sum_big: SInt<9> = prod1 +% prod2 +% percep_bias_r.sext<9>();
+
+  // y_in is the modular-resized visible sum (4-bit signed as spec requires)
+  let y_in_comb: SInt<4> = sum_big.resize<4>();
+  let y_comb: SInt<4> = sum_big > threshold.sext<9>() ? 1 : (sum_big < threshold.sext<9>() ? -1 : 0);
+
+  default
+    // Gate target generation (combinational)
+    comb
+      // default targets
+      t1 = 1;
+      t2 = -1;
+      t3 = -1;
+      t4 = -1;
+
+      if gate_select == 0
+        t1 = 1;
+        t2 = -1;
+        t3 = -1;
+        t4 = -1;
+      elsif gate_select == 1
+        t1 = 1;
+        t2 = 1;
+        t3 = 1;
+        t4 = -1;
+      elsif gate_select == 2
+        t1 = 1;
+        t2 = 1;
+        t3 = 1;
+        t4 = -1;
+      else
+        t1 = 1;
+        t2 = -1;
+        t3 = -1;
+        t4 = -1;
+      end if
+
+      // select by input_index into a wire
+      target_w = index_r == 0 ? t1 : (index_r == 1 ? t2 : (index_r == 2 ? t3 : t4));
+
+      // compute proposed updates (learning_rate acts as 0/1 multiplier)
+      lr_en = learning_rate == 1;
+      wt1_up_c = lr_en ? (x1 *% target_w).resize<4>() : 0;
+      wt2_up_c = lr_en ? (x2 *% target_w).resize<4>() : 0;
+      b_up_c   = lr_en ? (target_w).resize<4>() : 0;
+    end comb
+  end default
+
+  // Expose combinational outputs
+  let y_in = y_in_comb;
+  let y = y_comb;
+  let percep_w1 = percep_w1_r;
+  let percep_w2 = percep_w2_r;
+  let percep_bias = percep_bias_r;
+  let prev_percep_wt_1 = prev_percep_w1_r;
+  let prev_percep_wt_2 = prev_percep_w2_r;
+  let prev_percep_bias = prev_percep_bias_r;
+  let present_addr = addr_r;
+  let input_index = index_r;
+  let stop = stop_r;
+
+  // FSM states correspond to microcode actions 0..5
+  state [Action0_Init, Action1_Compute, Action2_Select, Action3_Update, Action4_Compare, Action5_Finalize]
+  default state Action0_Init;
+
+  state Action0_Init
+    seq on clk rising
+      // initialize weights/regs to zero
+      percep_w1_r <= 0;
+      percep_w2_r <= 0;
+      percep_bias_r <= 0;
+      prev_up_w1 <= 0;
+      prev_up_w2 <= 0;
+      prev_up_b <= 0;
+      cur_up_w1 <= 0;
+      cur_up_w2 <= 0;
+      cur_up_b <= 0;
+      prev_percep_w1_r <= 0;
+      prev_percep_w2_r <= 0;
+      prev_percep_bias_r <= 0;
+      stop_r <= false;
+      addr_r <= 1; // proceed to compute
+    end seq
+    -> Action1_Compute when true;
+  end state Action0_Init
+
+  state Action1_Compute
+    // compute stage — combinational y/y_in already available; move to select
+    seq on clk rising
+      addr_r <= 2;
+    end seq
+    -> Action2_Select when true;
+  end state Action1_Compute
+
+  state Action2_Select
+    // select target (capture combinationally generated target into reg)
+    seq on clk rising
+      target_r <= target_w;
+      addr_r <= 3;
+    end seq
+    -> Action3_Update when true;
+  end state Action2_Select
+
+  state Action3_Update
+    seq on clk rising
+      // capture the combinationally computed update values
+      cur_up_w1 <= wt1_up_c;
+      cur_up_w2 <= wt2_up_c;
+      cur_up_b  <= b_up_c;
+
+      // apply updates to perceptron (wrapping add on SInt is fine via resize)
+      percep_w1_r <= (percep_w1_r +% cur_up_w1).resize<4>();
+      percep_w2_r <= (percep_w2_r +% cur_up_w2).resize<4>();
+      percep_bias_r <= (percep_bias_r +% cur_up_b).resize<4>();
+
+      addr_r <= 4;
+    end seq
+    -> Action4_Compare when true;
+  end state Action3_Update
+
+  state Action4_Compare
+    seq on clk rising
+      // if current updates equal previous updates, convergence for this epoch/input
+      if cur_up_w1 == prev_up_w1 and cur_up_w2 == prev_up_w2 and cur_up_b == prev_up_b
+        stop_r <= true;
+      else
+        stop_r <= false;
+        // record current updates as previous for next iteration
+        prev_up_w1 <= cur_up_w1;
+        prev_up_w2 <= cur_up_w2;
+        prev_up_b <= cur_up_b;
+      end if
+      addr_r <= 5;
+    end seq
+    -> Action5_Finalize when true;
+  end state Action4_Compare
+
+  state Action5_Finalize
+    seq on clk rising
+      // finalize: remember previous perceptron weights and advance input index
+      prev_percep_w1_r <= percep_w1_r;
+      prev_percep_w2_r <= percep_w2_r;
+      prev_percep_bias_r <= percep_bias_r;
+
+      // advance input index through the 4 training patterns
+      if index_r == 3
+        index_r <= 0;
+      else
+        index_r <= index_r +% 1;
+      end if
+
+      // if convergence reached, hold microcode at finalize; otherwise loop back to compute
+      if stop_r
+        addr_r <= 5;
+      else
+        addr_r <= 1;
+      end if
+    end seq
+    -> Action1_Compute when not stop_r;
+  end state Action5_Finalize
+end fsm perceptron_gates

@@ -1,0 +1,152 @@
+/// Packet controller FSM: receives 8-byte packets, validates header/checksum,
+/// computes response (header 0xABCD + 16-bit result + checksum) and transmits 5-byte response.
+fsm packet_controller
+  /// Parameters: none
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+
+  port rx_valid_i: in Bool;
+  port rx_data_8_i: in UInt<8>;
+  port tx_done_tick_i: in Bool;
+
+  port tx_start_o: out Bool;
+  port tx_data_8_o: out UInt<8>;
+
+  // registers and storage
+  // receive buffer for 8 bytes
+  reg rx_count: UInt<4> reset rst => 0;
+  reg buffer: Vec<UInt<8>, 8> reset rst => 0;
+  reg rx_reset_flag: Bool reset rst => 0;
+
+  // response buffer (5 bytes)
+  reg resp_buf: Vec<UInt<8>, 5> reset rst => 0;
+  reg tx_index: UInt<3> reset rst => 0; // 0..4
+  reg tx_active: Bool reset rst => 0;
+  reg tx_data_reg: UInt<8> reset rst => 0;
+
+  // default clock for sequential blocks
+  default seq on clk rising;
+
+  // derived combinational helpers
+  let hdr16: UInt<16> = { buffer[0], buffer[1] };
+  let num1: UInt<16> = { buffer[2], buffer[3] };
+  let num2: UInt<16> = { buffer[4], buffer[5] };
+  let opcode: UInt<8> = buffer[6];
+  // wrapping sum of 8 bytes (mod 256)
+  let recv_sum8: UInt<8> = buffer[0] +% buffer[1] +% buffer[2] +% buffer[3] +% buffer[4] +% buffer[5] +% buffer[6] +% buffer[7];
+
+  // FSM states
+  // result computation helpers
+  let add_res: UInt<16> = num1 +% num2;
+  let sub_res: UInt<16> = num1 -% num2;
+  let result16: UInt<16> = (opcode == 8'h00) ? add_res : (opcode == 8'h01) ? sub_res : 16'd0;
+  // response checksum computed from header and result bytes
+  let resp_sum8: UInt<8> = 8'hAB +% 8'hCD +% result16[15:8] +% result16[7:0];
+  let resp_checksum: UInt<8> = (0.resize<8>() -% resp_sum8);
+
+  // FSM states
+  state [S_IDLE, S_GOT_8_BYTES, S_RECV_CHECKSUM, S_BUILD_RESPONSE, S_SEND_FIRST_BYTE, S_RESPONSE_READY]
+  default state S_IDLE;
+
+  state S_IDLE
+    // accept incoming bytes until 8 collected; also clear after error via rx_reset_flag
+    seq
+      if rx_reset_flag
+        rx_count <= 0;
+        rx_reset_flag <= false;
+      elsif rx_valid_i
+        buffer[rx_count] <= rx_data_8_i;
+        rx_count <= rx_count + 1;
+      end if
+    end seq
+
+    // transition to GOT_8_BYTES when the 8th byte is stored (rx_count was 7 before increment)
+    -> S_GOT_8_BYTES when rx_valid_i and rx_count == 7;
+  end state S_IDLE
+
+  state S_GOT_8_BYTES
+    // verify header first; if header bad go back to idle and clear buffer
+    comb
+      // nothing to assign here; helpers above compute hdr and checksum
+    end comb
+
+    // header check
+    -> S_RECV_CHECKSUM when hdr16 == 16'hBACD;
+    -> S_IDLE when hdr16 != 16'hBACD and true;
+    // set reset flag on bad header
+    seq
+      if hdr16 != 16'hBACD
+        rx_reset_flag <= true;
+      end if
+    end seq
+  end state S_GOT_8_BYTES
+
+  state S_RECV_CHECKSUM
+    // validate sum == 0 (mod 256)
+    comb
+      // nothing to drive here; decision made below
+    end comb
+
+    -> S_BUILD_RESPONSE when recv_sum8 == 8'd0;
+    -> S_IDLE when recv_sum8 != 8'd0 and true;
+    seq
+      if recv_sum8 != 8'd0
+        rx_reset_flag <= true;
+      end if
+    end seq
+  end state S_RECV_CHECKSUM
+
+  state S_BUILD_RESPONSE
+    // compute result and build 5-byte response: header 0xABCD, result[15:8], result[7:0], checksum
+    seq
+      // header bytes
+      resp_buf[0] <= 8'hAB; // header high
+      resp_buf[1] <= 8'hCD; // header low
+      resp_buf[2] <= result16[15:8];
+      resp_buf[3] <= result16[7:0];
+      // assign precomputed checksum
+      resp_buf[4] <= resp_checksum;
+
+      // prepare tx state
+      tx_index <= 0;
+      tx_active <= false; // will be asserted when sending
+    end seq
+
+    -> S_SEND_FIRST_BYTE when true;
+  end state S_BUILD_RESPONSE
+
+  state S_SEND_FIRST_BYTE
+    seq
+      // start transmission with first byte
+      tx_active <= true;
+      tx_data_reg <= resp_buf[0];
+    end seq
+
+    // wait for the transmitter to acknowledge (tx_done_tick_i)
+    -> S_RESPONSE_READY when tx_done_tick_i;
+  end state S_SEND_FIRST_BYTE
+
+  state S_RESPONSE_READY
+    seq
+      if tx_done_tick_i
+        if tx_index == 4
+          // last byte was transmitted; finish
+          tx_active <= false;
+          tx_index <= 0;
+          rx_reset_flag <= true; // clear receive buffer for next packet
+        else
+          tx_index <= tx_index + 1;
+          tx_data_reg <= resp_buf[tx_index + 1];
+        end if
+      end if
+    end seq
+
+    // if last byte just finished, return to idle
+    -> S_IDLE when rx_reset_flag and true;
+  end state S_RESPONSE_READY
+
+  // outputs
+  let tx_start_o = tx_active;
+  let tx_data_8_o = tx_data_reg;
+
+end fsm packet_controller

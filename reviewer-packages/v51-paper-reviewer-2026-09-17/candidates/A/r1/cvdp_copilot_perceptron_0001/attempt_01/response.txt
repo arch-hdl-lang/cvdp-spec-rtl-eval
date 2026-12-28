@@ -1,0 +1,12 @@
+Done — I wrote and type-checked perceptron_gates.arch and built/linted the generated SV successfully.
+
+Design decisions (brief):
+- Top-level implemented as an ARCH module named perceptron_gates with a 6-step microcode sequence driven by present_addr (actions 0..5) executed in a default seq on clk rising.
+- We store 4-bit signed weights/bias as SInt<4> regs, compute products in 8-bit signed intermediates, use wrapping arithmetic (+%, *% where appropriate) and explicit sext/trunc to keep widths safe and Icarus/Verilator friendly.
+- Target-selection is a small gate_target submodule (AND/OR/NAND/NOR mapping). Updates (wt1_update, wt2_update, bias_update) are computed when y != target; convergence is detected by comparing current updates to previous update snapshots and asserting stop when they match.
+- Kept all public ports and names exactly as specified and used small typed helpers (sext/trunc) to avoid SV emission issues.
+
+arch_advise call:
+- I queried arch_advise with "perceptron microcode ROM fsm" (feature=true). It returned prior gate-learning FSM examples (hebb_gates) which guided the microcoded/step sequencing and use of first-class constructs; that influenced the microcode-style control and the decision to keep a clear per-action sequencing.
+
+Files written: perceptron_gates.arch (compiled and linted to perceptron_gates.sv).

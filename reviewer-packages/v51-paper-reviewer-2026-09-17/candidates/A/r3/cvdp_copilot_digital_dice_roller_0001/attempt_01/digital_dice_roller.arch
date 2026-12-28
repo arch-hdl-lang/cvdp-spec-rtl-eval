@@ -1,0 +1,38 @@
+//! ---
+//! spec_md: doc/specs/digital_dice_roller.md
+//! tags: [dice, fsm, counter]
+//! ---
+//!
+//! Digital Dice Roller: cycles a 3-bit counter 1..6 while `button` is held,
+//! outputs the last shown value when `button` is released. Reset is async active-low.
+
+/// Digital Dice Roller (module implementation).
+///
+/// Counter advances on each rising clock when `button` is HIGH; held when LOW.
+/// Asynchronous active-low `reset_n` forces output to 0 immediately.
+module digital_dice_roller
+  port clk:    in Clock<SysDomain>;
+  port reset_n: in Reset<Async, Low>; // active-low asynchronous reset
+  port button: in Bool;
+  port dice_value: out UInt<3>;
+
+  // 3-bit counter with asynchronous reset (active-low input mapped by Reset type)
+  reg counter: UInt<3> reset reset_n => 0;
+
+  comb
+    // output reflects current counter immediately (0 during reset)
+    dice_value = counter;
+  end comb
+
+  // update counter on each rising clock: advance only when button is HIGH
+  seq on clk rising
+    if button
+      if counter == 6
+        counter <= 1;
+      else
+        counter <= counter +% 1;
+      end if
+    end if
+  end seq
+
+end module digital_dice_roller

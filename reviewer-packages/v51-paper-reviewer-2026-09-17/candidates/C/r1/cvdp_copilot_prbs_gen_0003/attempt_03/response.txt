@@ -1,0 +1,5 @@
+Hypothesis: the PRBS bits were packed LSB-first into the parallel word while the testbench expects the first-produced serial bit to appear MSB-first. That made the generator output appear as all ones (seed) instead of the expected patterns.
+
+Change made: reversed the packing in the combinational walker so gen_bits[WIDTH-1 - i] = cur[0] (assemble serial-shifted bits MSB-first). Kept the synchronous, active-high reset to all ones (previously fixed). Verified with arch check/build (cvdp_prbs_gen.sv written) and ran verilator lint with no warnings.
+
+Design decisions: LFSR shifts right with new MSB = XOR(MSB, tap); parallel word is formed by taking successive shifted-out LSBs and placing them MSB-first so the first shifted bit becomes the parallel MSB; checker mode XORs data_in with the generated parallel pattern; reset initializes state and output to all ones.

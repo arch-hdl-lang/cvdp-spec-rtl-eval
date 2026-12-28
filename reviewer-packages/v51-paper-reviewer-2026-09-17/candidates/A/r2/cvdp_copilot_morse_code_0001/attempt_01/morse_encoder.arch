@@ -1,0 +1,70 @@
+//! ---
+//! spec_md: doc/specs/morse_encoder.md
+//! tags: [morse, encoder, ascii]
+//! refs:
+//! ---
+//!
+//! Combinational ASCII-to-Morse encoder (uppercase A-Z, digits 0-9). Outputs a
+//! right-aligned 10-bit morse_out and a 4-bit morse_length indicating valid bits.
+
+/// Combinational ASCII (8-bit) to Morse code encoder.
+///
+/// Maps uppercase A-Z and digits 0-9 to a right-aligned 10-bit representation
+/// where dot = 0, dash = 1. Unknown inputs yield zeros.
+module morse_encoder
+  port ascii_in: in UInt<8>;
+  port morse_out: out UInt<10>;
+  port morse_length: out UInt<4>;
+
+  //! Combined wire: [13:10]=length, [9:0]=morse bits (right-aligned).
+  let combined: UInt<14> = 0;
+
+  comb
+    unique match ascii_in
+      65 => combined = 14'b00100000000001; // A
+      66 => combined = 14'b01000000001000; // B
+      67 => combined = 14'b01000000001010; // C
+      68 => combined = 14'b00110000000100; // D
+      69 => combined = 14'b00010000000000; // E
+      70 => combined = 14'b01000000000010; // F
+      71 => combined = 14'b00110000000110; // G
+      72 => combined = 14'b01000000000000; // H
+      73 => combined = 14'b00100000000000; // I
+      74 => combined = 14'b01000000000111; // J
+      75 => combined = 14'b00110000000101; // K
+      76 => combined = 14'b01000000000100; // L
+      77 => combined = 14'b00100000000011; // M
+      78 => combined = 14'b00100000000010; // N
+      79 => combined = 14'b00110000000111; // O
+      80 => combined = 14'b01000000000110; // P
+      81 => combined = 14'b01000000001101; // Q
+      82 => combined = 14'b00110000000010; // R
+      83 => combined = 14'b00110000000000; // S
+      84 => combined = 14'b00010000000001; // T
+      85 => combined = 14'b00110000000001; // U
+      86 => combined = 14'b01000000000001; // V
+      87 => combined = 14'b00110000000011; // W
+      88 => combined = 14'b01000000001001; // X
+      89 => combined = 14'b01000000001011; // Y
+      90 => combined = 14'b01000000001100; // Z
+
+      48 => combined = 14'b01010000011111; // 0
+      49 => combined = 14'b01010000001111; // 1
+      50 => combined = 14'b01010000000111; // 2
+      51 => combined = 14'b01010000000011; // 3
+      52 => combined = 14'b01010000000001; // 4
+      53 => combined = 14'b01010000000000; // 5
+      54 => combined = 14'b01010000010000; // 6
+      55 => combined = 14'b01010000011000; // 7
+      56 => combined = 14'b01010000011100; // 8
+      57 => combined = 14'b01010000011110; // 9
+
+      _ => combined = 0;
+    end match
+  end comb
+
+  // Split combined into outputs (combinational, immediate)
+  let morse_out = combined[9:0];
+  let morse_length = combined[13:10];
+
+end module morse_encoder

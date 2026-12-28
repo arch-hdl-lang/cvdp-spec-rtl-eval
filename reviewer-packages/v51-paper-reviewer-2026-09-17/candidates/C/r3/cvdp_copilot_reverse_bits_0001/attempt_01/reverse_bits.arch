@@ -1,0 +1,14 @@
+/// reverse_bits: combinational bit-reversal for a 32-bit input.
+///
+/// Design intent: produce num_out where bit i of num_in appears at bit
+/// (31 - i) of num_out. Implemented as a pure combinational module.
+module reverse_bits
+  port num_in: in UInt<32>;
+  port num_out: out UInt<32>;
+
+  comb
+    for i in 0..31
+      num_out[31 - i] = num_in[i];
+    end for
+  end comb
+end module reverse_bits

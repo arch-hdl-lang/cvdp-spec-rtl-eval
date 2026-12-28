@@ -1,0 +1,38 @@
+{
+  "max_followups": 2,
+  "followups_used": 1,
+  "raw_check": "missing",
+  "final_check": "pass",
+  "turns": [
+    {
+      "turn": 0,
+      "check": {
+        "status": "missing",
+        "feedback": "Required file ./cvdp_copilot_perf_counters.sv is missing. Save the complete implementation to that file.",
+        "wall_s": 0.0
+      },
+      "cumulative_usage": {
+        "totalTokens": 10872,
+        "inputTokens": 8782,
+        "cachedInputTokens": 4608,
+        "outputTokens": 2090,
+        "reasoningOutputTokens": 1408
+      }
+    },
+    {
+      "turn": 1,
+      "check": {
+        "status": "pass",
+        "sha256": "903427070437989d4779b3c72a00142f2bf278ec4c02ecc541a3ce6f060ddcef",
+        "wall_s": 0.019768625032156706
+      },
+      "cumulative_usage": {
+        "totalTokens": 44071,
+        "inputTokens": 40343,
+        "cachedInputTokens": 34048,
+        "outputTokens": 3728,
+        "reasoningOutputTokens": 2048
+      }
+    }
+  ]
+}

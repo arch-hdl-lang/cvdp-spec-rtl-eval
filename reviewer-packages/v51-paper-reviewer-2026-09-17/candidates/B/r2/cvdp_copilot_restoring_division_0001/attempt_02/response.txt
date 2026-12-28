@@ -1,0 +1,7 @@
+Hypothesis: the original design latched inputs on the start cycle but did not perform the first divide iteration until the following clock, making valid appear one cycle late. Fix: perform the first iteration in the same clock as start (use input dividend/divisor directly for that first step) and use non‑blocking updates for temporaries. I also verified reset matches the spec (active‑low asynchronous) and left it unchanged.
+
+I saved the corrected RTL to ./restoring_division.sv, added a short repair_ledger.md describing the hypothesis and change, and confirmed lint/compile:
+- verilator --lint-only -Wall restoring_division.sv (ok)
+- iverilog -g2012 ./restoring_division.sv (ok)
+
+Design decisions: restored-division algorithm with first iteration executed on the start cycle to meet the required timing; remainder/quotient are built LSB-first across WIDTH iterations; outputs valid asserted one cycle when done.

@@ -1,0 +1,111 @@
+{
+  "problem": "cvdp_copilot_car_parking_management_0001",
+  "top_module": "car_parking_system",
+  "passed": true,
+  "row": {
+    "problem": "cvdp_copilot_car_parking_management_0001",
+    "top_module": "car_parking_system",
+    "candidate": "runs/2026-09/gpt5-mini-cumulative-v51/runs/arch-full/run3/cvdp_copilot_car_parking_management_0001/attempt_01/car_parking_system.arch",
+    "archived_first_pass": "pass",
+    "archived_final": "pass",
+    "archived_passing_attempt": "0",
+    "arch_build_ok": "True",
+    "sim_result": "pass",
+    "wall_time_s": "6.1",
+    "sv_identical": "False",
+    "outcome_changed": "False",
+    "runtime": "osvb-docker",
+    "lane": "arch",
+    "seeds": "1,2,3,4,5",
+    "seed_results": "pass,pass,pass,pass,pass",
+    "draw_dependent": "False",
+    "first_pass_multiseed": "pass,pass,pass,pass,pass",
+    "final_multiseed": "pass,pass,pass,pass,pass",
+    "passing_attempt": 0,
+    "attempts": 0,
+    "artifact_followups": 0,
+    "initial_raw_artifact": "pass",
+    "initial_final_artifact": "pass",
+    "tokens_in": 67052,
+    "tokens_out": 25303,
+    "cache_write": null,
+    "cache_read": 481536,
+    "wall_s": 236.0
+  },
+  "attempts": [
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 0,
+        "raw_check": "pass",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "pass",
+              "sha256": "9f4438d96f53b4b92c39d97df49b15f8b4d47ab049352c0fa2fbe9ff29145834",
+              "wall_s": 0.01959833293221891
+            },
+            "cumulative_usage": {
+              "totalTokens": 573891,
+              "inputTokens": 548588,
+              "cachedInputTokens": 481536,
+              "outputTokens": 25303,
+              "reasoningOutputTokens": 10752
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_car_parking_management_0001",
+      "top_module": "car_parking_system",
+      "attempt": 1,
+      "kind": "first_pass",
+      "prompt_sha256": "537be70e21265e1379fa6bb75069e4213dc9308dc39f009a902e8808b9fe67d2",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0b10e-3540-7503-baf0-85f670b971b0"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 229.6,
+      "usage": {
+        "input_tokens": 67052,
+        "output_tokens": 25303,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 481536
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "mcp__arch-hdl-release-v0722__get_construct_syntax",
+        "mcp__arch-hdl-release-v0722__get_construct_syntax",
+        "mcp__arch-hdl-release-v0722__get_construct_syntax",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__arch_build_and_lint",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__write_and_check",
+        "mcp__arch-hdl-release-v0722__arch_build_and_lint"
+      ],
+      "n_tool_calls": 15,
+      "arch_advise_calls": 0,
+      "candidate_present": true,
+      "candidate_sha256": "9f4438d96f53b4b92c39d97df49b15f8b4d47ab049352c0fa2fbe9ff29145834",
+      "gate": {
+        "status": "pass",
+        "seed_results": "pass,pass,pass,pass,pass",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 6.4
+      }
+    }
+  ]
+}

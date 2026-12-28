@@ -1,0 +1,3 @@
+Hypothesis: the failing tests came from bit-order/packing mismatch. My previous comb loop collected next_state[0] (the new LSB) and packed bits in an order the evaluator didn't expect, producing bit-reversed outputs (observed 0xBF/0xFF vs expected 0x2A/0x54). I changed the comb to collect the new MSB (next_state[POLY_LENGTH-1]) and pack generated bits LSB-first (first-generated bit → data_out LSB). I also removed the redundant reset branch inside the seq (the regs already declare reset). The ARCH file was updated, type-checked, and built to SV; repair ledger updated with this attempt's hypothesis and evidence.
+
+I saved ./cvdp_prbs_gen.arch (built cleanly).

@@ -1,0 +1,4 @@
+repetition,queries,matched_queries,feature_queries,queries_with_prior_repetition,problems_with_prior_same_problem,error_fix_queries_with_earlier_problem_same_rep
+1,77,65,68,0,0,8
+2,83,81,71,79,42,5
+3,89,88,73,87,47,8

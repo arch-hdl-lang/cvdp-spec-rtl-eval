@@ -1,0 +1,38 @@
+{
+  "max_followups": 2,
+  "followups_used": 1,
+  "raw_check": "missing",
+  "final_check": "pass",
+  "turns": [
+    {
+      "turn": 0,
+      "check": {
+        "status": "missing",
+        "feedback": "Required file ./priority_encoder_8x3.arch is missing. Save the complete implementation to that file.",
+        "wall_s": 0.0
+      },
+      "cumulative_usage": {
+        "totalTokens": 11514,
+        "inputTokens": 10093,
+        "cachedInputTokens": 4608,
+        "outputTokens": 1421,
+        "reasoningOutputTokens": 1088
+      }
+    },
+    {
+      "turn": 1,
+      "check": {
+        "status": "pass",
+        "sha256": "770f40761c3d4c7b2c80f47f72465ccd3bcb2612acfb8b7c28fddb23c168a536",
+        "wall_s": 0.01798887480981648
+      },
+      "cumulative_usage": {
+        "totalTokens": 303115,
+        "inputTokens": 298381,
+        "cachedInputTokens": 277248,
+        "outputTokens": 4734,
+        "reasoningOutputTokens": 2496
+      }
+    }
+  ]
+}

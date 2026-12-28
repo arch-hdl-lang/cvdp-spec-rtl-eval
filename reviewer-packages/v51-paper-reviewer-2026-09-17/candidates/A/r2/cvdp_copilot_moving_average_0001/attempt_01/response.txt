@@ -1,0 +1,6 @@
+I've created and type-checked moving_average.arch and built the SystemVerilog output.
+
+Design decisions:
+- Circular 8-entry buffer (Vec<UInt<12>,8>) with a 3-bit write pointer; running sum is UInt<16> (max 32760 fits).
+- Synchronous active-high reset (Reset<Sync, High>) clears buffer, pointer, sum, and output.
+- Output is a 1-cycle registered pipe_reg<UInt<12>,1>; average computed as sum >> 3 (integer division by 8).

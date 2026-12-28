@@ -1,0 +1,44 @@
+// Performance counters: counts cpu_trig_i events, software-readable via sw_req_i.
+// Async active-high reset. Counter width parameterizable (CNT_W).
+module cvdp_copilot_perf_counters
+  param CNT_W: const = 8;
+
+  // Ports
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port sw_req_i: in Bool;
+  port cpu_trig_i: in Bool;
+  port p_count_o: out UInt<CNT_W>;
+
+  // Stored counter register; asynchronous active-high reset to zero.
+  reg count_r: UInt<CNT_W> reset reset => 0;
+
+  // Output is combinationally the stored count when sw_req_i is asserted,
+  // otherwise zero.
+  let p_count_o = sw_req_i ? count_r : 0;
+
+  // Clocked behavior: on each rising edge, either clear (on sw read) or
+  // accumulate the cpu trigger. Clearing happens on edges where sw_req_i
+  // is high; the new count after a clear includes the simultaneous
+  // cpu_trig_i event (becomes 1) per the spec.
+  default seq on clk rising;
+
+  seq
+    if sw_req_i
+      // software read: clear the stored count; include current trigger if present
+      if cpu_trig_i
+        count_r <= 1;
+      else
+        count_r <= 0;
+      end if
+    else
+      // normal counting: increment on trigger (wrapping)
+      if cpu_trig_i
+        count_r <= count_r +% 1;
+      else
+        count_r <= count_r;
+      end if
+    end if
+  end seq
+
+end module cvdp_copilot_perf_counters

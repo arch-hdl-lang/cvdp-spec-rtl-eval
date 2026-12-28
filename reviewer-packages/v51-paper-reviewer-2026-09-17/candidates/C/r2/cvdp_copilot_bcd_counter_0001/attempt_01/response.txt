@@ -1,0 +1,1 @@
+I've created and built bcd_counter.arch (produced bcd_counter.sv). Design decisions: used a module with six 4-bit BCD registers, asynchronous active-high reset (per benchmark convention), default sequential clocking on clk rising, and wrapping arithmetic (+%) to keep register widths. Output ports are driven combinationally from the internal registers.

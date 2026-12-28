@@ -1,0 +1,10 @@
+I queried the advice store with "axis stream joiner fsm arbitration" (feature=true); it returned prior axis_joiner examples that confirmed using an FSM plus a single-beat buffer and per-packet selection was appropriate, and I used that approach.
+
+What I implemented
+- Top-level fsm axis_joiner (ports per spec, async active-high rst).
+- 3-to-1 priority selection (1 → 2 → 3) implemented as FSM states STATE_IDLE/STATE_1/STATE_2/STATE_3.
+- Single-beat internal buffer (buf_valid/buf_data/buf_last/cur_tag) to hold a word when m_axis_tready is low; direct pass-through when m_axis_tready is asserted.
+- s_axis_tready asserted only for the active/selected stream when buffer is free.
+- m_axis_tuser is a 2-bit tag (01/10/11) identifying source; busy asserted when processing a packet.
+
+Files written: ./axis_joiner.arch (compiled and linted successfully to axis_joiner.sv).

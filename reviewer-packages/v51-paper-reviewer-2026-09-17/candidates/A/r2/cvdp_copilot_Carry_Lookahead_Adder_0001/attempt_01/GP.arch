@@ -1,0 +1,29 @@
+//! ---
+//! tags: [arith, cla, generate, propagate]
+//! ---
+//!
+//! Generate/Propagate (GP) cell for a carry-lookahead adder: computes
+//! per-bit generate, propagate, and carry-out signals from single-bit
+//! inputs.
+
+/// Single-bit Generate/Propagate (GP) cell.
+///
+/// Computes:
+///   o_generate = i_A & i_B
+///   o_propagate = i_A | i_B
+///   o_Cout = o_generate | (o_propagate & i_Cin)
+module GP
+  port i_A: in Bool;
+  port i_B: in Bool;
+  port i_Cin: in Bool;
+
+  port o_generate: out Bool;
+  port o_propagate: out Bool;
+  port o_Cout: out Bool;
+
+  //! Combinational implementation: drive outputs directly with let assignments.
+  let o_generate = i_A && i_B;
+  let o_propagate = i_A || i_B;
+  let o_Cout = o_generate || (o_propagate && i_Cin);
+
+end module GP

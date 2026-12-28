@@ -1,0 +1,57 @@
+// Parameterized combinational matrix multiplier in ARCH HDL
+module matrix_multiplier
+  param ROW_A: const = 4;
+  param COL_A: const = 4;
+  param ROW_B: const = 4 where ROW_B == COL_A; // ensure multiplication compatibility
+  param COL_B: const = 4;
+  param INPUT_DATA_WIDTH: const = 8;
+  param OUTPUT_DATA_WIDTH: const = 2*INPUT_DATA_WIDTH + $clog2(COL_A);
+
+  port matrix_a: in UInt<ROW_A * COL_A * INPUT_DATA_WIDTH>;
+  port matrix_b: in UInt<ROW_B * COL_B * INPUT_DATA_WIDTH>;
+  port matrix_c: out UInt<ROW_A * COL_B * OUTPUT_DATA_WIDTH>;
+
+  // Internal flat output word we will drive combinationally, then assign to port
+  wire out_flat: UInt<ROW_A * COL_B * OUTPUT_DATA_WIDTH>;
+
+  // Per-element accumulator storage (written in comb)
+  wire accs: Vec<UInt<OUTPUT_DATA_WIDTH>, ROW_A * COL_B>;
+
+  comb
+    // Compute each output element C[i,j] = sum_k A[i,k] * B[k,j]
+    for i in 0..ROW_A-1
+      for j in 0..COL_B-1
+        // flattened position matching spec (rows desc, cols desc)
+        // initialize accumulator to zero (typed by context)
+        accs[(ROW_A - 1 - i) * COL_B + (COL_B - 1 - j)] = 0;
+
+        for k in 0..COL_A-1
+          // positions in the flattened input words (rows desc, cols desc)
+          // element A[i,k]
+          accs[(ROW_A - 1 - i) * COL_B + (COL_B - 1 - j)] =
+            accs[(ROW_A - 1 - i) * COL_B + (COL_B - 1 - j)] +%
+            (
+              // prod = A[i,k] * B[k,j], resized to OUTPUT_DATA_WIDTH
+              ( matrix_a[
+                  ((ROW_A - 1 - i) * COL_A + (COL_A - 1 - k)) * INPUT_DATA_WIDTH
+                  +: INPUT_DATA_WIDTH
+                ] * matrix_b[
+                  ((ROW_B - 1 - k) * COL_B + (COL_B - 1 - j)) * INPUT_DATA_WIDTH
+                  +: INPUT_DATA_WIDTH
+                ]
+              ).resize<OUTPUT_DATA_WIDTH>()
+            );
+        end for
+
+        // place accumulator into the correct slice of the flat output word
+        out_flat[
+          ((ROW_A - 1 - i) * COL_B + (COL_B - 1 - j)) * OUTPUT_DATA_WIDTH
+          +: OUTPUT_DATA_WIDTH
+        ] = accs[(ROW_A - 1 - i) * COL_B + (COL_B - 1 - j)];
+      end for
+    end for
+
+    // drive the module output with the computed flat word
+    matrix_c = out_flat;
+  end comb
+end module matrix_multiplier

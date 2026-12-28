@@ -1,0 +1,124 @@
+//! ---
+//! spec_md: doc/specs/car_parking_system.md
+//! tags: [parking, fsm, display, seven_seg]
+//! ---
+//!
+//! Car Parking Management System: FSM-driven parking manager that tracks available
+//! spaces and cars, drives LED status and two 2-digit 7-segment displays (tens/units)
+//! for both available spaces and car count. MSB of each 7-bit segment vector is
+//! segment A, LSB is segment G.
+
+/// Top-level car parking management system implemented as an FSM module.
+
+// 7-segment decoder: bit6..bit0 => A B C D E F G (MSB A)
+function seg7(d: UInt<4>) -> UInt<7>
+  if d == 0
+    return 0b1111110;
+  elsif d == 1
+    return 0b0110000;
+  elsif d == 2
+    return 0b1101101;
+  elsif d == 3
+    return 0b1111001;
+  elsif d == 4
+    return 0b0110011;
+  elsif d == 5
+    return 0b1011011;
+  elsif d == 6
+    return 0b1011111;
+  elsif d == 7
+    return 0b1110000;
+  elsif d == 8
+    return 0b1111111;
+  elsif d == 9
+    return 0b1111011;
+  else
+    return 0b0000000;
+  end if
+end function seg7
+
+fsm car_parking_system
+  param TOTAL_SPACES: const = 12;
+  local param CNT_W: const = $clog2(TOTAL_SPACES + 1);
+
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async>; // active-high asynchronous reset
+  port vehicle_entry_sensor: in Bool;
+  port vehicle_exit_sensor: in Bool;
+
+  port available_spaces: out UInt<CNT_W>;
+  port count_car: out UInt<CNT_W>;
+  port led_status: out Bool; // 1 = available, 0 = full
+
+  // 7-seg outputs: MSB = segment A, LSB = segment G
+  port seven_seg_display_available_tens: out UInt<7>;
+  port seven_seg_display_available_units: out UInt<7>;
+  port seven_seg_display_count_tens: out UInt<7>;
+  port seven_seg_display_count_units: out UInt<7>;
+
+  //! Module intent: simple parking lot FSM with Idle, Entry, Exit, Full states.
+
+  // Registers for counts with asynchronous reset
+  reg available_spaces_r: UInt<CNT_W> reset reset => TOTAL_SPACES.resize<CNT_W>();
+  reg count_car_r: UInt<CNT_W> reset reset => 0;
+
+  // Combinational outputs reflect registers
+  let available_spaces = available_spaces_r;
+  let count_car = count_car_r;
+  let led_status = (available_spaces_r != 0);
+
+  // Small helper: split a 0..99 value into tens and units (both UInt<4>)
+  let avail_tens: UInt<4> = available_spaces_r / 10;
+  let avail_units: UInt<4> = available_spaces_r % 10;
+  let count_tens: UInt<4> = count_car_r / 10;
+  let count_units: UInt<4> = count_car_r % 10;
+
+  // Drive 7-seg outputs from decoded digits
+  let seven_seg_display_available_tens = seg7(avail_tens);
+  let seven_seg_display_available_units = seg7(avail_units);
+  let seven_seg_display_count_tens = seg7(count_tens);
+  let seven_seg_display_count_units = seg7(count_units);
+
+  // FSM states
+  state [Idle, EntryProcessing, ExitProcessing, Full]
+  default state Idle;
+
+  default
+    comb
+      // default no pending operations
+    end comb
+  end default
+
+  state Idle
+    comb
+      // detect request conditions
+    end comb
+
+    // transitions
+    -> EntryProcessing when vehicle_entry_sensor && (available_spaces_r != 0);
+    -> ExitProcessing when vehicle_exit_sensor && (count_car_r != 0);
+    -> Full when vehicle_entry_sensor && (available_spaces_r == 0);
+  end state Idle
+
+  state EntryProcessing
+    seq on clk rising
+      available_spaces_r <= (available_spaces_r -% 1).resize<CNT_W>();
+      count_car_r <= (count_car_r +% 1).resize<CNT_W>();
+    end seq
+    -> Idle;
+  end state EntryProcessing
+
+  state ExitProcessing
+    seq on clk rising
+      available_spaces_r <= (available_spaces_r +% 1).resize<CNT_W>();
+      count_car_r <= (count_car_r -% 1).resize<CNT_W>();
+    end seq
+    -> Idle;
+  end state ExitProcessing
+
+  state Full
+    // LED driven by available_spaces_r; stay in Full until an exit occurs
+    -> Idle when vehicle_exit_sensor && (count_car_r != 0);
+  end state Full
+
+end fsm car_parking_system

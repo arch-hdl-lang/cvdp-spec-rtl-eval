@@ -1,0 +1,3 @@
+Hypothesis: the previous candidate used SAMPLES before it was declared and used incorrect per-group indices, which produced out-of-range accesses and wrong demapped bits. I moved the computed-size params before the ports, fixed the per-group indexing (mapped_left/interp/mapped_right = offsets 0,1,2), and replaced invalid in-comb let temporaries with properly typed Vec temporaries. I also replaced the vector any() with an explicit loop and removed an unused local param to silence Verilator -Wall.
+
+I updated qam16_demapper_interpolated.arch (saved) and added repair_ledger.md. arch check/build and verilator --lint-only -Wall now succeed.

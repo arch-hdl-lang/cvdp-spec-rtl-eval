@@ -1,0 +1,8 @@
+Repair hypothesis: the previous staging (detect_pending) set the detection flag in the same cycle as the sys_rising check but only drove the output from the staged flag using a later non-blocking sample; ordering of non-blocking updates made the observed pulse latency inconsistent (or missed) under the harness sampling. Reset behavior matched the spec (synchronous active‑high), so I did not change reset semantics.
+
+What I changed
+- Replaced the detect_pending staging with a direct combinational detection condition (sys_rising && have_seen_first_edge && diff > 1) that is sampled into a registered one‑cycle pulse jitter_detected_r on clk posedge.
+- Drove the exported port jitter_detected from that registered pulse (with a harmless reference to edge_count_r to avoid unused‑signal warnings).
+- Kept synchronous active‑high reset and preserved interval measurement semantics.
+
+Reasoning: sampling the detection condition into a register at the clk edge yields a single, consistent one‑cycle pulse aligned to the clk edge where the system rising edge is observed (removes NBL ordering ambiguity). arch check/build and verilator lint pass locally.

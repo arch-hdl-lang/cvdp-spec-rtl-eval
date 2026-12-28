@@ -1,0 +1,1 @@
+I implemented a BCD 24-hour clock in bcd_counter.sv. It uses an asynchronous active-high reset and an always_ff @(posedge clk or posedge rst) block with non-blocking updates; seconds, minutes, and hours are BCD digits (4-bit each) that cascade carries correctly and wrap from 23:59:59 to 00:00:00. The file compiles cleanly with Verilator lint and Icarus (iverilog -g2012).

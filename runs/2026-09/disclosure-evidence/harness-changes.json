@@ -1,0 +1,2012 @@
+[
+  {
+    "problem": "cvdp_copilot_16qam_mapper_0001",
+    "changed_files": [
+      "src/harness_library.py",
+      "src/test_runner.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Pin public parameter values independently of candidate defaults (matrix output width uses common formula). Values are explicit evaluation policy, not necessarily required by original prose.",
+    "introduction_label": "v4 parameters + v2 input-only",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "Design a combinational RTL (using SystemVerilog) module to implement a QAM16 mapper with interpolation. The module maps input bits into QAM16 symbols, computes interpolated values between adjacent symbols, and outputs real (`I`) and imaginary (`Q`) components of the mapped and interpolated values."
+      },
+      {
+        "line": 6,
+        "text": "The module is parameterized for flexibility in the number of input symbols while maintaining fixed bit widths for inputs and outputs to support QAM16 mapping."
+      },
+      {
+        "line": 10,
+        "text": "## Parameters"
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "6dd01a6ac9c1dd6ffd51f16c4214bc31b62e42bdebeec39b0f3d037a4933c1ea",
+            "after_sha256": "9016768af61811e1061f62438939a8cd276ba654e8bd65d1d9bfbb583b360fa7"
+          }
+        ]
+      },
+      {
+        "file": "src/test_runner.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-shared-parameters-v4",
+            "version": 4,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-shared-parameters-v4/protocol/dataset.jsonl",
+            "before_sha256": "1fb3458e84b59971016588d1e97f3629c561f510cd5c2606fb1eb10c78c97e0a",
+            "after_sha256": "e5bfc9ed2493c0cfcf1103fc8d6aef9aa39e27740aebd2bbf0f0385046f7075f"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_16qam_mapper_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_16qam_mapper_0006",
+    "changed_files": [
+      "src/harness_library.py",
+      "src/test_qam16_demapper_interpolated.py",
+      "src/test_runner.py"
+    ],
+    "upstream_quotes": [
+      "threshold = int(dut.ERROR_THRESHOLD.value)",
+      "if signal._type == \"GPI_NET\":"
+    ],
+    "correction": "Remove private ERROR_THRESHOLD lookup; external threshold 1 is a candidate-informed common-value assumption, NOT uniquely entailed by the original spec. Also restrict blanket initialization to declared inputs.",
+    "introduction_label": "v13",
+    "earliest_observed_changed_snapshot_date": "2026-09-13",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "Design a combinational RTL (using SystemVerilog) module to implement a QAM16 demapper with error detection based on interpolated values. **QAM16** (16-Quadrature Amplitude Modulation) is a modulation scheme that represents data as combinations of four amplitude levels and four phase states, resulting in 16 unique symbols mapped in a 2D I/Q plane. The module converts QAM16 I/Q samples back into bit streams, checks the interpolated values for potential noise or errors, and sets an error flag if any discrepancies are detected."
+      },
+      {
+        "line": 28,
+        "text": "| `error_flag`| 1             | Global flag indicating whether any errors were detected in the interpolated values.          |"
+      },
+      {
+        "line": 64,
+        "text": "2. **Error Flag**:"
+      }
+    ],
+    "failure_status": "Yes, prior original-pilot failures documented in v13 REPORT.md; see per-problem initial-pass comparison and remaining failures. Exact simultaneous edit-time lane state unrecorded.",
+    "prior_failure_records": [
+      {
+        "experiment": "deepseek-learning-v11",
+        "version": 11,
+        "lane": "arch-full",
+        "run": "run1",
+        "problem": "cvdp_copilot_16qam_mapper_0006",
+        "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-learning-v11/runs/arch-full/run1/cvdp_copilot_16qam_mapper_0006/final.json",
+        "first_gate": {
+          "status": "fail",
+          "seed_results": "fail,fail,fail,fail,fail",
+          "seeds": "1,2,3,4,5",
+          "gate_wall_s": 62.4
+        },
+        "final_pass": true
+      },
+      {
+        "experiment": "deepseek-learning-v11",
+        "version": 11,
+        "lane": "arch-full",
+        "run": "run2",
+        "problem": "cvdp_copilot_16qam_mapper_0006",
+        "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-learning-v11/runs/arch-full/run2/cvdp_copilot_16qam_mapper_0006/final.json",
+        "first_gate": {
+          "status": "fail",
+          "seed_results": "fail,fail,fail,fail,fail",
+          "seeds": "1,2,3,4,5",
+          "gate_wall_s": 84.0
+        },
+        "final_pass": true
+      }
+    ],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "e5bb138299c281f454628fc6fb899385b13b98ca8f32537e7352be90a4994cff",
+            "after_sha256": "57c8395802d3a4cd2804875adcd2658c4335bbf4f7ed189da9db5a3a7ff612c0"
+          }
+        ]
+      },
+      {
+        "file": "src/test_qam16_demapper_interpolated.py",
+        "observed_transitions": [
+          {
+            "experiment": "deepseek-harness-v13",
+            "version": 13,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-harness-v13/protocol/dataset.jsonl",
+            "before_sha256": "2713d1d5b26432bf6ea197384c1d6fc3e211fbd2e550543c8dafa65bfb2b8ab4",
+            "after_sha256": "ac780f8d215c2ad53ff2de8ec9182c7bbd11706f35c49683f1ce63e8a98ecdc1"
+          }
+        ]
+      },
+      {
+        "file": "src/test_runner.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-shared-parameters-v4",
+            "version": 4,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-shared-parameters-v4/protocol/dataset.jsonl",
+            "before_sha256": "88b965d41903c7e3158a6496517b69d4393aa9f17170e6fe1c5622248960da61",
+            "after_sha256": "8cd0eacb49c50d134f7a7a135322cbb5acbbe11f7b24879349ef5e069c6c70ea"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_16qam_mapper_0006.diff"
+  },
+  {
+    "problem": "cvdp_copilot_64b66b_encoder_0001",
+    "changed_files": [
+      "src/test_encoder_64b66b.py"
+    ],
+    "upstream_quotes": [
+      "await RisingEdge(dut.clk_in)  # Wait for one clock cycle",
+      "assert actual_output == expected_output, \\"
+    ],
+    "correction": "Replace race-prone encoder test with low-edge input drives, settled registered outputs and async-reset check.",
+    "introduction_label": "v13",
+    "earliest_observed_changed_snapshot_date": "2026-09-13",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 24,
+        "text": "- `rst_in`: 1-bit Active HIGH asynchronous reset. When HIGH, the `encoder_data_out` is zero"
+      },
+      {
+        "line": 29,
+        "text": "- `encoder_data_out ([65:0])`: 66-bit encoded output, consisting of a 2-bit sync word at the MSBs followed by 64-bit data word. Output Latency is one clock cycle."
+      }
+    ],
+    "failure_status": "Yes, prior original-pilot failures documented in v13 REPORT.md; see per-problem initial-pass comparison and remaining failures. Exact simultaneous edit-time lane state unrecorded.",
+    "prior_failure_records": [
+      {
+        "experiment": "deepseek-learning-v11",
+        "version": 11,
+        "lane": "arch-full",
+        "run": "run2",
+        "problem": "cvdp_copilot_64b66b_encoder_0001",
+        "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-learning-v11/runs/arch-full/run2/cvdp_copilot_64b66b_encoder_0001/final.json",
+        "first_gate": {
+          "status": "fail",
+          "seed_results": "fail,fail,fail,fail,fail",
+          "seeds": "1,2,3,4,5",
+          "gate_wall_s": 3.2
+        },
+        "final_pass": true
+      },
+      {
+        "experiment": "deepseek-learning-v11",
+        "version": 11,
+        "lane": "arch-full",
+        "run": "run3",
+        "problem": "cvdp_copilot_64b66b_encoder_0001",
+        "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-learning-v11/runs/arch-full/run3/cvdp_copilot_64b66b_encoder_0001/final.json",
+        "first_gate": {
+          "status": "fail",
+          "seed_results": "fail,fail,fail,fail,fail",
+          "seeds": "1,2,3,4,5",
+          "gate_wall_s": 3.2
+        },
+        "final_pass": true
+      },
+      {
+        "experiment": "deepseek-learning-v11",
+        "version": 11,
+        "lane": "arch-noretrieval",
+        "run": "run2",
+        "problem": "cvdp_copilot_64b66b_encoder_0001",
+        "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-learning-v11/runs/arch-noretrieval/run2/cvdp_copilot_64b66b_encoder_0001/final.json",
+        "first_gate": {
+          "status": "fail",
+          "seed_results": "fail,fail,fail,fail,fail",
+          "seeds": "1,2,3,4,5",
+          "gate_wall_s": 4.1
+        },
+        "final_pass": true
+      }
+    ],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/test_encoder_64b66b.py",
+        "observed_transitions": [
+          {
+            "experiment": "deepseek-harness-v13",
+            "version": 13,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-harness-v13/protocol/dataset.jsonl",
+            "before_sha256": "d680af17c6fa2c9594ed00ef0b621ed463eb9e485a92bddf12e2f6d10b532242",
+            "after_sha256": "2bb3f80c6b99addc4ddb7ee095a27236f090120b4c973581e0476c62eb7fef8c"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_64b66b_encoder_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_8x3_priority_encoder_0001",
+    "changed_files": [
+      "src/harness_library.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Restrict blanket DUT initialization to named top-level inputs; no intended functional change.",
+    "introduction_label": "v2 input-only guarded snapshot",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "Design and implement an 8x3 priority encoder using Verilog. The priority encoder should take 8-bit input signal and output a 3-bit binary code representing the position of the highest-priority active input. The encoder should follow the priority order from the highest bit (bit 7) to the lowest bit (bit 0)."
+      },
+      {
+        "line": 5,
+        "text": "- Inputs:"
+      },
+      {
+        "line": 6,
+        "text": "- [7:0] in: An 8-bit input vector. The priority of the inputs decreases from bit 7 to bit 0."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "fe476fc2e68c594c2ab0e81e81b4cfa0d2f260b7f146407d223ee52315ec5cf8",
+            "after_sha256": "6c9ad9b82c7cd95f198171ea654d06b75eb10e3f3d9123364406001b92935c5b"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_8x3_priority_encoder_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_Carry_Lookahead_Adder_0001",
+    "changed_files": [
+      "src/harness_library.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Restrict blanket DUT initialization to named top-level inputs; no intended functional change.",
+    "introduction_label": "v2 input-only guarded snapshot",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 11,
+        "text": "### Inputs:"
+      },
+      {
+        "line": 12,
+        "text": "- **i_A** : 1-bit input signal representing one operand bit."
+      },
+      {
+        "line": 13,
+        "text": "- **i_B** : 1-bit input signal representing the other operand bit."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "b93bcd9de0fae029aee2fa5c4077d63b7badd24a4f0f18352864ee60ca143679",
+            "after_sha256": "b47411ea425efbd4e8e58ed809362b6e87e1bfd77363592a6e98507f0becb85c"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_Carry_Lookahead_Adder_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_GFCM_0001",
+    "changed_files": [
+      "src/test_glitch_free_mux.py"
+    ],
+    "upstream_quotes": [
+      "await RisingEdge(sel_sync_clock)",
+      "# Excercise sel signal with random assertion/deassertion time"
+    ],
+    "correction": "Retain positive-edge handoff deadline and add source-pulse integrity tests.",
+    "introduction_label": "v13",
+    "earliest_observed_changed_snapshot_date": "2026-09-13",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "# Glitch-Free Clock Switching (MUX) RTL Design Specification"
+      },
+      {
+        "line": 4,
+        "text": "Design an RTL module `glitch_free_mux` that switches between two input clock signals (`clk1` and `clk2`) based on a select input signal (`sel`). The output clock (`clkout`) must switch glitch-free. When `sel = 0`, the output clock should be `clk1`; when `sel = 1`, the output clock should be `clk2`. The transition between clocks must happen smoothly without any glitches. `rst_n` is asynchronous active-low reset input signal. When `rst_n` is asserted (`rst_n = 0`), `clkout` should be driven low."
+      },
+      {
+        "line": 7,
+        "text": "1. **Glitch-Free Switching**:"
+      }
+    ],
+    "failure_status": "Yes, prior original-pilot failures documented in v13 REPORT.md; see per-problem initial-pass comparison and remaining failures. Exact simultaneous edit-time lane state unrecorded.",
+    "prior_failure_records": [
+      {
+        "experiment": "deepseek-learning-v11",
+        "version": 11,
+        "lane": "sv-symmetrized",
+        "run": "run3",
+        "problem": "cvdp_copilot_GFCM_0001",
+        "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-learning-v11/runs/sv-symmetrized/run3/cvdp_copilot_GFCM_0001/final.json",
+        "first_gate": {
+          "status": "fail",
+          "seed_results": "fail,fail,fail,fail,fail",
+          "seeds": "1,2,3,4,5",
+          "gate_wall_s": 3.2
+        },
+        "final_pass": true
+      }
+    ],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/test_glitch_free_mux.py",
+        "observed_transitions": [
+          {
+            "experiment": "deepseek-harness-v13",
+            "version": 13,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-harness-v13/protocol/dataset.jsonl",
+            "before_sha256": "24c1cc2cdeb4f0cd69b7054ef0ca5ad0a44ea9ea3a1825bd5be0cc377554d736",
+            "after_sha256": "8845989c1726a91a1cf807ff4a178b9e3dc99fdccf12191f16d984a44b4aaefb"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_GFCM_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_axi_stream_upscale_0001",
+    "changed_files": [
+      "src/harness_library.py",
+      "src/test_axis_upscale.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Replace timing-specific checker with accepted-input/output handshake scoreboard and formatting checks. Also restrict blanket initialization to declared inputs.",
+    "introduction_label": "v6",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "A **AXI stream data upsizer** is a digital circuit used to upscale single-channel input data from a smaller 24-bit width to a larger width of 32-bits, supporting features like sign extension, and data format selection, while maintaining a single pipeline register stage."
+      },
+      {
+        "line": 3,
+        "text": "## Design Specification of `axis_upscale` module:"
+      },
+      {
+        "line": 8,
+        "text": "- **`clk`** (1-bit): Global Clock signal."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "59c029f75368b22fd01b9e7ba73df440c33171eede6363f73a49328709eaf0f5",
+            "after_sha256": "cc8a055c84f159b51f507ca4ef8bee4502641994cefbfba1796985c41892618e"
+          }
+        ]
+      },
+      {
+        "file": "src/test_axis_upscale.py",
+        "observed_transitions": [
+          {
+            "experiment": "deepseek-pilot-v8",
+            "version": 8,
+            "first_run_observed": "2026-09-12T10:41:18-0700",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-pilot-v8/protocol/dataset.jsonl",
+            "before_sha256": "83ccb3a1cc988b09793b835b4e0496a2121d01e5121c83d4a0b5b1fcf16da0cd",
+            "after_sha256": "95bc83398f29f8388c60088e2572c9e63b22dcb58db3110e81cacfb198ff343c"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_axi_stream_upscale_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_axis_joiner_0001",
+    "changed_files": [
+      "src/harness_library.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Restrict blanket DUT initialization to named top-level inputs; no intended functional change.",
+    "introduction_label": "v2 input-only guarded snapshot",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 3,
+        "text": "Design a **SystemVerilog RTL module** named `axis_joiner` that merges multiple AXI Stream (AXIS) inputs into a single AXIS output. This module should allow seamless data transfer from three independent input streams (`s_axis`) to a single output stream (`m_axis`)."
+      },
+      {
+        "line": 8,
+        "text": "#### **Input Ports and output ports**"
+      },
+      {
+        "line": 10,
+        "text": "- Each input stream includes the standard **AXI Stream handshake signals**:"
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "0016d5f53bd91fde2046c9087892183d8a071c1a5357293aebadf4c7f9629615",
+            "after_sha256": "b94957023249ff37de4ca42aea1ee304a651eb362dcf86033377c1274aa17f41"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_axis_joiner_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_bcd_counter_0001",
+    "changed_files": [
+      "src/harness_library.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Restrict blanket DUT initialization to named top-level inputs; no intended functional change.",
+    "introduction_label": "v2 input-only guarded snapshot",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 8,
+        "text": "### Inputs:"
+      },
+      {
+        "line": 9,
+        "text": "- `clk`: Clock input signal for synchronizing the counters."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "0133720132d6a5966a76c01cf556a61e32d1e02bede1e975015fc08fafc31c6a",
+            "after_sha256": "dee4cecce43af88683008b7e61acc65a0a4e2de3ec95acccc197ac81e8e2a143"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_bcd_counter_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_binary_to_one_hot_decoder_0001",
+    "changed_files": [
+      "src/test_runner.py"
+    ],
+    "upstream_quotes": [],
+    "correction": "Pin public parameter values independently of candidate defaults (matrix output width uses common formula). Values are explicit evaluation policy, not necessarily required by original prose.",
+    "introduction_label": "v4 parameters",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 2,
+        "text": "Design a parameterized binary to one-hot decoder module named `binary_to_one_hot_decoder` in Verilog that converts a binary-encoded input signal into a one-hot encoded output signal. This module will use two parameters, `BINARY_WIDTH` and `OUTPUT_WIDTH`, to configure the width of the binary input and the one-hot encoded output, respectively."
+      },
+      {
+        "line": 4,
+        "text": "## Module Parameters"
+      },
+      {
+        "line": 5,
+        "text": "1. **`BINARY_WIDTH`**: Specifies the bit width of the binary input `binary_in`. This parameter determines the maximum binary value that can be decoded. Default `BINARY_WIDTH=5`."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/test_runner.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-shared-parameters-v4",
+            "version": 4,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-shared-parameters-v4/protocol/dataset.jsonl",
+            "before_sha256": "45b7d48f2308c5aa30daaae1a834c97b078312d0281cc98e84fa1de399500608",
+            "after_sha256": "34b44b097ac39e410b1f263cda4e9d18a9576cd08d59fe86c57e5c0f495a62c1"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_binary_to_one_hot_decoder_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_bus_arbiter_0001",
+    "changed_files": [
+      "src/harness_library.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Restrict blanket DUT initialization to named top-level inputs; no intended functional change.",
+    "introduction_label": "v2 input-only guarded snapshot",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "Design a **Bus Arbiter** using a Finite State Machine (FSM) in Verilog. The arbiter controls access to a shared bus between two requesters, `req1` (Master 1) and `req2` (Master 2), and outputs corresponding grant signals, `grant1` and `grant2`. The design must prioritize `req2` when both requests are active and support an asynchronous reset (active high)."
+      },
+      {
+        "line": 6,
+        "text": "input wire reset,"
+      },
+      {
+        "line": 7,
+        "text": "input wire clk,"
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "d27787bf86d4baf419389ff44e52007803a7285a60326027951757379a608fe3",
+            "after_sha256": "610d623d071fb965d821d3314b7299b2d9ae95a0a012b24cc851bfcd3dc42d84"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_bus_arbiter_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_cascaded_adder_0001",
+    "changed_files": [
+      "src/harness_library.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Restrict blanket DUT initialization to named top-level inputs; no intended functional change.",
+    "introduction_label": "v2 input-only guarded snapshot",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "Develop a System Verilog module that implements a cascaded adder. This module named `cascaded_adder` performs the summation of multiple input data elements, synchronized to the clock, and supports asynchronous reset functionality. The input data is received as a flattened 1D vector, and the output provides the cumulative sum of all the input elements."
+      },
+      {
+        "line": 4,
+        "text": "- **`IN_DATA_WIDTH` (default = 16):** Specifies the bit-width of each individual input data element."
+      },
+      {
+        "line": 5,
+        "text": "- **`IN_DATA_NS` (default = 4):** Defines the number of input data elements to be summed."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "dba507c71a190326ffaac888dd3c5bc11d018ddd8c7612e928511f276012f1e1",
+            "after_sha256": "3f5a14263c5ea51e2f5df23861a1622a9ef1fe3e98b135e3bce0f96bdbb307c0"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_cascaded_adder_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_clock_jitter_detection_module_0003",
+    "changed_files": [
+      "src/harness_library.py",
+      "src/test_clock_jitter_detection.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Replace prior jitter test with public clock-monitor contract; explicit evaluation assumptions require disclosure. Also restrict blanket initialization to declared inputs.",
+    "introduction_label": "v3",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "The clock_jitter_detection_module is a SystemVerilog RTL module designed to detect clock jitter by measuring the number of cycles between consecutive rising edges of the input system clock (system_clk) based on the primary input clock (clk). The module includes a configurable parameter, JITTER_THRESHOLD which user gives, it specifies the acceptable number of clock cycles of primary clock between rising edges of system clock before jitter is flagged."
+      },
+      {
+        "line": 2,
+        "text": "Upon detecting a rising edge, the module resets an internal counter (edge_count) and begins counting the number of clk cycles until the next rising edge is observed. The previous edge count is stored in edge_count_r for comparison. If the measured time between edges (edge_count_r) deviates from the JITTER_THRESHOLD by more than one clock cycle, the module asserts the active-high output signal jitter_detected, indicating the presence of jitter."
+      },
+      {
+        "line": 3,
+        "text": "The module supports an active-high reset (rst), which clears all internal states, including counters and flags, ensuring proper initialization. The jitter_detected signal remains asserted for one clock cycle when jitter is detected and resets on the next clock cycle unless additional jitter is identified. The design ensures synchronous operation on the positive edge of clk, with precise timing and edge detection logic to maintain accuracy. The implementation includes provisions for starting and stopping the counter based on edge detection, resetting the counter on new edges, and comparing the recorded edge timings to detect any variations that exceed the defined threshold, effectively identifying jitter in the input system clock."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "a7bf1d9bfd7deb504c289b0d3f1f1ee30c1f6cc016d02008f13ff1b41b988e76",
+            "after_sha256": "b5d7d1b72e64e61eb58b697a212d22bdf97d3afb7f828783b58133631a85795d"
+          }
+        ]
+      },
+      {
+        "file": "src/test_clock_jitter_detection.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-public-contract-v3",
+            "version": 3,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-public-contract-v3/protocol/dataset.jsonl",
+            "before_sha256": "6f255bff536a4df4613614bc5ea6283c04fa2bf888512ff6d2b3cd633f67dd1f",
+            "after_sha256": "9cd00e395356d7f8abec0456d618f9354cd79cc8a834a2ea7e6364e72c5dc99d"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_clock_jitter_detection_module_0003.diff"
+  },
+  {
+    "problem": "cvdp_copilot_comparator_0001",
+    "changed_files": [
+      "src/test_runner.py"
+    ],
+    "upstream_quotes": [],
+    "correction": "Pin public parameter values independently of candidate defaults (matrix output width uses common formula). Values are explicit evaluation policy, not necessarily required by original prose.",
+    "introduction_label": "v4 parameters",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "Create a fully parameterized SystemVerilog module for a comparator that can operate in two modes: \"signed mode\" and \"magnitude mode.\" The module should compare two signed integers of parameterized bit width and output signals to indicate whether one input is greater than, less than, or equal to the other. The design should be a purely combinational circuit and include an enabled input that activates the comparison."
+      },
+      {
+        "line": 6,
+        "text": "2. **Parameterization:**"
+      },
+      {
+        "line": 7,
+        "text": "- `WIDTH`: Defines the bit-width of the inputs (default value: 5)."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/test_runner.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-shared-parameters-v4",
+            "version": 4,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-shared-parameters-v4/protocol/dataset.jsonl",
+            "before_sha256": "45b7d48f2308c5aa30daaae1a834c97b078312d0281cc98e84fa1de399500608",
+            "after_sha256": "81a2b1247fdd09b2c104809df61ec70f99d1190afafb5506841869f263156f63"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_comparator_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_convolutional_encoder_0001",
+    "changed_files": [
+      "src/test_convolutional_encoder.py"
+    ],
+    "upstream_quotes": [
+      "def expected_bits(data_in, shift_reg):",
+      "await RisingEdge(dut.clk)"
+    ],
+    "correction": "Remove private shift_reg assertion; verify public encoded history and reset.",
+    "introduction_label": "v13",
+    "earliest_observed_changed_snapshot_date": "2026-09-13",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "I need to implement a fixed constraint k=3 and a generator polynomial convolutional encoder in Verilog for a digital communication system. The encoder should have a constraint length k=3 and use two generator polynomials: \\( g_1(x) = x^2 + x + 1 \\) and \\( g_2(x) = x^2 + 1 \\). The encoder needs to take a serial input data stream and produce a 2-bit encoded output for each input bit."
+      },
+      {
+        "line": 3,
+        "text": "The constraint length (K) is fixed at 3, which means the encoder uses the current input bit and the previous 2 bits (held in a 2-bit shift register) to generate the encoded outputs."
+      },
+      {
+        "line": 10,
+        "text": "2. rst: An asynchronous reset signal, active high. When asserted, it resets the shift register and the encoded output bits."
+      }
+    ],
+    "failure_status": "Yes, prior original-pilot failures documented in v13 REPORT.md; see per-problem initial-pass comparison and remaining failures. Exact simultaneous edit-time lane state unrecorded.",
+    "prior_failure_records": [
+      {
+        "experiment": "deepseek-learning-v11",
+        "version": 11,
+        "lane": "arch-noretrieval",
+        "run": "run1",
+        "problem": "cvdp_copilot_convolutional_encoder_0001",
+        "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-learning-v11/runs/arch-noretrieval/run1/cvdp_copilot_convolutional_encoder_0001/final.json",
+        "first_gate": {
+          "status": "fail",
+          "seed_results": "fail,fail,fail,fail,fail",
+          "seeds": "1,2,3,4,5",
+          "gate_wall_s": 4.0
+        },
+        "final_pass": true
+      },
+      {
+        "experiment": "deepseek-learning-v11",
+        "version": 11,
+        "lane": "arch-noretrieval",
+        "run": "run2",
+        "problem": "cvdp_copilot_convolutional_encoder_0001",
+        "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-learning-v11/runs/arch-noretrieval/run2/cvdp_copilot_convolutional_encoder_0001/final.json",
+        "first_gate": {
+          "status": "fail",
+          "seed_results": "fail,fail,fail,fail,fail",
+          "seeds": "1,2,3,4,5",
+          "gate_wall_s": 3.2
+        },
+        "final_pass": true
+      },
+      {
+        "experiment": "deepseek-learning-v11",
+        "version": 11,
+        "lane": "arch-noretrieval",
+        "run": "run3",
+        "problem": "cvdp_copilot_convolutional_encoder_0001",
+        "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-learning-v11/runs/arch-noretrieval/run3/cvdp_copilot_convolutional_encoder_0001/final.json",
+        "first_gate": {
+          "status": "fail",
+          "seed_results": "fail,fail,fail,fail,fail",
+          "seeds": "1,2,3,4,5",
+          "gate_wall_s": 3.0
+        },
+        "final_pass": true
+      }
+    ],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/test_convolutional_encoder.py",
+        "observed_transitions": [
+          {
+            "experiment": "deepseek-harness-v13",
+            "version": 13,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-harness-v13/protocol/dataset.jsonl",
+            "before_sha256": "eb9bae73e873bb0cc5105a503259e9b57ce2d6008a814f817e45fa65e4563f8f",
+            "after_sha256": "1d15e32283b41c8a5d781ca12d60233acbc427de91354be5d21e06d053ad27bd"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_convolutional_encoder_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_dbi_0001",
+    "changed_files": [
+      "src/harness_library.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Restrict blanket DUT initialization to named top-level inputs; no intended functional change.",
+    "introduction_label": "v2 input-only guarded snapshot",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 9,
+        "text": "#### Inputs:"
+      },
+      {
+        "line": 10,
+        "text": "- **`data_in`** (40-bits, [39:0]): Data input before DBI logic, that is data input that needed to be encoded."
+      },
+      {
+        "line": 11,
+        "text": "- **`clk`** (1-bit): Clock signal associated with the input data."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "0016d5f53bd91fde2046c9087892183d8a071c1a5357293aebadf4c7f9629615",
+            "after_sha256": "8e0cd76bd11c34d3b9644304c07b95b5cdef773ad8e012eb56c9fd26f89b9690"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_dbi_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_decode_firstbit_0001",
+    "changed_files": [
+      "src/test_decode_firstbit.py",
+      "src/test_runner.py"
+    ],
+    "upstream_quotes": [
+      "if dut.Out_Valid.value:",
+      "parameters=parameters,"
+    ],
+    "correction": "Freeze public parameters; replace truthiness/racy validity handling with numeric valid and settled public-output checks. Total parameterized latency remains an acknowledged ambiguity.",
+    "introduction_label": "v4 + v13",
+    "earliest_observed_changed_snapshot_date": "2026-09-13",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "The first-bit decoder RTL module implements a decoder logic that returns the index of the lowest bit set in a vector. It decodes the first set bit in a parameterized input data vector (`In_Data`). It uses pipelined stages to distribute the processing load, with the number of pipeline registers determined by the parameter `PlRegs_g`. The goal is to locate the first set bit in the input data and propagate the result through the pipeline stages while maintaining output validity."
+      },
+      {
+        "line": 10,
+        "text": "- The pipeline depth is controlled by `PlRegs_g`. As `PlRegs_g` increases, more stages are introduced, which increases the number of clock cycles (latency) required for the valid signal (`Out_Valid`) to propagate from input to output."
+      },
+      {
+        "line": 17,
+        "text": "- **Input Handling:** If `InReg_g` is enabled (`InReg_g = 1`), the input data (`In_Data`) and its validity signal (`In_Valid`) are registered on the rising clock edge. Otherwise, the input is passed directly to the logic."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/test_decode_firstbit.py",
+        "observed_transitions": [
+          {
+            "experiment": "deepseek-harness-v13",
+            "version": 13,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-harness-v13/protocol/dataset.jsonl",
+            "before_sha256": "d9c089760aecfede84f1c4d7ccf7d1da66cea485c11978e102660ff21df60882",
+            "after_sha256": "d7584ece18eea630547f1a635990ae48d799bcc0ec8f1604e608f45c3343a5dd"
+          }
+        ]
+      },
+      {
+        "file": "src/test_runner.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-shared-parameters-v4",
+            "version": 4,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-shared-parameters-v4/protocol/dataset.jsonl",
+            "before_sha256": "2872be30cc1134ab80799b70173404e2817967a9e0b44f7aa846bca14df5f0cd",
+            "after_sha256": "bdfa9b7eaf205817af769b9f6e2991bac4535cad987e7766e75aa5d7b229a507"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_decode_firstbit_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_digital_dice_roller_0001",
+    "changed_files": [
+      "src/test_dice_roller.py"
+    ],
+    "upstream_quotes": [
+      "assert 1 <= dice_value <= DICE_MAX, f\"FAIL: Dice stopped at invalid value: {dice_value}\""
+    ],
+    "correction": "Replace internal-register-dependent dice checks with public-output range/hold checks; disclose chosen range contract.",
+    "introduction_label": "v9",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "Design a Digital Dice Roller that controls rolling of a 6-sided die. This module will have a counter which counts between 1 and 6 during every positive edge of the clock when the button input is HIGH and outputs the dice value when the button becomes LOW."
+      },
+      {
+        "line": 7,
+        "text": "- `clk`: System clock signal to synchronize the FSM transitions and counter."
+      },
+      {
+        "line": 8,
+        "text": "- `reset_n`: Asynchronous active LOW reset. Keeps the `dice_value` at 000 when LOW."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. Earlier initial failures: deepseek-pilot-v8/arch-full/run1, deepseek-pilot-v8/arch-full/run2, deepseek-pilot-v8/arch-full/run3.",
+    "prior_failure_records": [
+      {
+        "experiment": "deepseek-pilot-v8",
+        "version": 8,
+        "lane": "arch-full",
+        "run": "run1",
+        "problem": "cvdp_copilot_digital_dice_roller_0001",
+        "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-pilot-v8/runs/arch-full/run1/cvdp_copilot_digital_dice_roller_0001/final.json",
+        "first_gate": {
+          "status": "fail",
+          "seed_results": "fail,fail,fail,fail,fail",
+          "seeds": "1,2,3,4,5",
+          "gate_wall_s": 3.3
+        },
+        "final_pass": false
+      },
+      {
+        "experiment": "deepseek-pilot-v8",
+        "version": 8,
+        "lane": "arch-full",
+        "run": "run2",
+        "problem": "cvdp_copilot_digital_dice_roller_0001",
+        "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-pilot-v8/runs/arch-full/run2/cvdp_copilot_digital_dice_roller_0001/final.json",
+        "first_gate": {
+          "status": "fail",
+          "seed_results": "fail,fail,fail,fail,fail",
+          "seeds": "1,2,3,4,5",
+          "gate_wall_s": 3.1
+        },
+        "final_pass": false
+      },
+      {
+        "experiment": "deepseek-pilot-v8",
+        "version": 8,
+        "lane": "arch-full",
+        "run": "run3",
+        "problem": "cvdp_copilot_digital_dice_roller_0001",
+        "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-pilot-v8/runs/arch-full/run3/cvdp_copilot_digital_dice_roller_0001/final.json",
+        "first_gate": {
+          "status": "fail",
+          "seed_results": "fail,fail,fail,fail,fail",
+          "seeds": "1,2,3,4,5",
+          "gate_wall_s": 3.3
+        },
+        "final_pass": true
+      }
+    ],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/test_dice_roller.py",
+        "observed_transitions": [
+          {
+            "experiment": "deepseek-dice-v9",
+            "version": 9,
+            "first_run_observed": "2026-09-12T12:37:55-0700",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-dice-v9/protocol/dataset.jsonl",
+            "before_sha256": "2eecbbe32ada835ca80284ad906edbecc95d92a7d04bc997e2cce110cb37a1d6",
+            "after_sha256": "c57352851d9964a4c8aa4d231ccc9078c41e89420f01dee7fa60c39fb796ffec"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_digital_dice_roller_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_digital_stopwatch_0001",
+    "changed_files": [
+      "src/harness_library.py",
+      "src/test_dig_stopwatch.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Replace stopwatch test with public-interface time-counting contract; also restrict initialization to inputs. Also restrict blanket initialization to declared inputs.",
+    "introduction_label": "v1",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 3,
+        "text": "Design a digital stopwatch module using SystemVerilog that is capable of counting hours, minutes, and seconds, and allow users to start, stop, and reset the stopwatch as needed."
+      },
+      {
+        "line": 16,
+        "text": "- `start_stop`: Start/stop control that controls if the stopwatch is running or paused."
+      },
+      {
+        "line": 19,
+        "text": "- `[5:0] seconds`: 6-bit counter for seconds (0-59)."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "cb61397bab3f41db953eb929893e3f0a47c7aeb6463e9e7f41687732c26b3852",
+            "after_sha256": "165c3d9a1b6b665f366c56d67ffa8c6b9e1d3171c00a2b0affbd5127eebcbc48"
+          }
+        ]
+      },
+      {
+        "file": "src/test_dig_stopwatch.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-numbered-feedback",
+            "version": 1,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/protocol/corrected-dataset-v1.jsonl",
+            "before_sha256": "7e3d8e17ceee47752e7718c05fd7f6e01b8fc1f9c1fe76f79877f2a4832f597a",
+            "after_sha256": "0f8f6db5efa8b0984499369d4a8a7b6f8b275bebb3b21a3b1de43929e041e3d0"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_digital_stopwatch_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_hebbian_rule_0017",
+    "changed_files": [
+      "src/test_hebb_gates.py"
+    ],
+    "upstream_quotes": [
+      "await RisingEdge(dut.rst)",
+      "assert dut.w1.value.to_signed() == 2, f\"Expected w1=1, but got {dut.w1.value.to_signed()}\""
+    ],
+    "correction": "Repair diagnostic formatting, then state-driven four-sample modular-arithmetic scoreboard accepting serial and branched paths.",
+    "introduction_label": "v5 diagnostics + v8 scoreboard",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "Design a SystemVerilog RTL module `hebbian_rule` that implements a Moore Finite State Machine (FSM) to train a Hebbian learning model. The module takes signed 4-bit inputs (`a` and `b`), a 2-bit gate selector, and control signals for starting the FSM and resetting the system. It sequentially performs training steps such as weight initialization, target selection, weight/bias updates, and convergence checks using the Hebbian learning rule. The module outputs the updated weights (`w1` and `w2`), bias, and the FSM's current state and next state. The system uses a gate selection module to determine the target outputs based on logical gate operations for training."
+      },
+      {
+        "line": 9,
+        "text": "-  **Step 1**: Initialize all the weights and bias to zero."
+      },
+      {
+        "line": 20,
+        "text": "-  **Step 2c**: Adjust the weights and bias"
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/test_hebb_gates.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-hebbian-diagnostics-v5",
+            "version": 5,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-hebbian-diagnostics-v5/protocol/dataset.jsonl",
+            "before_sha256": "dda90de4855ba78f7a335e64039aa12998d63d783ec142977dabb207aab64b98",
+            "after_sha256": "f417a75a916b36e927d8ccf26786692ab6618bf389f04e70bb806bbbdbf80f77"
+          },
+          {
+            "experiment": "deepseek-pilot-v8",
+            "version": 8,
+            "first_run_observed": "2026-09-12T10:41:18-0700",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-pilot-v8/protocol/dataset.jsonl",
+            "before_sha256": "f417a75a916b36e927d8ccf26786692ab6618bf389f04e70bb806bbbdbf80f77",
+            "after_sha256": "0b2f7aebb6a1088f8c8f13e529fe32e10478270a6e008969461fcf451ba0289e"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_hebbian_rule_0017.diff"
+  },
+  {
+    "problem": "cvdp_copilot_load_store_unit_0001",
+    "changed_files": [
+      "src/harness_library.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Restrict blanket DUT initialization to named top-level inputs; no intended functional change.",
+    "introduction_label": "v2 input-only guarded snapshot",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 11,
+        "text": "Develop a SystemVerilog RTL module named `load_store_unit` for a Load Store Unit (LSU) that manages load and store operations, serving as a memory access stage, interfacing between the execute stage and the data-cache memory. The module reads from and writes to a 32-bit, byte-addressable memory, where each address corresponds to a single byte. It supports accesses of varying sizes: byte (1 byte), halfword (2 bytes), and word (4 bytes)."
+      },
+      {
+        "line": 15,
+        "text": "## **Ports**"
+      },
+      {
+        "line": 20,
+        "text": "| `clk`      | Input         | 1-bit     | System clock signal. The design is synchronized to the positive edge of this clock. |"
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "7f8ff79b421c523c33f0672ca06ada91fd89f974c1b074528cd45cc924493c49",
+            "after_sha256": "cd29a36167d24f06843bb12da946d4123dc56d425cfaa4699834b1231c2c50eb"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_load_store_unit_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_matrix_multiplier_0001",
+    "changed_files": [
+      "src/harness_library.py",
+      "src/test_runner.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":  # Only reset input signals (GPI_NET)",
+      "signal.value = 0"
+    ],
+    "correction": "Pin public parameter values independently of candidate defaults (matrix output width uses common formula). Values are explicit evaluation policy, not necessarily required by original prose.",
+    "introduction_label": "v4 parameters + v2 input-only",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "Design and implement a parameterized matrix multiplier using System Verilog. The matrix multiplier should take two input matrices with configurable dimensions and output the result of their multiplication. The design should support any matrix sizes as long as the dimensions are compatible for matrix multiplication (i.e., the number of columns in matrix A matches the number of rows in matrix B). The module should operate as a combinational logic block, updating the output immediately based on changes in the input."
+      },
+      {
+        "line": 7,
+        "text": "#### Inputs:"
+      },
+      {
+        "line": 8,
+        "text": "- **matrix_a[ (ROW_A x COL_A x INPUT_DATA_WIDTH) -1 : 0]**: The first input matrix with dimensions `[ROW_A x COL_A x INPUT_DATA_WIDTH]`, where `ROW_A` represents the number of rows,  `COL_A` represents the number of columns and `INPUT_DATA_WIDTH` represents the bit-width of each unsigned input element in the matrix."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "19e80e38b93d73bd7210e70444b20f6629cb05cf3ce24d35553c876105db16bb",
+            "after_sha256": "3101fa0b372e2de884d5036116a0daed413d5d2c5ea1a7bc48ac0e8531147917"
+          }
+        ]
+      },
+      {
+        "file": "src/test_runner.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-shared-parameters-v4",
+            "version": 4,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-shared-parameters-v4/protocol/dataset.jsonl",
+            "before_sha256": "7718861f44fe93f9fe09180976b0d1c4851abe5b1fd02e9440c9a99f4172252c",
+            "after_sha256": "286fb779926ee38aae84f88d4951c7b6db53f57f6f8be3c64f4987ab84d5d6ff"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_matrix_multiplier_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_moving_average_0001",
+    "changed_files": [
+      "src/harness_library.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Restrict blanket DUT initialization to named top-level inputs; no intended functional change.",
+    "introduction_label": "v2 input-only guarded snapshot",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "Design a Verilog module that computes the **moving average** of an incoming **12-bit data stream**. The module should output the integer average of the last 8 input unsigned value samples. It continuously receives 12-bit input samples, stores them in a memory buffer, and outputs the average of the most recent 8 samples, updated on every clock cycle."
+      },
+      {
+        "line": 5,
+        "text": "### Inputs:"
+      },
+      {
+        "line": 8,
+        "text": "- **[11 : 0] data_in**: 12-bit input data."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "6d1489959b480a5a7fce1b1222754f267e52a964528b186a59a96f39a60b6065",
+            "after_sha256": "c92d2b2089ef93562023a215cf7c89314c61d975a5cfa40dede93f4e568a2e15"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_moving_average_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_nbit_swizzling_0001",
+    "changed_files": [
+      "src/harness_library.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Restrict blanket DUT initialization to named top-level inputs; no intended functional change.",
+    "introduction_label": "v2 input-only guarded snapshot",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "Design a System Verilog module `nbit_swizzling` that performs selective bit-reversal with `sel` input signal. The module should take a `DATA_WIDTH`-bit wide input and reverse the bits in the following configurations based on a 2-bit selection signal `sel`."
+      },
+      {
+        "line": 8,
+        "text": "#### Inputs"
+      },
+      {
+        "line": 9,
+        "text": "- `data_in([DATA_WIDTH-1:0])`: Input data of size `DATA_WIDTH`"
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "9177db0ce7c76a9ccad9b4fa488f2c88bc3bc5f44b6c928693399bc816ea0ae3",
+            "after_sha256": "24904a29713ba75587f7119ebaedde0f81da60c7598e571db7a04705c13bfb5e"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_nbit_swizzling_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_packet_controller_0001",
+    "changed_files": [
+      "src/harness_library.py",
+      "src/test_packet_controller.py"
+    ],
+    "upstream_quotes": [
+      "if dut.tx_start_o.value:",
+      "if signal._type == \"GPI_NET\":"
+    ],
+    "correction": "Replace LogicArray truthiness with numeric nonzero test for tx_start_o; restrict initializer to inputs. Also restrict blanket initialization to declared inputs.",
+    "introduction_label": "v1",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 8,
+        "text": "#### **1. Input/Output Interface**"
+      },
+      {
+        "line": 15,
+        "text": "- **Outputs**:"
+      },
+      {
+        "line": 16,
+        "text": "- `tx_start_o`: High during transmission; low otherwise."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "d27787bf86d4baf419389ff44e52007803a7285a60326027951757379a608fe3",
+            "after_sha256": "aec2326b851d3901ad6c9964aea4b4acd589185b2d1fddca36593997f4fe8d40"
+          }
+        ]
+      },
+      {
+        "file": "src/test_packet_controller.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-numbered-feedback",
+            "version": 1,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/protocol/corrected-dataset-v1.jsonl",
+            "before_sha256": "606ec5060089995b0d59623501206bbbec7be06e1ea417c474adc91889685ac4",
+            "after_sha256": "c12532653925f530b43440c37ac260a1552b868b16b9b6f1a02ed824b780175f"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_packet_controller_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_palindrome_3b_0002",
+    "changed_files": [
+      "src/test_runner.py"
+    ],
+    "upstream_quotes": [
+      "runner.build("
+    ],
+    "correction": "Pin public parameter values independently of candidate defaults (matrix output width uses common formula). Values are explicit evaluation policy, not necessarily required by original prose.",
+    "introduction_label": "v4 parameters",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "Design a circuit in SystemVerilog which takes an input stream 'bit_stream' at every clock cycle and assert an output  'palindrome_detetcted' when there is found palindrome in incoming stream. The length of the palindrome should be 3. Your design should be fully synthesizable."
+      },
+      {
+        "line": 3,
+        "text": "### Parameter:"
+      },
+      {
+        "line": 4,
+        "text": "- N: Determines the width of the Palindrome. For this particular circuit as we are detecting 3bit palindrome so its value should be 3"
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/test_runner.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-shared-parameters-v4",
+            "version": 4,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-shared-parameters-v4/protocol/dataset.jsonl",
+            "before_sha256": "af9abda9084e92fc9f6b24365181ab851c3a184cb4d308b078f24143e04f14a1",
+            "after_sha256": "99e5dacf36e1b61348083eed5bce4bb5133fba7a0bf839c6622959b7df974151"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_palindrome_3b_0002.diff"
+  },
+  {
+    "problem": "cvdp_copilot_perf_counters_0001",
+    "changed_files": [
+      "src/harness_library.py",
+      "src/test_perf_counters.py",
+      "src/test_runner.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Freeze CNT_W=8; settle sampling; replace scoreboard and explicitly specify clear/read/simultaneous-trigger behavior. These added timing choices are evaluation contracts. Also restrict blanket initialization to declared inputs.",
+    "introduction_label": "v4 + v7 + v8",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "Based on the requirements below, design a performance counter module that counts events triggered by a CPU and has a software-controlled reset."
+      },
+      {
+        "line": 4,
+        "text": "- The counter will increment when a trigger event from the CPU pipeline (`cpu_trig_i`) is received."
+      },
+      {
+        "line": 5,
+        "text": "- The counter's value should only be readable via a software request (`sw_req_i`). If there is no read request, the output should remain zero."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "d27787bf86d4baf419389ff44e52007803a7285a60326027951757379a608fe3",
+            "after_sha256": "adf10af884f7f315362e298666c571ddf8ce80f2fe0ccceee82f2f56284b2dbf"
+          }
+        ]
+      },
+      {
+        "file": "src/test_perf_counters.py",
+        "observed_transitions": [
+          {
+            "experiment": "deepseek-pilot-v8",
+            "version": 8,
+            "first_run_observed": "2026-09-12T10:41:18-0700",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-pilot-v8/protocol/dataset.jsonl",
+            "before_sha256": "0c9b35315ff04f7acdc6127168f4222d0ad9e54d317b596d2c162019b638ed34",
+            "after_sha256": "78ccc43cbe82e30f876287e59f857970a2f2a2d56e66c13113e6e842431a2868"
+          }
+        ]
+      },
+      {
+        "file": "src/test_runner.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-shared-parameters-v4",
+            "version": 4,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-shared-parameters-v4/protocol/dataset.jsonl",
+            "before_sha256": "2872be30cc1134ab80799b70173404e2817967a9e0b44f7aa846bca14df5f0cd",
+            "after_sha256": "f601ed0d69412524d2c9f8af1337f5bbe4bd3f9a2f6f11848f6aed81584c3a16"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_perf_counters_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_perfect_squares_0001",
+    "changed_files": [
+      "src/harness_library.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Restrict blanket DUT initialization to named top-level inputs; no intended functional change.",
+    "introduction_label": "v2 input-only guarded snapshot",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 9,
+        "text": "2. **Inputs and Outputs:**"
+      },
+      {
+        "line": 10,
+        "text": "- **Inputs:**"
+      },
+      {
+        "line": 11,
+        "text": "- `clk`: 1-bit clock input, active on the positive edge."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "d27787bf86d4baf419389ff44e52007803a7285a60326027951757379a608fe3",
+            "after_sha256": "3a5d08dddb013382a1e6f0ad992303abe7b31ec2e581c6b5efc347c32e0ab162"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_perfect_squares_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_prbs_gen_0003",
+    "changed_files": [
+      "src/harness_library.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Restrict blanket DUT initialization to named top-level inputs; no intended functional change.",
+    "introduction_label": "v2 input-only guarded snapshot",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 6,
+        "text": "A LFSR is a sequential circuit used to generate a sequence of bits based on linear feedback logic. It consists of a series of flip-flops connected in a shift register configuration, where the input of the first flip-flop is driven by a linear function (typically XOR or XNOR) of selected outputs (taps) of the shift register."
+      },
+      {
+        "line": 38,
+        "text": "- **Inputs:**"
+      },
+      {
+        "line": 41,
+        "text": "- **Description:** Clock input signal. All operations are synchronized on the **rising edge**."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "6d1489959b480a5a7fce1b1222754f267e52a964528b186a59a96f39a60b6065",
+            "after_sha256": "65096647162fd49dda26a903b1d727d727260198d3b0e1e2e16843f27ea8b692"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_prbs_gen_0003.diff"
+  },
+  {
+    "problem": "cvdp_copilot_restoring_division_0001",
+    "changed_files": [
+      "src/harness_library.py",
+      "src/test_restoring_division.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Input-only guard/protocol, then corrected divider reset sequencing and public-interface checking; no direct internal-state writes. Also restrict blanket initialization to declared inputs.",
+    "introduction_label": "v2 + v12",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "Design a System Verilog module that performs division using the restoring division algorithm. The restoring division algorithm is a method used for binary division in computer architecture. It involves repeatedly subtracting the divisor from the dividend and restoring the partial remainder if the result is negative. The module efficiently handles division between two unsigned integers (dividend and divisor) and provides outputs for both quotient and remainder. The design supports varying input widths specified by the WIDTH parameter."
+      },
+      {
+        "line": 11,
+        "text": "- `rst`: Reset signal (active-low asynchronous reset)."
+      },
+      {
+        "line": 17,
+        "text": "- `[WIDTH-1:0] quotient`: The quotient of the division process;  `WIDTH` bits wide."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "d27787bf86d4baf419389ff44e52007803a7285a60326027951757379a608fe3",
+            "after_sha256": "411b7e87a0547bd58dbdd64304a9a79b53e10b24c4a557a65a90367099da1ffe"
+          }
+        ]
+      },
+      {
+        "file": "src/test_restoring_division.py",
+        "observed_transitions": [
+          {
+            "experiment": "deepseek-restoring-v12",
+            "version": 12,
+            "first_run_observed": "2026-09-12T23:07:19-0700",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-restoring-v12/protocol/dataset.jsonl",
+            "before_sha256": "a763415802d9ce3aaf3319427f98e8a04ced2d0ed36c9e85d6921a7c3470d921",
+            "after_sha256": "6cba8f1325d955b039382923704a2e9f3ebca3befa4f100bdf4e06fa8a76105b"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_restoring_division_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_sequencial_binary_to_one_hot_decoder_0001",
+    "changed_files": [
+      "src/test_runner.py"
+    ],
+    "upstream_quotes": [],
+    "correction": "Pin public parameter values independently of candidate defaults (matrix output width uses common formula). Values are explicit evaluation policy, not necessarily required by original prose.",
+    "introduction_label": "v4 parameters",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 1,
+        "text": "Design a parameterized binary-to-one-hot decoder module named `binary_to_one_hot_decoder_sequencial` in Verilog. This module will convert a binary-encoded input signal into a one-hot encoded output signal using **sequential logic**, synchronized with a clock. The design must include two parameters: `BINARY_WIDTH` and `OUTPUT_WIDTH`, to configure the width of the binary input and the one-hot encoded output, respectively."
+      },
+      {
+        "line": 3,
+        "text": "## Module Parameters"
+      },
+      {
+        "line": 4,
+        "text": "1. **`BINARY_WIDTH`**: Specifies the bit width of the binary input `i_binary_in`. This parameter determines the maximum binary value that can be decoded. Default: `BINARY_WIDTH=5`."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/test_runner.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-shared-parameters-v4",
+            "version": 4,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-shared-parameters-v4/protocol/dataset.jsonl",
+            "before_sha256": "45b7d48f2308c5aa30daaae1a834c97b078312d0281cc98e84fa1de399500608",
+            "after_sha256": "34b44b097ac39e410b1f263cda4e9d18a9576cd08d59fe86c57e5c0f495a62c1"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_sequencial_binary_to_one_hot_decoder_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_sync_lifo_0001",
+    "changed_files": [
+      "src/harness_library.py",
+      "src/test_sync_lifo.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "One modeled edge per push/pop; settled reads; occupancy, overflow, underflow and reset/reuse checks. Undefined simultaneous push/pop priority is not tested. Also restrict blanket initialization to declared inputs.",
+    "introduction_label": "v13",
+    "earliest_observed_changed_snapshot_date": "2026-09-13",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 11,
+        "text": "- `write_en` (1 bit): Write enable signal. When asserted high, new data is written into the LIFO if it is not full."
+      },
+      {
+        "line": 12,
+        "text": "- `read_en` (1 bit): Read enable signal. When asserted high, data is read from the LIFO if it is not empty."
+      },
+      {
+        "line": 13,
+        "text": "- `data_in` (DATA_WIDTH bits): The data input that will be written to the LIFO when `write_en` is active."
+      }
+    ],
+    "failure_status": "Yes, prior original-pilot failures documented in v13 REPORT.md; see per-problem initial-pass comparison and remaining failures. Exact simultaneous edit-time lane state unrecorded.",
+    "prior_failure_records": [
+      {
+        "experiment": "deepseek-learning-v11",
+        "version": 11,
+        "lane": "arch-noretrieval",
+        "run": "run3",
+        "problem": "cvdp_copilot_sync_lifo_0001",
+        "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-learning-v11/runs/arch-noretrieval/run3/cvdp_copilot_sync_lifo_0001/final.json",
+        "first_gate": {
+          "status": "fail",
+          "seed_results": "fail,fail,fail,fail,fail",
+          "seeds": "1,2,3,4,5",
+          "gate_wall_s": 7.5
+        },
+        "final_pass": true
+      }
+    ],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "cc88618cb44bb66c411c6633f71aca27bacac76b552382ae8403f47e699eeadd",
+            "after_sha256": "4e08d063c7f73090e7803a8c32b623a3f5d9f9dbb47f28eaddb3d7137a649209"
+          }
+        ]
+      },
+      {
+        "file": "src/test_sync_lifo.py",
+        "observed_transitions": [
+          {
+            "experiment": "deepseek-harness-v13",
+            "version": 13,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-harness-v13/protocol/dataset.jsonl",
+            "before_sha256": "f41231b3f329bdda0984f8df395642875c876aa77c1b90a48bffd79137022058",
+            "after_sha256": "562dfe9c98fdc5bf29feb0c3029e51867ed7310161a81a2500a8670e0abc6cfa"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_sync_lifo_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_ttc_lite_0001",
+    "changed_files": [
+      "src/harness_library.py",
+      "src/test_ttc_counter_lite.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Replace private/live-state-dependent reads with public register-map scoreboard and settled read-enable sampling. Also restrict blanket initialization to declared inputs.",
+    "introduction_label": "v13",
+    "earliest_observed_changed_snapshot_date": "2026-09-13",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 2,
+        "text": "Design a System Verilog module named `ttc_counter_lite.sv` that implements a lightweight timer/counter. The module is a timer/counter that supports interval mode operation, interrupt generation, and AXI-Lite register-based control and status monitoring."
+      },
+      {
+        "line": 7,
+        "text": "`ttc_counter_lite`"
+      },
+      {
+        "line": 12,
+        "text": "3. **`axi_addr`** (4 bits): Address bus for AXI-Lite read/write operations."
+      }
+    ],
+    "failure_status": "Yes, prior original-pilot failures documented in v13 REPORT.md; see per-problem initial-pass comparison and remaining failures. Exact simultaneous edit-time lane state unrecorded.",
+    "prior_failure_records": [
+      {
+        "experiment": "deepseek-learning-v11",
+        "version": 11,
+        "lane": "arch-full",
+        "run": "run1",
+        "problem": "cvdp_copilot_ttc_lite_0001",
+        "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-learning-v11/runs/arch-full/run1/cvdp_copilot_ttc_lite_0001/final.json",
+        "first_gate": {
+          "status": "fail",
+          "seed_results": "fail,fail,fail,fail,fail",
+          "seeds": "1,2,3,4,5",
+          "gate_wall_s": 3.2
+        },
+        "final_pass": true
+      },
+      {
+        "experiment": "deepseek-learning-v11",
+        "version": 11,
+        "lane": "arch-full",
+        "run": "run2",
+        "problem": "cvdp_copilot_ttc_lite_0001",
+        "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-learning-v11/runs/arch-full/run2/cvdp_copilot_ttc_lite_0001/final.json",
+        "first_gate": {
+          "status": "fail",
+          "seed_results": "fail,fail,fail,fail,fail",
+          "seeds": "1,2,3,4,5",
+          "gate_wall_s": 3.2
+        },
+        "final_pass": true
+      },
+      {
+        "experiment": "deepseek-learning-v11",
+        "version": 11,
+        "lane": "arch-full",
+        "run": "run3",
+        "problem": "cvdp_copilot_ttc_lite_0001",
+        "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-learning-v11/runs/arch-full/run3/cvdp_copilot_ttc_lite_0001/final.json",
+        "first_gate": {
+          "status": "fail",
+          "seed_results": "fail,fail,fail,fail,fail",
+          "seeds": "1,2,3,4,5",
+          "gate_wall_s": 3.2
+        },
+        "final_pass": true
+      }
+    ],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "0133720132d6a5966a76c01cf556a61e32d1e02bede1e975015fc08fafc31c6a",
+            "after_sha256": "840c00f902afce22d39a4159053246308a8cf6a2b3b8b829a48d6c73643b1f15"
+          }
+        ]
+      },
+      {
+        "file": "src/test_ttc_counter_lite.py",
+        "observed_transitions": [
+          {
+            "experiment": "deepseek-harness-v13",
+            "version": 13,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-harness-v13/protocol/dataset.jsonl",
+            "before_sha256": "eb6e634239b243426b0007b90faea78680356f6cf70886a20e34a81efc3f7905",
+            "after_sha256": "0503aec610b77402e736fef33c4914cc503ca14a20e37abc7de9d8d7896eaf88"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_ttc_lite_0001.diff"
+  },
+  {
+    "problem": "cvdp_copilot_vending_machine_0001",
+    "changed_files": [
+      "src/harness_library.py",
+      "src/test_vending_machine.py"
+    ],
+    "upstream_quotes": [
+      "if signal._type == \"GPI_NET\":",
+      "signal.value = 0"
+    ],
+    "correction": "Public-interface selection/payment/dispense/refund contract replaces former test. Also restrict blanket initialization to declared inputs.",
+    "introduction_label": "v3",
+    "earliest_observed_changed_snapshot_date": "2026-09-12",
+    "exact_edit_date": "not recovered",
+    "spec_quotes": [
+      {
+        "line": 3,
+        "text": "Design a vending machine module using SystemVerilog. The vending machine allows users to select items, insert coins, calculate change, and handle transaction cancellations. It includes error handling for invalid operations and proper validation of coin inputs. The design ensures the machine resets to the idle state upon cancellation or error."
+      },
+      {
+        "line": 10,
+        "text": "- **item_button:** Signal indicating that the user has pressed the button to initiate item selection (active high). This acts as a toggle signal and should only register on the rising edge."
+      },
+      {
+        "line": 12,
+        "text": "- **[3:0]coin_input:** 4-bit input representing the value of the coin inserted, with valid values of 1, 2, 5, or 10 units."
+      }
+    ],
+    "failure_status": "Unknown at introduction; no reliable edit timestamp. No attributable earlier failure recovered by this scan; this is not evidence of no failures.",
+    "prior_failure_records": [],
+    "snapshot_file_transitions": [
+      {
+        "file": "src/harness_library.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-saved-candidates-guarded",
+            "version": 2,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-saved-candidates-guarded/protocol/dataset.jsonl",
+            "before_sha256": "cb61397bab3f41db953eb929893e3f0a47c7aeb6463e9e7f41687732c26b3852",
+            "after_sha256": "03332cf6be2938457495cfd43b0690b2341743498da56964759e50b367af234f"
+          }
+        ]
+      },
+      {
+        "file": "src/test_vending_machine.py",
+        "observed_transitions": [
+          {
+            "experiment": "codex-gpt55-public-contract-v3",
+            "version": 3,
+            "first_run_observed": "not recovered",
+            "dataset": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-public-contract-v3/protocol/dataset.jsonl",
+            "before_sha256": "c424cc561f6333acc3113022d2ad6e0941926a9f7236260b02ddc64b3697b619",
+            "after_sha256": "a8ee3c0dbcdb9bc1fe0dd156a05e24217d8186426c0cae51d82b09084faaa69b"
+          }
+        ]
+      }
+    ],
+    "diff": "disclosure-evidence/harness-diffs/cvdp_copilot_vending_machine_0001.diff"
+  }
+]

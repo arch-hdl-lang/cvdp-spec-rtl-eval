@@ -1,0 +1,70 @@
+//! ---
+//! spec_md: doc/specs/data_bus_controller.md
+//! tags: [ready_valid, arb, pipeline]
+//! ---
+//!
+//! Data bus controller: two masters (m0, m1) -> single slave. Ready/valid
+//! handshake. When both masters assert valid in same cycle, AFINITY chooses
+//! which master is accepted. Master-ready follows slave-ready. Accepted
+//! transactions are forwarded to the slave with a one-cycle latency.
+
+/// Top-level data-bus controller.
+///
+/// Forwards one accepted master's 32-bit data to the single slave with
+/// a one-cycle latency. Masters' ready signals mirror the slave's ready
+/// when the corresponding master can be granted.
+module data_bus_controller
+  param AFINITY: const = 0;
+
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+
+  // Master 0
+  port m0_ready: out Bool;    // ready from controller to m0
+  port m0_valid: in Bool;
+  port m0_data: in UInt<32>;
+
+  // Master 1
+  port m1_ready: out Bool;    // ready from controller to m1
+  port m1_valid: in Bool;
+  port m1_data: in UInt<32>;
+
+  // Slave
+  port s_ready: in Bool;      // slave ready
+  port s_valid: out Bool;
+  port s_data: out UInt<32>;
+
+  // Internal registered pipeline stage (1-cycle latency)
+  reg s_valid_r: Bool reset rst_n => 0;
+  reg s_data_r: UInt<32> reset rst_n => 0;
+
+  // Combinational grant logic
+  let both_valid: Bool = m0_valid && m1_valid;
+  let grant_m0: Bool = (m0_valid && !m1_valid) || (both_valid && (AFINITY == 0));
+  let grant_m1: Bool = (m1_valid && !m0_valid) || (both_valid && (AFINITY == 1));
+
+  // Masters' ready mirrors slave ready when they are the granted master
+  let m0_ready = s_ready && grant_m0;
+  let m1_ready = s_ready && grant_m1;
+
+  // Drive outputs from registers (one-cycle latency from acceptance)
+  let s_valid = s_valid_r;
+  let s_data = s_data_r;
+
+  default seq on clk rising;
+
+  seq
+    // default update: clear s_valid unless a new accepted transaction is captured
+    s_valid_r <= 0;
+
+    // Capture accepted transaction (handshake: master valid && m*_ready)
+    if (m0_valid && m0_ready)
+      s_valid_r <= 1;
+      s_data_r <= m0_data;
+    elsif (m1_valid && m1_ready)
+      s_valid_r <= 1;
+      s_data_r <= m1_data;
+    end if
+  end seq
+
+end module data_bus_controller

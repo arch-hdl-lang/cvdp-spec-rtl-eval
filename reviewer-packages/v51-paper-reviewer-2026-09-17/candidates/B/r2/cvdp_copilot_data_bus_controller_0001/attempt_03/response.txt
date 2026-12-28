@@ -1,0 +1,3 @@
+Hypothesis: s_valid/s_data were delayed an extra cycle because outputs were driven from registers that were updated in the same always_ff (so s_valid saw the old register value). Fix: compute next-state combinationally and commit it in the sequential block; drive s_valid/s_data from the computed next-state so the slave sees the transaction with the required one-cycle latency. I also preserved asynchronous active-low reset and the AFINITY tie-break rule.
+
+I updated data_bus_controller.sv (compiled with verilator --lint-only -Wall and iverilog locally) and appended the repair notes to repair_ledger.md.

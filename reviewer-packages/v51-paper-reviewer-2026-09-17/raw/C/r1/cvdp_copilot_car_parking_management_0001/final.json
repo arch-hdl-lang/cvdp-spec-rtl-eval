@@ -1,0 +1,121 @@
+{
+  "problem": "cvdp_copilot_car_parking_management_0001",
+  "top_module": "car_parking_system",
+  "passed": true,
+  "row": {
+    "problem": "cvdp_copilot_car_parking_management_0001",
+    "top_module": "car_parking_system",
+    "candidate": "runs/2026-09/gpt5-mini-cumulative-v51/runs/arch-noretrieval/run1/cvdp_copilot_car_parking_management_0001/attempt_01/car_parking_system.arch",
+    "archived_first_pass": "pass",
+    "archived_final": "pass",
+    "archived_passing_attempt": "0",
+    "arch_build_ok": "True",
+    "sim_result": "pass",
+    "wall_time_s": "6.6",
+    "sv_identical": "False",
+    "outcome_changed": "False",
+    "runtime": "osvb-docker",
+    "lane": "arch",
+    "seeds": "1,2,3,4,5",
+    "seed_results": "pass,pass,pass,pass,pass",
+    "draw_dependent": "False",
+    "first_pass_multiseed": "pass,pass,pass,pass,pass",
+    "final_multiseed": "pass,pass,pass,pass,pass",
+    "passing_attempt": 0,
+    "attempts": 0,
+    "artifact_followups": 0,
+    "initial_raw_artifact": "pass",
+    "initial_final_artifact": "pass",
+    "tokens_in": 33125,
+    "tokens_out": 11425,
+    "cache_write": null,
+    "cache_read": 800256,
+    "wall_s": 196.9
+  },
+  "attempts": [
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 0,
+        "raw_check": "pass",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "pass",
+              "sha256": "c0e1b95d641d9a1dff9da511a810558496771057ce61153ac0e52ebee46ec693",
+              "wall_s": 0.018353999825194478
+            },
+            "cumulative_usage": {
+              "totalTokens": 844806,
+              "inputTokens": 833381,
+              "cachedInputTokens": 800256,
+              "outputTokens": 11425,
+              "reasoningOutputTokens": 4992
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_car_parking_management_0001",
+      "top_module": "car_parking_system",
+      "attempt": 1,
+      "kind": "first_pass",
+      "prompt_sha256": "bb091d5ffdfb7c05071deaa92a713c20490f39f0c4c992099d8c946c61d80acd",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0ae9e-601e-7200-8601-6ed49f06e121"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 189.9,
+      "usage": {
+        "input_tokens": 33125,
+        "output_tokens": 11425,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 800256
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "command_execution"
+      ],
+      "n_tool_calls": 25,
+      "arch_advise_calls": 0,
+      "candidate_present": true,
+      "candidate_sha256": "c0e1b95d641d9a1dff9da511a810558496771057ce61153ac0e52ebee46ec693",
+      "gate": {
+        "status": "pass",
+        "seed_results": "pass,pass,pass,pass,pass",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 7.0
+      }
+    }
+  ]
+}

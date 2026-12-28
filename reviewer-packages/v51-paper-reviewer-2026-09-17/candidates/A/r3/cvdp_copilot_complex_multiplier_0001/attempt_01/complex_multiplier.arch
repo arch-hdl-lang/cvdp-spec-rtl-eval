@@ -1,0 +1,49 @@
+//! ---
+//! spec_md: doc/specs/complex_multiplier.md
+//! tags: [complex, multiplier, signed, latency-1]
+//! ---
+//!
+//! 1-cycle-latency complex multiplier. Multiplies two signed 16-bit complex
+//! inputs and presents 32-bit signed real/imag outputs one cycle later.
+
+/// Complex multiplier module.
+///
+/// Computes (a_real + j a_imag) * (b_real + j b_imag) =
+/// (a_real*b_real - a_imag*b_imag) + j(a_real*b_imag + a_imag*b_real).
+module complex_multiplier
+  // clock and asynchronous active-low reset
+  port clk: in Clock<SysDomain>;
+  port arst_n: in Reset<Async, Low>;
+
+  // 16-bit signed inputs
+  port a_real: in SInt<16>;
+  port a_imag: in SInt<16>;
+  port b_real: in SInt<16>;
+  port b_imag: in SInt<16>;
+
+  // 32-bit signed outputs with 1-cycle registered latency
+  port result_real: out pipe_reg<SInt<32>, 1> reset arst_n => 0;
+  port result_imag: out pipe_reg<SInt<32>, 1> reset arst_n => 0;
+
+  // Combinational intermediate products are 32-bit signed
+  let ac: SInt<32> = a_real * b_real;
+  let bd: SInt<32> = a_imag * b_imag;
+  let ad: SInt<32> = a_real * b_imag;
+  let bc: SInt<32> = a_imag * b_real;
+
+  // Compute results: arithmetic may widen by 1 bit, so keep a 33-bit intermediate
+  let real_calc: SInt<33> = ac - bd;
+  let imag_calc: SInt<33> = ad + bc;
+
+  // Narrow to the 32-bit output width (truncates high bit if present)
+  let real_out: SInt<32> = real_calc.trunc<32>();
+  let imag_out: SInt<32> = imag_calc.trunc<32>();
+
+  default seq on clk rising;
+
+  seq
+    // assign the computed values to the 1-cycle-latency output ports
+    result_real@1 <= real_out;
+    result_imag@1 <= imag_out;
+  end seq
+end module complex_multiplier

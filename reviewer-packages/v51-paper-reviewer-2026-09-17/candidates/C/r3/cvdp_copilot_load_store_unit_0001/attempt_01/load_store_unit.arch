@@ -1,0 +1,168 @@
+fsm load_store_unit
+  // Clock & reset
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+
+  // Data-cache interface
+  port dmem_req_o: out Bool;
+  port dmem_gnt_i: in Bool;
+  port dmem_req_addr_o: out UInt<32>;
+  port dmem_req_we_o: out Bool;
+  port dmem_req_be_o: out UInt<4>;
+  port dmem_req_wdata_o: out UInt<32>;
+  port dmem_rvalid_i: in Bool;
+  port dmem_rsp_rdata_i: in UInt<32>;
+
+  // Execution stage interface
+  port ex_if_req_i: in Bool;
+  port ex_if_we_i: in Bool;
+  port ex_if_type_i: in UInt<2>;
+  port ex_if_wdata_i: in UInt<32>;
+  port ex_if_addr_base_i: in UInt<32>;
+  port ex_if_addr_offset_i: in UInt<32>;
+  port ex_if_ready_o: out Bool;
+
+  // Writeback interface
+  port wb_if_rdata_o: out UInt<32>;
+  port wb_if_rvalid_o: out Bool;
+
+  // Datapath registers and saved request fields
+  reg saved_addr: UInt<32> reset rst_n => 0;
+  reg saved_wdata: UInt<32> reset rst_n => 0;
+  reg saved_be: UInt<4> reset rst_n => 0;
+  reg saved_we: Bool reset rst_n => false;
+
+  // Response register and pulse for wb valid
+  reg resp_r: UInt<32> reset rst_n => 0;
+  reg wb_pulse_r: Bool reset rst_n => false;
+
+  // Combinational effective address, offset, and access test
+  let eff_addr: UInt<32> = ex_if_addr_base_i +% ex_if_addr_offset_i; // wrap add
+  wire access_ok: Bool;
+  wire be_mask: UInt<4>;
+
+  state [READY, REQ, WAIT_RSP]
+  default state READY;
+
+  default
+    comb
+      // defaults for outputs
+      dmem_req_o = false;
+      dmem_req_we_o = false;
+      dmem_req_addr_o = 0;
+      dmem_req_be_o = 0;
+      dmem_req_wdata_o = 0;
+
+      ex_if_ready_o = false;
+
+      wb_if_rvalid_o = false;
+      wb_if_rdata_o = resp_r; // reflect latched response
+
+      // compute access_ok and byte-enable mask based on type + address LSBs
+      access_ok = false;
+      be_mask = 0;
+
+      if ex_if_type_i == 2
+        // word access; require align 4
+        if eff_addr[1:0] == 0
+          access_ok = true;
+          be_mask = 4'b1111;
+        else
+          access_ok = false;
+          be_mask = 0;
+        end if
+      elsif ex_if_type_i == 1
+        // halfword; require align 2 (LSBs 00 or 10)
+        if eff_addr[1:0] == 0
+          access_ok = true;
+          be_mask = 4'b0011; // least-significant two bytes
+        elsif eff_addr[1:0] == 2
+          access_ok = true;
+          be_mask = 4'b1100; // most-significant two bytes
+        else
+          access_ok = false;
+          be_mask = 0;
+        end if
+      elsif ex_if_type_i == 0
+        // byte
+        access_ok = true;
+        if eff_addr[1:0] == 0
+          be_mask = 4'b0001;
+        elsif eff_addr[1:0] == 1
+          be_mask = 4'b0010;
+        elsif eff_addr[1:0] == 2
+          be_mask = 4'b0100;
+        else
+          be_mask = 4'b1000;
+        end if
+      else
+        // invalid type
+        access_ok = false;
+        be_mask = 0;
+      end if
+    end comb
+  end default
+
+  state READY
+    comb
+      ex_if_ready_o = true; // ready to accept requests
+      // wb pulse visible in READY cycle immediately after response was captured
+      wb_if_rvalid_o = wb_pulse_r;
+      wb_if_rdata_o = resp_r;
+    end comb
+
+    seq on clk rising
+      // Clear wb pulse after it's been observed for one cycle
+      if wb_pulse_r
+        wb_pulse_r <= false;
+      end if
+
+      // Accept request when presented and aligned
+      if ex_if_req_i and access_ok
+        // capture request fields; seq assigns take effect when state changes
+        saved_addr <= eff_addr;
+        saved_wdata <= ex_if_wdata_i;
+        saved_be <= be_mask;
+        saved_we <= ex_if_we_i;
+        // saved_type not required by current design; omit
+      end if
+    end seq
+
+    -> REQ when ex_if_req_i and access_ok;
+  end state READY
+
+  state REQ
+    comb
+      // present request to memory while in REQ state
+      dmem_req_o = true;
+      dmem_req_we_o = saved_we;
+      dmem_req_addr_o = saved_addr;
+      dmem_req_be_o = saved_be;
+      dmem_req_wdata_o = saved_wdata;
+
+      ex_if_ready_o = false; // deassert ready while request outstanding
+    end comb
+
+    // On grant: stores complete immediately; loads advance to wait-for-response
+    -> READY    when dmem_gnt_i and saved_we;
+    -> WAIT_RSP when dmem_gnt_i and not saved_we;
+  end state REQ
+
+  state WAIT_RSP
+    comb
+      // keep ready low while waiting for response
+      ex_if_ready_o = false;
+    end comb
+
+    seq on clk rising
+      // when memory provides read data, latch it and pulse wb next cycle
+      if dmem_rvalid_i
+        resp_r <= dmem_rsp_rdata_i;
+        wb_pulse_r <= true;
+      end if
+    end seq
+
+    -> READY when dmem_rvalid_i;
+  end state WAIT_RSP
+
+end fsm load_store_unit

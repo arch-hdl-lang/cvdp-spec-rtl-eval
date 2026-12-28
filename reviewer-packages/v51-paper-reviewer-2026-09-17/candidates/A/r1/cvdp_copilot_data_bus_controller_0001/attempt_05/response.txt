@@ -1,0 +1,1 @@
+I updated the implementation to a single-clock sequential design that computes combinational accept signals and updates pending/outputs in one seq block (hypothesis: previous two-block interaction allowed cases where the slave transfer wasn't scheduled or sampled correctly). I preserved async active-low reset and the required AFINITY tie-break behavior.

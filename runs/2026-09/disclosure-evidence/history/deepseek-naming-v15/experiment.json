@@ -1,0 +1,31 @@
+{
+  "parent": "deepseek-naming-v14",
+  "changes": [
+    {
+      "file": "skill/arch-programming/references/ARCH_HDL_Specification.md",
+      "before_sha256": "2e6a1dce651520f61db881fb7c2130e2dcd5c56d34bf43e9cb97a947769b8fec",
+      "after_sha256": "76aecf130865b341ed3e6e7c68f0076811db6a044d4922bffa4ec594d3f1b98c"
+    },
+    {
+      "file": "skill/arch-programming/references/COMPILER_STATUS.md",
+      "before_sha256": "5f2f498b1bcb0e565e1e5d9ad2bd214aca35ce01fdde57a1382eba211e0fcd0a",
+      "after_sha256": "4c622a58b6771b58724e44444439008973e85d70f46bebc6593ba9845debee30"
+    }
+  ],
+  "model": "deepseek-flash",
+  "effort": "high",
+  "max_repairs": 0,
+  "evaluation_seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "fresh_generations": 1,
+  "lane": "arch-noretrieval",
+  "problem": "cvdp_copilot_gf_multiplier_0001",
+  "prompts_unchanged": true,
+  "compiler_unchanged": "0.72.2",
+  "MCP": false
+}

@@ -1,0 +1,3 @@
+Repair hypothesis: the dispense pulse stayed asserted because pipe_reg-backed pulse outputs were never default-cleared each cycle, so a scheduled write left dispense_item high indefinitely. I used arch_advise (query "pipe_reg one-cycle pulse", feature=true) for examples and then edited vending_machine.arch to default-clear the one-cycle pulse outputs at the top of the seq block (dispense_item, return_change, error, return_money). I updated repair_ledger.md with the hypothesis and change.
+
+I rebuilt locally: arch check -> OK and arch build -> vending_machine.sv written. The file ./vending_machine.arch was overwritten with the corrected candidate.

@@ -1,0 +1,199 @@
+//! ---
+//! spec_md: doc/specs/perceptron_gates.md
+//! tags: [perceptron, microcode, learning, gates]
+//! ---
+//!
+//! Microcoded perceptron trainer for 2-input logical gates (AND/OR/NAND/NOR).
+//! Executes a 6-word microprogram to compute outputs, select targets, apply
+//! weight/bias updates, and detect convergence across the four input patterns.
+
+/// Top-level microcoded perceptron trainer.
+module perceptron_gates
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Sync, Low>;
+
+  // Inputs
+  port x1: in SInt<4>;
+  port x2: in SInt<4>;
+  port learning_rate: in UInt<1>;
+  port threshold: in SInt<4>;
+  port gate_select: in UInt<2>;
+
+  // Outputs
+  port percep_w1: out SInt<4>;
+  port percep_w2: out SInt<4>;
+  port percep_bias: out SInt<4>;
+  port present_addr: out UInt<4>;
+  port stop: out Bool;
+  port input_index: out UInt<3>;
+  port y_in: out SInt<4>;
+  port y: out SInt<4>;
+  port prev_percep_wt_1: out SInt<4>;
+  port prev_percep_wt_2: out SInt<4>;
+  port prev_percep_bias: out SInt<4>;
+
+  // Internal registers: weights, bias, microcode address, control flags
+  reg percep_w1_r: SInt<4> reset rst_n => 0;
+  reg percep_w2_r: SInt<4> reset rst_n => 0;
+  reg percep_bias_r: SInt<4> reset rst_n => 0;
+
+  reg prev_w1_r: SInt<4> reset rst_n => 0;
+  reg prev_w2_r: SInt<4> reset rst_n => 0;
+  reg prev_bias_r: SInt<4> reset rst_n => 0;
+
+  reg wt1_update_r: SInt<4> reset rst_n => 0;
+  reg wt2_update_r: SInt<4> reset rst_n => 0;
+  reg bias_update_r: SInt<4> reset rst_n => 0;
+
+  reg y_in_r: SInt<32> reset rst_n => 0;   // wider internal accumulator (sized for intermediate sums)
+  reg y_r: SInt<4> reset rst_n => 0;
+
+  reg addr_r: UInt<4> reset rst_n => 0;
+  reg stop_r: Bool reset rst_n => false;
+  reg idx_r: UInt<3> reset rst_n => 0;
+
+  // Small typed constants (sized signed literals) used in thresholding
+  let one_s: SInt<4> = signed(1).resize<4>();
+  let zero_s: SInt<4> = signed(0).resize<4>();
+  let neg_one_s: SInt<4> = signed(-1).resize<4>();
+
+  // Combinational helpers for accumulation and thresholding
+  let sx1: SInt<4> = x1;
+  let sx2: SInt<4> = x2;
+  let sw1: SInt<4> = percep_w1_r;
+  let sw2: SInt<4> = percep_w2_r;
+  let prod1: SInt<8> = (sx1 *% sw1).resize<8>();
+  let prod2: SInt<8> = (sx2 *% sw2).resize<8>();
+  let prod_sum: SInt<9> = prod1 + prod2;
+  let acc_comb: SInt<32> = (signed(percep_bias_r).resize<32>() + prod_sum.resize<32>()).resize<32>();
+  let y_comb: SInt<4> = acc_comb > signed(threshold).resize<32>() ? one_s : (acc_comb == signed(threshold).resize<32>() ? zero_s : neg_one_s);
+
+  // Gate target combinational generator (simplified boolean mapping)
+  wire t0: SInt<4>;
+  wire t1: SInt<4>;
+  wire t2: SInt<4>;
+  wire t3: SInt<4>;
+  comb
+    t0 = 1;
+    t1 = (gate_select == 1 || gate_select == 2) ? 1 : -1;
+    t2 = (gate_select == 1 || gate_select == 2) ? 1 : -1;
+    t3 = -1;
+  end comb
+
+  // Selected target for the current input_index
+  wire target_sel: SInt<4>;
+  comb
+    match idx_r
+      0 => target_sel = t0;
+      1 => target_sel = t1;
+      2 => target_sel = t2;
+      _ => target_sel = t3;
+    end match
+  end comb
+
+  // Precompute candidate updates combinationally
+  let u1_comb: SInt<4> = learning_rate == 1 ? (x1 *% target_sel).resize<4>() : 0;
+  let u2_comb: SInt<4> = learning_rate == 1 ? (x2 *% target_sel).resize<4>() : 0;
+  let ub_comb: SInt<4> = learning_rate == 1 ? target_sel : 0;
+
+  // Present the outputs combinationally from the registers
+  comb
+    percep_w1 = percep_w1_r;
+    percep_w2 = percep_w2_r;
+    percep_bias = percep_bias_r;
+    present_addr = addr_r;
+    stop = stop_r;
+    input_index = idx_r;
+    // y_in output is a 4-bit signed view of the wider internal sum
+    y_in = y_in_r.resize<4>();
+    y = y_r;
+    prev_percep_wt_1 = prev_w1_r;
+    prev_percep_wt_2 = prev_w2_r;
+    prev_percep_bias = prev_bias_r;
+  end comb
+
+  // Default clocked microcoded datapath
+  default seq on clk rising;
+  seq
+    // Microcode action dispatch uses addr_r as the program counter
+    // Action 0: initialize weights and bias to zero
+    if addr_r == 0
+      percep_w1_r <= 0;
+      percep_w2_r <= 0;
+      percep_bias_r <= 0;
+
+      prev_w1_r <= 0;
+      prev_w2_r <= 0;
+      prev_bias_r <= 0;
+
+      wt1_update_r <= 0;
+      wt2_update_r <= 0;
+      bias_update_r <= 0;
+      stop_r <= false;
+    end if
+
+    // Action 1: compute y_in and y (weighted sum + bias, then threshold)
+    if addr_r == 1
+      y_in_r <= acc_comb;
+      y_r <= y_comb;
+    end if
+
+    // Action 2: target already selected combinationally (target_sel) — nothing to seq-update
+    if addr_r == 2
+      // no sequential state change needed here; target_sel is combinational
+      // keep previous update values unchanged
+      wt1_update_r <= wt1_update_r;
+      wt2_update_r <= wt2_update_r;
+      bias_update_r <= bias_update_r;
+    end if
+
+    // Action 3: compute updates when y != target
+    if addr_r == 3
+      if y_r != target_sel
+        wt1_update_r <= u1_comb;
+        wt2_update_r <= u2_comb;
+        bias_update_r <= ub_comb;
+      else
+        wt1_update_r <= 0;
+        wt2_update_r <= 0;
+        bias_update_r <= 0;
+      end if
+    end if
+
+    // Action 4: compare current updates with previous iteration values — decide convergence
+    if addr_r == 4
+      if (wt1_update_r == prev_w1_r) && (wt2_update_r == prev_w2_r) && (bias_update_r == prev_bias_r)
+        stop_r <= true;
+      else
+        stop_r <= false;
+        // store previous update values for next-iteration comparison
+        prev_w1_r <= wt1_update_r;
+        prev_w2_r <= wt2_update_r;
+        prev_bias_r <= bias_update_r;
+      end if
+    end if
+
+    // Action 5: finalize updates (apply to perceptron parameters) and advance input_index
+    if addr_r == 5
+      // apply updates with wrapping/resizing into 4-bit signed fields
+      percep_w1_r <= (percep_w1_r +% wt1_update_r).resize<4>();
+      percep_w2_r <= (percep_w2_r +% wt2_update_r).resize<4>();
+      percep_bias_r <= (percep_bias_r +% bias_update_r).resize<4>();
+
+      // advance input index through 0..3 (one epoch = four inputs)
+      if idx_r == 3
+        idx_r <= 0;
+      else
+        idx_r <= (idx_r + 1).trunc<3>();
+      end if
+    end if
+
+    // Update microcode program counter: hold at address 5 when stopped, else step
+    if stop_r
+      addr_r <= 5;
+    else
+      addr_r <= (addr_r + 1).trunc<4>();
+    end if
+  end seq
+
+end module perceptron_gates

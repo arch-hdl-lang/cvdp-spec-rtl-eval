@@ -1,0 +1,10 @@
+I've written and type-checked the ARCH implementation at ./cvdp_copilot_bus_arbiter.arch and built/linted the generated SV.
+
+Design notes (brief):
+- Top-level is module cvdp_copilot_bus_arbiter with ports: reset (async, active-high), clk, req1, req2, grant1, grant2.
+- Grants are registered outputs (port type pipe_reg<Bool,1>) and are cleared by the async reset.
+- FSM implemented with a 3-bit state register (IDLE, GRANT_1, GRANT_2, CLEAR) and a combinational next_state; req2 is prioritized whenever both requests are asserted. CLEAR handles deassertion before returning to IDLE.
+- grant1/grant2 are updated in the sequential block from the decoded next_state so outputs follow the specified timing.
+
+Retrieval note:
+- I called arch_advise with query "fsm arbiter" (feature=true). The advice returned prior examples that used an explicit state + next-state module pattern; that influenced the implemented style (explicit module-level state and next-state logic) to match the tested reference approach.

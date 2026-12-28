@@ -1,0 +1,1 @@
+Repair hypothesis: the 2-bit sample counter wrapped after 4 updates, allowing a fifth sample. I increased sample_cnt to 3 bits and changed the ST9 terminal check to compare against 4 (3'd4). I ran arch check, arch build, and verilator lint locally; they succeed. The file hebb_gates.arch was updated and repair_ledger.md added documenting the change.

@@ -1,0 +1,92 @@
+{
+  "model": "gpt-5-mini-2025-08-07",
+  "requested_effort": "high",
+  "effort": "high",
+  "effective_effort": "high",
+  "effort_choice_confirmed": true,
+  "state": "launched",
+  "protocol": "task5-gpt5-mini-15-high-v26",
+  "problems": [
+    {
+      "id": "cvdp_copilot_64b66b_encoder_0001"
+    },
+    {
+      "id": "cvdp_copilot_caesar_cipher_0001"
+    },
+    {
+      "id": "cvdp_copilot_clock_divider_0003"
+    },
+    {
+      "id": "cvdp_copilot_convolutional_encoder_0001"
+    },
+    {
+      "id": "cvdp_copilot_data_bus_controller_0001"
+    },
+    {
+      "id": "cvdp_copilot_data_width_converter_0003"
+    },
+    {
+      "id": "cvdp_copilot_dbi_0001"
+    },
+    {
+      "id": "cvdp_copilot_factorial_0001"
+    },
+    {
+      "id": "cvdp_copilot_matrix_multiplier_0001"
+    },
+    {
+      "id": "cvdp_copilot_morse_code_0001"
+    },
+    {
+      "id": "cvdp_copilot_moving_average_0001"
+    },
+    {
+      "id": "cvdp_copilot_packet_controller_0001"
+    },
+    {
+      "id": "cvdp_copilot_perceptron_0001"
+    },
+    {
+      "id": "cvdp_copilot_ttc_lite_0001"
+    },
+    {
+      "id": "cvdp_copilot_vending_machine_0001"
+    }
+  ],
+  "generation_replicates": 3,
+  "test_seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "max_repairs": 4,
+  "jobs": 1,
+  "gate_jobs": 2,
+  "concurrent_lanes": 3,
+  "lanes": [
+    "arch-full",
+    "sv-symmetrized",
+    "arch-noretrieval"
+  ],
+  "selection": "Previously selected v22 set of 15; three overlap the completed mini pilot and will be freshly generated without importing its results or learning store.",
+  "learning_store": "empty private A store per repetition, accumulates sequentially; no historical imports; B/C isolated",
+  "effort_mapping_source": "OpenAI GPT-5 family supports high; verifying actual app-server request via startup response",
+  "dataset_sha256": "04e4e60b6228cd8d33fae0f794c756656eb81f657ff76a227c56f1899e07362c",
+  "provider": "OpenAI API",
+  "pricing_per_million": {
+    "input": 0.25,
+    "cached_input": 0.025,
+    "output": 2.0
+  },
+  "baseline": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-high-pilot-v25",
+  "transport": "codex-app-server-eager-mcp-functions for all lanes",
+  "comparison_caveat": "Common Codex app-server transport across all lanes, as in v25. Small-pilot results excluded from this run.",
+  "estimated_api_budget_usd": [
+    15,
+    30
+  ],
+  "small_pilot_observed_cost_usd": 1.06282385,
+  "started": "2026-09-13T12:36:02.433974-07:00"
+}

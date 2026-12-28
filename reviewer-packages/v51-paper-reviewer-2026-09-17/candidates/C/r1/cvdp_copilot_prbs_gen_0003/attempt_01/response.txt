@@ -1,0 +1,9 @@
+I implemented cvdp_prbs_gen.arch (top-level construct cvdp_prbs_gen).
+
+Design notes:
+- Parameterizable LFSR of POLY_LENGTH bits with tap at POLY_TAP (indices mapped as position k → bit k-1). PRBS state seeds to all ones on sync reset.
+- Parallel-width output: the comb walker iterates the LFSR WIDTH times to produce a WIDTH-bit vector of successive PRBS bits; the PRBS state is advanced by WIDTH shifts each clock.
+- CHECK_MODE = 0 → generator: registered parallel PRBS out. CHECK_MODE = 1 → checker: data_out = data_in ^ expected_prbs (non-zero indicates error).
+- Synchronous reset per spec; data_out is a 1-cycle registered output (pipe_reg@1). Verified with arch check/build and Verilator lint-only.
+
+Saved as ./cvdp_prbs_gen.arch and built to cvdp_prbs_gen.sv successfully.

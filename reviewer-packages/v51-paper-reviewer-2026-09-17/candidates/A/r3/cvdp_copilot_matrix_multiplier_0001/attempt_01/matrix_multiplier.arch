@@ -1,0 +1,52 @@
+//! ---
+//! spec_md: doc/specs/matrix_multiplier.md
+//! tags: [matrix, multiplier, combinational]
+//! ---
+//!
+//! Parameterized combinational matrix multiplier. Multiplies matrix_a (ROW_A x COL_A)
+//! with matrix_b (ROW_B x COL_B). Flattening follows the convention in the problem
+//! statement: the element with smallest row/col indices (e.g. a11) is at the LSB.
+
+/// Parameterized combinational matrix multiplier.
+module matrix_multiplier
+  param ROW_A: const = 4;
+  param COL_A: const = 4;
+  param ROW_B: const = 4;
+  param COL_B: const = 4;
+  param INPUT_DATA_WIDTH: const = 8;
+  // default sized to hold products and summed accumulation across COL_A terms
+  param OUTPUT_DATA_WIDTH: const = 2 * INPUT_DATA_WIDTH + $clog2(COL_A);
+
+  // Flattened input vectors: LSB holds element (row=0,col=0), MSB holds last element
+  port matrix_a: in UInt<ROW_A * COL_A * INPUT_DATA_WIDTH>;
+  port matrix_b: in UInt<ROW_B * COL_B * INPUT_DATA_WIDTH>;
+  port matrix_c: out UInt<ROW_A * COL_B * OUTPUT_DATA_WIDTH>;
+
+  // Internal storage for computed elements (combinational wires)
+  wire c_elems: Vec<Vec<UInt<OUTPUT_DATA_WIDTH>, COL_B>, ROW_A>;
+
+  comb
+    // compute each output element c[r][c] = sum_k a[r,k] * b[k,c]
+    for r in 0..(ROW_A - 1)
+      for c in 0..(COL_B - 1)
+        // initialize accumulation
+        c_elems[r][c] = 0;
+        for k in 0..(COL_A - 1)
+          // extract elements directly from flattened inputs and multiply; hoisting
+          // ensures correct SV generation when the select base is an expression.
+          c_elems[r][c] = c_elems[r][c] + (matrix_a[((r * COL_A + k) * INPUT_DATA_WIDTH) + INPUT_DATA_WIDTH - 1 : ((r * COL_A + k) * INPUT_DATA_WIDTH)] *
+                                          matrix_b[((k * COL_B + c) * INPUT_DATA_WIDTH) + INPUT_DATA_WIDTH - 1 : ((k * COL_B + c) * INPUT_DATA_WIDTH)]).zext<OUTPUT_DATA_WIDTH>();
+        end for
+      end for
+    end for
+
+    // pack computed elements back into flattened matrix_c
+    for r in 0..(ROW_A - 1)
+      for c in 0..(COL_B - 1)
+        // LSB element mapping: element (0,0) → LSB; matches problem flattening example
+        matrix_c[((r * COL_B + c) * OUTPUT_DATA_WIDTH) + OUTPUT_DATA_WIDTH - 1 : ((r * COL_B + c) * OUTPUT_DATA_WIDTH)] = c_elems[r][c];
+      end for
+    end for
+  end comb
+
+end module matrix_multiplier

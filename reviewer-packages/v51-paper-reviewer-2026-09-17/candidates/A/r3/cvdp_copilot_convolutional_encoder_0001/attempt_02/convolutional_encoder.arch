@@ -1,0 +1,40 @@
+//! ---
+//! spec_md: doc/specs/convolutional_encoder.md
+//! tags: [convolutional, convolutional-encoder, rate-1/2]
+//! refs:
+//! ---
+//!
+//! 2-bit rate-1/2 convolutional encoder, constraint length K=3.
+//! g1(x)=x^2 + x + 1 (111) -> encoded_bit1
+//! g2(x)=x^2 + 1       (101) -> encoded_bit2
+
+/// Convolutional encoder (K=3, g1=111, g2=101).
+///
+/// Serial-input encoder producing two encoded bits per input bit.
+module convolutional_encoder
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+  port data_in: in UInt<1>;
+  port encoded_bit1: out pipe_reg<UInt<1>, 1> reset rst => 0;
+  port encoded_bit2: out pipe_reg<UInt<1>, 1> reset rst => 0;
+
+  // 2-bit shift register holds previous two input bits:
+  // sr[1] = most recent previous bit (u_{n-1}), sr[0] = u_{n-2}
+  reg sr: UInt<2> reset rst => 0;
+
+  // combinational views of the encoded outputs (derive from current input + sr)
+  let out1: UInt<1> = (data_in ^ sr[1]) ^ sr[0]; // g1 = 111
+  let out2: UInt<1> = data_in ^ sr[0];           // g2 = 101 (current xor oldest)
+
+  // Use default sequential domain on the clk rising edge
+  default seq on clk rising;
+
+  seq
+    // update registered outputs (1-cycle latency) with combinational logic
+    encoded_bit1 <= out1;
+    encoded_bit2 <= out2;
+
+    // shift the register: newest bit enters sr[1], older moves to sr[0]
+    sr <= {data_in, sr[1]};
+  end seq
+end module convolutional_encoder

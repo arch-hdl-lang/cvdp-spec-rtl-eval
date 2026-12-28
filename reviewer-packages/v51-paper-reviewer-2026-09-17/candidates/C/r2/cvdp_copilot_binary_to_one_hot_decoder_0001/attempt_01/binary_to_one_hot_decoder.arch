@@ -1,0 +1,23 @@
+// binary_to_one_hot_decoder.arch
+// Parameterized binary-to-one-hot decoder (combinational)
+
+module binary_to_one_hot_decoder
+  param BINARY_WIDTH: const = 5;
+  param OUTPUT_WIDTH: const = 32 where OUTPUT_WIDTH > 0;
+  // localize the top index for a clear inclusive loop bound
+  // no internal index parameter required
+
+  // Binary input to decode
+  port binary_in: in UInt<BINARY_WIDTH>;
+
+  // One-hot encoded output; combinational
+  port one_hot_out: out UInt<OUTPUT_WIDTH>;
+  // Combinational one-hot decode. The 'onehot' helper is sized to OUTPUT_WIDTH so
+  // shifting by an out-of-range index produces zero as required.
+  let decoded: UInt<OUTPUT_WIDTH> = onehot(binary_in);
+
+  comb
+    one_hot_out = decoded;
+  end comb
+
+end module binary_to_one_hot_decoder

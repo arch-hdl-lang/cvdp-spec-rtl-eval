@@ -1,0 +1,3 @@
+I've implemented the vending_machine SystemVerilog module and saved it to ./vending_machine.sv. It follows the specified FSM, handles rising-edge detection for item_button and cancel, validates coins and item IDs, issues one-cycle pulses for dispense_item / return_change / error / return_money, computes and holds item_price and change_amount, and uses an asynchronous active-high reset.
+
+I linted with Verilator (verilator --lint-only -Wall --sv ./vending_machine.sv) and fixed width/typing issues; local iverilog -g2012 ./vending_machine.sv also ran (it emitted a benign message). The design uses a single-file FSM, explicit signal widths, and one-cycle pulse registers to meet the timing requirements.

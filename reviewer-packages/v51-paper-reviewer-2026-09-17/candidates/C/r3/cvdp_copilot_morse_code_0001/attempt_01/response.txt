@@ -1,0 +1,1 @@
+Fixed and recompiled morse_encoder.arch — it now type-checks and builds. Design: purely combinational module with port declarations (in/out), a comb block that defaults outputs to zero, and an if/elsif cascade that sets morse_out (10-bit right-aligned dot=0/dash=1) and morse_length (4-bit) for uppercase A–Z and digits 0–9; other inputs yield zeros.

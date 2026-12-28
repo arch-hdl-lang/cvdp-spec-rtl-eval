@@ -1,0 +1,3 @@
+I've implemented cascaded_adder.arch, run arch check/build, and linted the generated SV successfully.
+
+Design decisions: I register the flattened input into a Vec of lanes when i_valid is asserted (stage 0). A combinational cascaded adder sums the registered lanes into an OUT_W-bit accumulator (OUT_W = IN_DATA_WIDTH + $clog2(IN_DATA_NS)). The result and valid are presented via 1-stage pipe_reg outputs, giving the specified two-cycle latency (input register + output register). Active-low asynchronous reset rst_n clears all registers and outputs.

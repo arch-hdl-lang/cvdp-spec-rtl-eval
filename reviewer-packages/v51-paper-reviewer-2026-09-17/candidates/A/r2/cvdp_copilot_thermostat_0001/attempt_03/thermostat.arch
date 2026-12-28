@@ -1,0 +1,334 @@
+//! ---
+//! spec_md: doc/specs/thermostat.md
+//! tags: [thermostat, fsm, control]
+//! refs: []
+//! ---
+//!
+//! Seven-state thermostat FSM with asynchronous active-low reset, fault latching,
+//! enable override, and registered outputs.
+
+/// Thermostat controller FSM (HEAT_LOW, HEAT_MED, HEAT_FULL, AMBIENT, COOL_LOW, COOL_MED, COOL_FULL).
+/// Drives heater/aircon outputs and a fan, with fault and enable overrides.
+fsm thermostat
+  //! Implements prioritized temperature-driven transitions and override behavior.
+
+  port i_temp_feedback: in UInt<6>;   // [5]=full_cold ... [0]=full_hot
+  port i_fan_on:           in Bool;
+  port i_enable:           in Bool;
+  port i_fault:            in Bool;
+  port i_clr:              in Bool;
+  port i_clk:              in Clock<SysDomain>;
+  port i_rst:              in Reset<Async, Low>;
+
+  port o_heater_full:  out pipe_reg<Bool, 1>  reset i_rst => false async low;
+  port o_heater_medium: out pipe_reg<Bool, 1> reset i_rst => false async low;
+  port o_heater_low:    out pipe_reg<Bool, 1> reset i_rst => false async low;
+  port o_aircon_full:   out pipe_reg<Bool, 1> reset i_rst => false async low;
+  port o_aircon_medium: out pipe_reg<Bool, 1> reset i_rst => false async low;
+  port o_aircon_low:    out pipe_reg<Bool, 1> reset i_rst => false async low;
+  port o_fan:           out pipe_reg<Bool, 1>  reset i_rst => false async low;
+  port o_state:         out pipe_reg<UInt<3>, 1> reset i_rst => 3'b011 async low;
+
+  // Latched fault state: once asserted, outputs forced off until cleared by i_clr.
+  reg fault_r: Bool reset i_rst => false async low;
+  // One-cycle pulse indicating a fault was cleared (sampled after the edge where i_clr was seen).
+  reg fault_cleared_pulse: Bool reset i_rst => false async low;
+
+  // Combinational helpers: decode feedback bits
+  let full_cold:   Bool = i_temp_feedback[5];
+  let medium_cold: Bool = i_temp_feedback[4];
+  let low_cold:    Bool = i_temp_feedback[3];
+  let low_hot:     Bool = i_temp_feedback[2];
+  let medium_hot:  Bool = i_temp_feedback[1];
+  let full_hot:    Bool = i_temp_feedback[0];
+  let any_temp:    Bool = full_cold || medium_cold || low_cold || low_hot || medium_hot || full_hot;
+
+  state [HEAT_LOW, HEAT_MED, HEAT_FULL, AMBIENT, COOL_LOW, COOL_MED, COOL_FULL]
+  default state AMBIENT;
+
+  state HEAT_LOW
+    comb
+    end comb
+
+    seq on i_clk rising
+      // latch/clear fault
+      if i_fault
+        fault_r <= true;
+      elsif i_clr
+        fault_r <= false;
+      end if
+
+      // detect that a fault was just cleared (fault_r seen high before this edge and i_clr asserted)
+      if i_clr && fault_r
+        fault_cleared_pulse <= true;
+      else
+        fault_cleared_pulse <= false;
+      end if
+
+      // state-driven registered outputs (apply enable/fault overrides)
+      o_heater_full <= false && i_enable && not fault_r;
+      o_heater_medium <= false && i_enable && not fault_r;
+      o_heater_low <= true && i_enable && not fault_r;
+      o_aircon_full <= false && i_enable && not fault_r;
+      o_aircon_medium <= false && i_enable && not fault_r;
+      o_aircon_low <= false && i_enable && not fault_r;
+
+      o_fan <= ((false || false || true || false || false || false) || i_fan_on) && i_enable && not fault_r;
+
+      // register visible state
+      o_state <= 3'b000;
+    end seq
+
+    // priority: fault-clear, disable, cold (full->med->low), hot (full->med->low), ambient
+    -> AMBIENT when fault_cleared_pulse;
+    -> AMBIENT when not i_enable;
+    -> HEAT_FULL when full_cold;
+    -> HEAT_MED  when medium_cold;
+    -> HEAT_LOW  when low_cold;
+    -> COOL_FULL when full_hot;
+    -> COOL_MED  when medium_hot;
+    -> COOL_LOW  when low_hot;
+    -> AMBIENT  when not any_temp;
+  end state HEAT_LOW
+
+  state HEAT_MED
+    comb
+    end comb
+
+    seq on i_clk rising
+      if i_fault
+        fault_r <= true;
+      elsif i_clr
+        fault_r <= false;
+      end if
+
+      if i_clr && fault_r
+        fault_cleared_pulse <= true;
+      else
+        fault_cleared_pulse <= false;
+      end if
+
+      o_heater_full <= false && i_enable && not fault_r;
+      o_heater_medium <= true && i_enable && not fault_r;
+      o_heater_low <= false && i_enable && not fault_r;
+      o_aircon_full <= false && i_enable && not fault_r;
+      o_aircon_medium <= false && i_enable && not fault_r;
+      o_aircon_low <= false && i_enable && not fault_r;
+
+      o_fan <= ((false || true || false || false || false || false) || i_fan_on) && i_enable && not fault_r;
+
+      o_state <= 3'b001;
+    end seq
+
+    -> AMBIENT when fault_cleared_pulse;
+    -> AMBIENT when not i_enable;
+    -> HEAT_FULL when full_cold;
+    -> HEAT_MED  when medium_cold;
+    -> HEAT_LOW  when low_cold;
+    -> COOL_FULL when full_hot;
+    -> COOL_MED  when medium_hot;
+    -> COOL_LOW  when low_hot;
+    -> AMBIENT  when not any_temp;
+  end state HEAT_MED
+
+  state HEAT_FULL
+    comb
+    end comb
+
+    seq on i_clk rising
+      if i_fault
+        fault_r <= true;
+      elsif i_clr
+        fault_r <= false;
+      end if
+
+      if i_clr && fault_r
+        fault_cleared_pulse <= true;
+      else
+        fault_cleared_pulse <= false;
+      end if
+
+      o_heater_full <= true && i_enable && not fault_r;
+      o_heater_medium <= false && i_enable && not fault_r;
+      o_heater_low <= false && i_enable && not fault_r;
+      o_aircon_full <= false && i_enable && not fault_r;
+      o_aircon_medium <= false && i_enable && not fault_r;
+      o_aircon_low <= false && i_enable && not fault_r;
+
+      o_fan <= ((true || false || false || false || false || false) || i_fan_on) && i_enable && not fault_r;
+
+      o_state <= 3'b010;
+    end seq
+
+    -> AMBIENT when fault_cleared_pulse;
+    -> AMBIENT when not i_enable;
+    -> HEAT_FULL when full_cold;
+    -> HEAT_MED  when medium_cold;
+    -> HEAT_LOW  when low_cold;
+    -> COOL_FULL when full_hot;
+    -> COOL_MED  when medium_hot;
+    -> COOL_LOW  when low_hot;
+    -> AMBIENT  when not any_temp;
+  end state HEAT_FULL
+
+  state AMBIENT
+    comb
+    end comb
+
+    seq on i_clk rising
+      if i_fault
+        fault_r <= true;
+      elsif i_clr
+        fault_r <= false;
+      end if
+
+      if i_clr && fault_r
+        fault_cleared_pulse <= true;
+      else
+        fault_cleared_pulse <= false;
+      end if
+
+      o_heater_full <= false && i_enable && not fault_r;
+      o_heater_medium <= false && i_enable && not fault_r;
+      o_heater_low <= false && i_enable && not fault_r;
+      o_aircon_full <= false && i_enable && not fault_r;
+      o_aircon_medium <= false && i_enable && not fault_r;
+      o_aircon_low <= false && i_enable && not fault_r;
+
+      o_fan <= ((false || false || false || false || false || false) || i_fan_on) && i_enable && not fault_r;
+
+      o_state <= 3'b011;
+    end seq
+
+    -> AMBIENT when fault_cleared_pulse;   // stay AMBIENT if cleared
+    -> AMBIENT when not i_enable;
+    -> HEAT_FULL when full_cold;
+    -> HEAT_MED  when medium_cold;
+    -> HEAT_LOW  when low_cold;
+    -> COOL_FULL when full_hot;
+    -> COOL_MED  when medium_hot;
+    -> COOL_LOW  when low_hot;
+    -> AMBIENT  when not any_temp;
+  end state AMBIENT
+
+  state COOL_LOW
+    comb
+    end comb
+
+    seq on i_clk rising
+      if i_fault
+        fault_r <= true;
+      elsif i_clr
+        fault_r <= false;
+      end if
+
+      if i_clr && fault_r
+        fault_cleared_pulse <= true;
+      else
+        fault_cleared_pulse <= false;
+      end if
+
+      o_heater_full <= false && i_enable && not fault_r;
+      o_heater_medium <= false && i_enable && not fault_r;
+      o_heater_low <= false && i_enable && not fault_r;
+      o_aircon_full <= false && i_enable && not fault_r;
+      o_aircon_medium <= false && i_enable && not fault_r;
+      o_aircon_low <= true && i_enable && not fault_r;
+
+      o_fan <= ((false || false || false || false || false || true) || i_fan_on) && i_enable && not fault_r;
+
+      o_state <= 3'b100;
+    end seq
+
+    -> AMBIENT when fault_cleared_pulse;
+    -> AMBIENT when not i_enable;
+    -> HEAT_FULL when full_cold;
+    -> HEAT_MED  when medium_cold;
+    -> HEAT_LOW  when low_cold;
+    -> COOL_FULL when full_hot;
+    -> COOL_MED  when medium_hot;
+    -> COOL_LOW  when low_hot;
+    -> AMBIENT  when not any_temp;
+  end state COOL_LOW
+
+  state COOL_MED
+    comb
+    end comb
+
+    seq on i_clk rising
+      if i_fault
+        fault_r <= true;
+      elsif i_clr
+        fault_r <= false;
+      end if
+
+      if i_clr && fault_r
+        fault_cleared_pulse <= true;
+      else
+        fault_cleared_pulse <= false;
+      end if
+
+      o_heater_full <= false && i_enable && not fault_r;
+      o_heater_medium <= false && i_enable && not fault_r;
+      o_heater_low <= false && i_enable && not fault_r;
+      o_aircon_full <= false && i_enable && not fault_r;
+      o_aircon_medium <= true && i_enable && not fault_r;
+      o_aircon_low <= false && i_enable && not fault_r;
+
+      o_fan <= ((false || false || false || false || true || false) || i_fan_on) && i_enable && not fault_r;
+
+      o_state <= 3'b101;
+    end seq
+
+    -> AMBIENT when fault_cleared_pulse;
+    -> AMBIENT when not i_enable;
+    -> HEAT_FULL when full_cold;
+    -> HEAT_MED  when medium_cold;
+    -> HEAT_LOW  when low_cold;
+    -> COOL_FULL when full_hot;
+    -> COOL_MED  when medium_hot;
+    -> COOL_LOW  when low_hot;
+    -> AMBIENT  when not any_temp;
+  end state COOL_MED
+
+  state COOL_FULL
+    comb
+    end comb
+
+    seq on i_clk rising
+      if i_fault
+        fault_r <= true;
+      elsif i_clr
+        fault_r <= false;
+      end if
+
+      if i_clr && fault_r
+        fault_cleared_pulse <= true;
+      else
+        fault_cleared_pulse <= false;
+      end if
+
+      o_heater_full <= false && i_enable && not fault_r;
+      o_heater_medium <= false && i_enable && not fault_r;
+      o_heater_low <= false && i_enable && not fault_r;
+      o_aircon_full <= true && i_enable && not fault_r;
+      o_aircon_medium <= false && i_enable && not fault_r;
+      o_aircon_low <= false && i_enable && not fault_r;
+
+      o_fan <= ((false || false || false || true || false || false) || i_fan_on) && i_enable && not fault_r;
+
+      o_state <= 3'b110;
+    end seq
+
+    -> AMBIENT when fault_cleared_pulse;
+    -> AMBIENT when not i_enable;
+    -> HEAT_FULL when full_cold;
+    -> HEAT_MED  when medium_cold;
+    -> HEAT_LOW  when low_cold;
+    -> COOL_FULL when full_hot;
+    -> COOL_MED  when medium_hot;
+    -> COOL_LOW  when low_hot;
+    -> AMBIENT  when not any_temp;
+  end state COOL_FULL
+
+end fsm thermostat

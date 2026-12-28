@@ -1,0 +1,1 @@
+I've written and type-checked convolutional_encoder.arch. Design choices: synchronous sampling on clk rising with an asynchronous active-high reset; a 2-bit shift register holds the previous two bits (shift_r[1]=m1, shift_r[0]=m2); enc1 = m0 ^ m1 ^ m2 (g1=111) and enc2 = m0 ^ m2 (g2=101); outputs are 1-cycle registered pipe_reg ports cleared by reset.

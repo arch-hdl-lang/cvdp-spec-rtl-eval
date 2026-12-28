@@ -1,0 +1,1 @@
+I implemented reverse_bits as a combinational ARCH module that maps each output bit i to input bit 31-i using a comb block with a runtime for-loop (0..31). No registers or clocks are used; arch check/build and Verilator lint succeeded. The design preserves 1-cycle combinational semantics and explicit per-bit indexing for Icarus/Verilator compatibility.

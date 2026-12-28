@@ -1,0 +1,72 @@
+//! ---
+//! spec_md: doc/specs/data_width_converter.md
+//! tags: [data_width_converter, concat, streaming]
+//! ---
+//!
+//! 32->128-bit data width converter.
+//! Concatenates four sequential 32-bit samples into a single 128-bit word.
+
+/// Data-width converter: collects four 32-bit words (data_in) sampled on
+/// clk rising when data_valid is high and emits a 128-bit word with
+/// o_data_out_valid asserted for the cycle the assembled word is presented.
+module data_width_converter
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port data_in: in UInt<32>;
+  port data_valid: in Bool;
+  // Plain output ports (driven from internal registers). We expose
+  // simple `out` ports so simulators present a straightforward packed
+  // vector to testbenches.
+  port o_data_out: out UInt<128>;
+  port o_data_out_valid: out Bool;
+
+  // Internal registered state: accumulation buffer, counter, and the
+  // actual registered outputs. Registers have async active-high reset.
+  reg s_buf: UInt<128> reset reset => 0;
+  reg count_r: UInt<2> reset reset => 0; // counts 0..3 received samples
+  reg o_data_out_r: UInt<128> reset reset => 0;
+  reg o_data_out_valid_r: Bool reset reset => false;
+
+  // Drive the public output ports from the internal registers.
+  let o_data_out = o_data_out_r;
+  let o_data_out_valid = o_data_out_valid_r;
+
+  // Compute a safe, sized shift amount based on the 2-bit counter so
+  // synthesis tools and linters see a fixed-width RHS for shifts.
+  let shift_amount: UInt<7> =
+    (count_r == 0) ? 96 :
+    ((count_r == 1) ? 64 :
+    ((count_r == 2) ? 32 : 0));
+
+  // Place the first sample received into bits [127:96], second into [95:64],
+  // third into [63:32], fourth into [31:0] so final word is
+  // {first, second, third, fourth}.
+  let insert: UInt<128> = data_in.zext<128>() << shift_amount;
+  let new_buf: UInt<128> = s_buf | insert;
+
+  default seq on clk rising;
+
+  seq
+    if data_valid
+      // If this is the fourth sample (count_r == 3), produce output and
+      // reset accumulation for the next group. Registered outputs are
+      // updated by assignments to the *_r regs and become visible on the
+      // following clock edge (1-cycle observable latency), matching the
+      // testbench expectations.
+      if count_r == 3
+        o_data_out_r <= new_buf;
+        o_data_out_valid_r <= true;
+        s_buf <= 0;
+        count_r <= 0;
+      else
+        s_buf <= new_buf;
+        count_r <= count_r +% 1;
+        o_data_out_valid_r <= false;
+      end if
+    else
+      // No new sample this cycle: hold accumulation and clear output-valid.
+      o_data_out_valid_r <= false;
+    end if
+  end seq
+
+end module data_width_converter

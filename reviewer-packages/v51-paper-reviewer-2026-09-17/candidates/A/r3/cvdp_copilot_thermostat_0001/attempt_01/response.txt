@@ -1,0 +1,11 @@
+I queried arch_advise (feature=true) for FSM guidance — it returned prior thermostat-like examples and confirmed using ARCH's fsm is appropriate. Then I fetched the fsm syntax and implemented the design.
+
+I wrote ./thermostat.arch using an fsm named thermostat. Design choices:
+- Used fsm (first-class) with explicit states and AMBIENT as the reset state.
+- Ports: Clock<SysDomain> and Reset<Async, Low> (async active-low reset), all outputs as pipe_reg<...,1> so outputs update synchronously and reset asynchronously.
+- Sticky fault latch (fault_active) sampled on the clock; i_fault sets it, i_clr clears it; while fault_active outputs are forced to 0. Clearing the fault returns the FSM to AMBIENT on the next rising edge.
+- i_enable forces AMBIENT outputs-off when low.
+- State transitions implement the specified prioritized temperature checks (full → medium → low for cold, then full → medium → low for hot) and fallback to AMBIENT when no bits asserted.
+- o_fan is driven when any heater/aircon output is active OR i_fan_on is asserted.
+
+File saved: thermostat.arch (compiled and linted successfully; thermostat.sv and thermostat.archi were generated).

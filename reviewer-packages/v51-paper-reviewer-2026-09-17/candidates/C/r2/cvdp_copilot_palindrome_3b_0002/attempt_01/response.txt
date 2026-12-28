@@ -1,0 +1,1 @@
+I implemented a compact ARCH module palindrome_detect (palindrome_detect.arch) that detects 3-bit palindromes (XYX). It uses a 2-bit shift register (derived from param N) and a registered one-cycle output pulse (synchronous reset, active-high). I ran arch check/build and linted the emitted SV with Verilator; everything compiles cleanly.

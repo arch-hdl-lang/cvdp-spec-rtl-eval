@@ -1,0 +1,49 @@
+// Clock divider: divides input clock by 2, 4, or 8 depending on sel.
+// Behavior:
+//  - sel==2'b00 -> divide by 2
+//  - sel==2'b01 -> divide by 4
+//  - sel==2'b10 -> divide by 8
+//  - otherwise clk_out held low
+
+module clock_divider
+  port clk: in Clock<SysDomain>;            // system clock
+  port rst_n: in Reset<Async, Low>;         // active-low asynchronous reset
+  port sel: in UInt<2>;                     // selector
+  port clk_out: out pipe_reg<Bool, 1> reset rst_n => 0; // 1-cycle registered output
+
+  // Counter width: need to count up to 3 (for divide-by-8 toggle every 4 cycles)
+  local param MAX_TP: const = 4;            // maximum toggle period (for /8 -> toggle every 4)
+  local param COUNT_W: const = $clog2(MAX_TP); // 2
+
+  reg default: reset rst_n => 0;            // default reset for regs
+  reg count: UInt<COUNT_W>;                 // cycle counter
+  reg clk_r: Bool;                          // internal divided clock state
+
+  // combinational decode of sel → toggle period (1,2,4). invalid sel → 0
+  let valid: Bool = (sel == 2'd0) || (sel == 2'd1) || (sel == 2'd2);
+  let toggle_period: UInt<3> = sel == 2'd0 ? 1 : (sel == 2'd1 ? 2 : (sel == 2'd2 ? 4 : 0));
+  // compare threshold used by the counter (toggle when count == cmp_val)
+  let cmp_val: UInt<COUNT_W> = (toggle_period - 1).trunc<COUNT_W>();
+
+  default seq on clk rising;
+
+  seq
+    if not valid
+      // hold output low while sel is out-of-range
+      count <= 0;
+      clk_r <= 0;
+    else
+      // toggle when counter reaches (toggle_period - 1)
+      if count == cmp_val
+        count <= 0;
+        clk_r <= not clk_r;
+      else
+        count <= count +% 1;
+      end if
+    end if
+
+    // drive registered output (1-cycle latency)
+    clk_out@1 <= clk_r;
+  end seq
+
+end module clock_divider

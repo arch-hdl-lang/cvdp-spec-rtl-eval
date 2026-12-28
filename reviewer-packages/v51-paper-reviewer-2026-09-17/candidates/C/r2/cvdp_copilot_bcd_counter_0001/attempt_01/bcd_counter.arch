@@ -1,0 +1,83 @@
+// BCD 24-hour clock: outputs are BCD digits for HH:MM:SS
+module bcd_counter
+  // clock and reset (async active-high)
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+
+  // BCD digit outputs (4 bits each)
+  port ms_hr: out UInt<4>;
+  port ls_hr: out UInt<4>;
+  port ms_min: out UInt<4>;
+  port ls_min: out UInt<4>;
+  port ms_sec: out UInt<4>;
+  port ls_sec: out UInt<4>;
+
+  // registers with reset value 0 (asynchronous, active-high)
+  reg ms_hr_r: UInt<4> reset rst => 0 async high;
+  reg ls_hr_r: UInt<4> reset rst => 0 async high;
+  reg ms_min_r: UInt<4> reset rst => 0 async high;
+  reg ls_min_r: UInt<4> reset rst => 0 async high;
+  reg ms_sec_r: UInt<4> reset rst => 0 async high;
+  reg ls_sec_r: UInt<4> reset rst => 0 async high;
+
+  // use the module's single clock as default for sequential blocks
+  default seq on clk rising;
+
+  // sequential update: increment BCD seconds, minutes, hours with carry
+  seq
+    // increment least-significant second digit
+    if ls_sec_r == 9
+      ls_sec_r <= 0;
+      // increment tens-of-seconds
+      if ms_sec_r == 5
+        ms_sec_r <= 0;
+        // increment minutes (ls then ms)
+        if ls_min_r == 9
+          ls_min_r <= 0;
+          if ms_min_r == 5
+            ms_min_r <= 0;
+            // increment hours (handle 24-hour wrap at 23 -> 00)
+            if ms_hr_r == 2
+              // when hour tens is 2, units max is 3
+              if ls_hr_r == 3
+                // reached 23 -> wrap to 00
+                ms_hr_r <= 0;
+                ls_hr_r <= 0;
+              else
+                // safe increment units
+                ls_hr_r <= ls_hr_r +% 1;
+              end if
+            else
+              // ms_hr is 0 or 1: units roll 0..9
+              if ls_hr_r == 9
+                ls_hr_r <= 0;
+                ms_hr_r <= ms_hr_r +% 1;
+              else
+                ls_hr_r <= ls_hr_r +% 1;
+              end if
+            end if
+          else
+            ms_min_r <= ms_min_r +% 1;
+          end if
+        else
+          ls_min_r <= ls_min_r +% 1;
+        end if
+      else
+        ms_sec_r <= ms_sec_r +% 1;
+      end if
+    else
+      ls_sec_r <= ls_sec_r +% 1;
+    end if
+  end seq
+
+  // drive outputs combinationally from registers (zero-latency view of digits)
+  comb
+    ms_hr = ms_hr_r;
+    ls_hr = ls_hr_r;
+    ms_min = ms_min_r;
+    ls_min = ls_min_r;
+    ms_sec = ms_sec_r;
+    ls_sec = ls_sec_r;
+  end comb
+
+end module bcd_counter

@@ -1,0 +1,3 @@
+I implemented a parameterized first-bit decoder with optional input/output registers and PlRegs_g pipeline stages. The design finds the lowest set bit by extracting the one-hot LSB (x & -x) and encoding the position into BinBits_c bits; inputs may be registered (InReg_g), the decode result is shifted through PlRegs_g pipeline registers, and outputs may be registered (OutReg_g). Reset is asynchronous active-high and clears registers to zero; when no bit is set Out_Found=0 and Out_FirstBit=0.
+
+Verilator lint passed on the saved file. I attempted an Icarus (iverilog) compile but encountered an environment preprocessor error unrelated to the RTL; the source file is cvdp_copilot_decode_firstbit.sv and is ready for the evaluator.

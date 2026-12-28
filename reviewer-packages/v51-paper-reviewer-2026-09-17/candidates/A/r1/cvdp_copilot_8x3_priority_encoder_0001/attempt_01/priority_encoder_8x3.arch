@@ -1,0 +1,41 @@
+//! ---
+//! spec_md: doc/specs/priority_encoder_8x3.md
+//! tags: [priority_encoder, combinational, encoder]
+//! refs: []
+//! ---
+//!
+//! 8-to-3 priority encoder: outputs binary index (2:0) of the highest set bit
+//! in the 8-bit input vector `in` (bit 7 highest priority). Defaults to 3'b000
+//! when `in` is all zeros.
+
+/// 8-to-3 priority encoder (combinational).
+///
+/// Picks the index of the highest-priority asserted bit (7 down to 0).
+module priority_encoder_8x3
+  port out: out UInt<3>;
+  port in:  in UInt<8>;
+
+  //! Combinational priority logic: evaluate from bit 7 down to 0 and
+  //! drive `out` with the binary index of the first asserted bit.
+  comb
+    if in[7]
+      out = 7;
+    elsif in[6]
+      out = 6;
+    elsif in[5]
+      out = 5;
+    elsif in[4]
+      out = 4;
+    elsif in[3]
+      out = 3;
+    elsif in[2]
+      out = 2;
+    elsif in[1]
+      out = 1;
+    elsif in[0]
+      out = 0;
+    else
+      out = 0;
+    end if
+  end comb
+end module priority_encoder_8x3

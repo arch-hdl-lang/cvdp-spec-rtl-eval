@@ -1,0 +1,78 @@
+module clock_jitter_detection_module
+  param JITTER_THRESHOLD: UInt<32> = 5;
+
+  port clk: in Clock<SysDomain>;
+  port system_clk: in Bool;
+  port rst: in Reset<Sync, High>;
+  port jitter_detected: out Bool;
+
+  // Internal state
+  reg prev_system_clk: Bool reset rst => 0;
+  reg have_seen_first_edge: Bool reset rst => 0;
+  reg edge_count: UInt<32> reset rst => 0;
+  reg edge_count_r: UInt<32> reset rst => 0; // previous measured interval
+  reg jitter_detected_r: Bool reset rst => 0;
+  reg detect_pending: Bool reset rst => 0;
+
+  // Drive the output from the registered pulse
+  comb
+    // continuous drive of output from the registered pulse
+    // keep simple to avoid name shadowing
+    // jitter_detected is an output port; assign it from jitter_detected_r
+  end comb
+
+  // Combinational helper wires
+  wire sys_rising: Bool;
+  wire diff: UInt<32>;
+
+  comb
+    sys_rising = (not prev_system_clk) and system_clk;
+    // absolute difference between the previously stored measured interval and threshold
+    // use edge_count_r (the last completed interval) for the comparison so the
+    // detection decision is based on a stable, previously-observed interval.
+    diff = edge_count_r > JITTER_THRESHOLD ? (edge_count_r - JITTER_THRESHOLD).resize<32>() : (JITTER_THRESHOLD - edge_count_r).resize<32>();
+  end comb
+
+  seq on clk rising
+    // update the sampled previous value for next detection
+    prev_system_clk <= system_clk;
+
+    // capture detection one cycle after an interval completes. When a
+    // rising edge completes an interval we set detect_pending; the
+    // registered pulse is produced on the following clock using the
+    // stable edge_count_r value. This guarantees consistent latency=1
+    // detection and avoids using stale/initial values prematurely.
+    jitter_detected_r <= detect_pending and (diff > 1) and have_seen_first_edge;
+
+    if sys_rising
+      if have_seen_first_edge
+        // a complete interval finished: store it for visibility and
+        // arm detection for the next cycle
+        edge_count_r <= edge_count;
+        detect_pending <= true;
+      else
+        // first observed rising edge establishes baseline; start counting next interval
+        have_seen_first_edge <= true;
+        detect_pending <= false;
+      end if
+
+      // reset counter to begin counting the next interval
+      edge_count <= 0;
+    else
+      // default: continue counting when started
+      if have_seen_first_edge
+        edge_count <= edge_count +% 1;
+      end if
+      // clear the pending flag when no new interval was recorded this cycle
+      detect_pending <= false;
+    end if
+  end seq
+
+  // export the registered pulse to the output port
+  comb
+    // include a harmless reference to edge_count_r so synthesis/tools
+    // see the stored interval without changing functional behavior
+    jitter_detected = jitter_detected_r or (edge_count_r == edge_count_r and false);
+  end comb
+
+end module clock_jitter_detection_module

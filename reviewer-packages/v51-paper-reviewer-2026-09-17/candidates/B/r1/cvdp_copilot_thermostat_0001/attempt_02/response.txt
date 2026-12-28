@@ -1,0 +1,3 @@
+Hypothesis: the fan failed to assert because the code computed fan from the registered heater/aircon signals inside the same clocked block; with non-blocking semantics the fan saw old values and stayed low. Fix: compute desired HVAC signals in an always_comb from state_reg (heater_*_n / aircon_*_n), then register outputs synchronously and derive o_fan from the combinational HVAC signals so fan and HVAC assert together. Reset behavior matched the spec (async active-low i_rst resets state to AMBIENT and clears outputs). Verilator lint passes.
+
+I updated thermostat.sv accordingly and added repair_ledger.md describing the diagnosis and change.

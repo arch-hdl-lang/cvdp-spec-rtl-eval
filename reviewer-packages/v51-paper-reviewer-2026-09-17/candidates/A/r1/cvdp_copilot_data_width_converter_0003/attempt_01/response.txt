@@ -1,0 +1,9 @@
+I ran an advice query: "data width converter 32 128 concatenate four 32-bit inputs" (feature=true). It returned a relevant example (axis_upscale) that informed using simple register buffers + sequential logic rather than a more complex pipeline.
+
+I implemented data_width_converter.arch (saved as ./data_width_converter.arch). Design notes:
+- Collects four consecutive data_valid 32-bit words into buf0..buf2 plus the current data_in, concatenates to 128-bit word, and emits it via out_r with o_data_out_valid asserted for one cycle.
+- Uses an async active-high reset to clear buffers/counter/output.
+- A gap (data_valid deasserted) resets the aggregation sequence (requires four consecutive valids).
+- Implementation: registers for buffers, 2-bit count, and a registered output; outputs driven from internal regs. arch build + lint passed.
+
+If you want the output timing shifted (e.g., combinational same-cycle vs registered next-cycle), tell me and I can adjust.

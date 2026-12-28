@@ -1,0 +1,5 @@
+Repair hypothesis: the response buffer was never committed to registers because the combinational FSM collapsed S_RECV_CHECKSUM -> S_BUILD_RESPONSE -> S_SEND_FIRST_BYTE in one cycle; the sequential code only copied resp_buf when it detected S_RECV_CHECKSUM -> S_BUILD_RESPONSE, so the copy never happened and no response bytes were ever driven. I changed the commit condition to copy the combinational resp_buf_next into resp_buf whenever state_n == S_SEND_FIRST_BYTE (i.e., just before sending), and adjusted resp_idx updates to avoid overwriting the freshly initialized index.
+
+Reset check: rst is active-high asynchronous; all state, counters, buffers and outputs are initialized in the posedge rst branch (matches spec).
+
+What I changed: updated packet_controller.sv to commit the response at the correct transition and to avoid double-writing resp_idx. The file compiles with verilator --lint-only -Wall ./packet_controller.sv and iverilog -g2012 ./packet_controller.sv.

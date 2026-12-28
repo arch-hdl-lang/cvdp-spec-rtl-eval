@@ -1,0 +1,112 @@
+/* verilator lint_off UNUSEDSIGNAL */
+/* verilator lint_off SYMRSVDWORD */
+// ttc_counter_lite.sv
+// Lightweight timer/counter with AXI-Lite style register interface
+module ttc_counter_lite(
+    input        clk,
+    input        reset,
+    input  [3:0] axi_addr,
+    input  [31:0] axi_wdata,
+    input        axi_write_en,
+    input        axi_read_en,
+    output [31:0] axi_rdata,
+    output        interrupt
+);
+
+    // Registers
+    reg [31:0] count;
+    reg [31:0] match_value;
+    reg [31:0] reload_value;
+    reg [31:0] control_reg; // bit0: enable, bit1: interval_mode, bit2: interrupt_enable
+    reg        match_flag; // persistent until cleared by writing status register
+
+    // Internal signals
+    wire [31:0] next_count;
+    wire        match_event;
+
+    // Extract control bits
+    wire enable = control_reg[0];
+    wire interval_mode = control_reg[1];
+    wire interrupt_enable = control_reg[2];
+
+    // Compute potential next count (increment)
+    assign next_count = count + 32'd1;
+
+    // Match event detection: when enabled, not already matched, and next_count lower16 equals match_value lower16
+    assign match_event = enable && (!match_flag) && (next_count[15:0] == match_value[15:0]);
+
+    // Combinational pending-clear view: a write to the status register
+    // with bit0=1 in the same cycle should immediately clear the visible
+    // status and interrupt outputs. Compute the pending clear signal here
+    // so both read and interrupt outputs observe it combinationally.
+    wire clear_status_pending = (axi_write_en && (axi_addr == 4'h4) && axi_wdata[0]);
+    wire status_view = match_flag && !clear_status_pending;
+
+    // Interrupt output is asserted when match_flag is set and interrupt enable active,
+    // but it also follows the pending clear immediately.
+    assign interrupt = status_view && interrupt_enable;
+
+    // AXI-Lite writes and counter logic (synchronous, async reset)
+    always @(posedge clk or posedge reset) begin
+        if (reset) begin
+            count        <= 32'd0;
+            match_value  <= 32'd0;
+            reload_value <= 32'd0;
+            control_reg  <= 32'd0;
+            match_flag   <= 1'b0;
+        end else begin
+            // Handle writes
+            if (axi_write_en) begin
+                case (axi_addr)
+                    4'h1: match_value  <= axi_wdata; // write match
+                    4'h2: reload_value <= axi_wdata; // write reload
+                    4'h3: control_reg  <= axi_wdata; // control bits
+                    4'h4: begin // status register write: bit0 clears interrupt/status when written with 1
+                             if (axi_wdata[0]) match_flag <= 1'b0;
+                           end
+                    default: ;
+                endcase
+            end
+
+            // Counter update and match handling
+            if (enable) begin
+                if (match_event) begin
+                    // A match has occurred on this cycle
+                    match_flag <= 1'b1;
+                    if (interval_mode) begin
+                        // Reload to reload_value (lower 16 bits used)
+                        count <= {16'd0, reload_value[15:0]};
+                    end else begin
+                        // Hold at match value (lower 16 bits)
+                        count <= {16'd0, match_value[15:0]};
+                    end
+                end else begin
+                    // No match event; only increment if not matched (match_flag not set)
+                    if (!match_flag)
+                        count <= next_count;
+                    else
+                        count <= count; // hold when matched and not cleared
+                end
+            end else begin
+                // timer disabled: hold count
+                count <= count;
+            end
+
+            // reads are handled combinationally (see axi_rdata assign)
+        end
+    end
+
+    // Combinational read data path. Status read reflects a concurrent
+    // write-to-clear so a write that clears the interrupt will be
+    // visible to a simultaneous read in the same cycle.
+    assign axi_rdata = (axi_read_en) ?
+                       ((axi_addr == 4'h0) ? count :
+                        (axi_addr == 4'h1) ? match_value :
+                        (axi_addr == 4'h2) ? reload_value :
+                        (axi_addr == 4'h3) ? control_reg :
+                        (axi_addr == 4'h4) ? {31'd0, status_view} : 32'd0)
+                       : 32'd0;
+
+endmodule
+/* verilator lint_on SYMRSVDWORD */
+/* verilator lint_on UNUSEDSIGNAL */

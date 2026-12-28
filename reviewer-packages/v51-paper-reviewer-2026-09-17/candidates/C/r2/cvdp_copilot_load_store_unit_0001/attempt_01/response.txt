@@ -1,0 +1,13 @@
+I implemented the LSU in ARCH as requested and verified it compiles and lints.
+
+Design notes:
+- Top-level implemented as an fsm named load_store_unit.
+- One-cycle scheduling: requests to dcache and ex_if_ready/wb_if_* outputs use pipe_reg<...,1> and are assigned with @1 to enforce the specified one-cycle latency.
+- Address is computed combinationally (eff_addr = base +% offset). Byte enables and write-data alignment are computed combinationally; misaligned/invalid accesses are rejected (not accepted).
+- Protocol handling: accepts aligned ex requests when ex_if_ready is asserted, asserts dmem_req next cycle, clears request signals one cycle after grant, treats store completion at grant and load completion at dmem_rvalid; writeback responses and ex_if_ready reassertions occur with one-cycle latency after completion.
+
+Files:
+- load_store_unit.arch (top-level ARCH source)
+- Generated load_store_unit.sv was built and lint-checked successfully (verilator --lint-only -Wall).
+
+If you want, I can run additional linting, produce the .local-icarus compatibility build, or adjust load data semantics (e.g., sign-extension) if you need signed loads.

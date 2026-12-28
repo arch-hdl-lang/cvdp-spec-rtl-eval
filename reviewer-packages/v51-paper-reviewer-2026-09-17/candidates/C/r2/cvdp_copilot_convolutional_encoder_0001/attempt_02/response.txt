@@ -1,0 +1,5 @@
+Hypothesis: the shift-register update was reversed, so sr[0] did not hold the immediate previous input (d[n-1]) and the encoder produced the wrong history-dependent bits. Reset behavior matched the spec (async, active-high) and was not the issue.
+
+Change made: fixed the shift update from sr <= {data_in, sr[0]} to sr <= {sr[0], data_in} so sr[0]=d[n-1], sr[1]=d[n-2]. Kept outputs as 1-cycle registered pipe_reg outputs and async active-high reset.
+
+I rebuilt and linted the design (arch check/build → convolutional_encoder.sv; verilator --lint-only). Files updated: ./convolutional_encoder.arch and ./repair_ledger.md.

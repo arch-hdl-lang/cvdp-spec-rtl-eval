@@ -1,0 +1,97 @@
+module ttc_counter_lite
+  // Ports
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port axi_addr: in UInt<4>;
+  port axi_wdata: in UInt<32>;
+  port axi_write_en: in Bool;
+  port axi_read_en: in Bool;
+  port axi_rdata: out UInt<32>;
+  port interrupt: out Bool;
+
+  // Registers and state
+  reg default: reset reset => 0;
+  reg count_r: UInt<32>;
+  reg match_r: UInt<32>;
+  reg reload_r: UInt<32>;
+  reg enable_r: Bool;
+  reg interval_mode_r: Bool;
+  reg interrupt_enable_r: Bool;
+  reg interrupt_r: Bool; // sticky interrupt status
+  wire next_count: UInt<32>;
+
+  // Default clock domain for sequential blocks
+  default seq on clk rising;
+
+  // Combinational next_count derivation
+  comb
+    next_count = count_r +% 1;
+  end comb
+
+  // Sequential logic: writes, counter, match detection, interrupt set/clear
+  seq
+    // Handle register writes (synchronous write on clock edge)
+    if axi_write_en
+      if axi_addr == 1
+        match_r <= axi_wdata;
+      elsif axi_addr == 2
+        reload_r <= axi_wdata;
+      elsif axi_addr == 3
+        enable_r <= axi_wdata[0];
+        interval_mode_r <= axi_wdata[1];
+        interrupt_enable_r <= axi_wdata[2];
+      elsif axi_addr == 4
+        interrupt_r <= false;
+      end if
+    end if
+
+    // Counter update and match handling — detect match when counter equals match
+    if enable_r
+      if (count_r[15:0] == match_r[15:0])
+        // Match event on current value
+        if interrupt_enable_r
+          interrupt_r <= true;
+        end if
+
+        if interval_mode_r
+          // Reload to configured reload value
+          count_r <= reload_r;
+        else
+          // Non-interval: hold at match value
+          count_r <= count_r;
+        end if
+      else
+        // No match yet: increment (wrapping)
+        count_r <= next_count;
+      end if
+    end if
+
+  end seq
+
+  // Combinational readback for AXI reads
+  comb
+    // Default read data
+    axi_rdata = 0;
+    if axi_read_en
+      unique match axi_addr
+        // 0x0: Count Register (read current count; lower 16 bits are primary)
+        0 => axi_rdata = count_r;
+        // 0x1: Match Value Register
+        1 => axi_rdata = match_r;
+        // 0x2: Reload Value Register
+        2 => axi_rdata = reload_r;
+        // 0x3: Control Register [2]=interrupt_enable [1]=interval_mode [0]=enable
+        3 => axi_rdata = (interrupt_enable_r ? (1 << 2) : 0) | (interval_mode_r ? (1 << 1) : 0) | (enable_r ? 1 : 0);
+        // 0x4: Status Register: bit0 = interrupt status
+        4 => axi_rdata = (interrupt_r ? 1 : 0);
+        _ => axi_rdata = 0;
+      end match
+    end if
+  end comb
+
+  // Output interrupt driven from sticky interrupt register
+  comb
+    interrupt = interrupt_r;
+  end comb
+
+end module ttc_counter_lite

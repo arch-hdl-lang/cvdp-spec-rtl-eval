@@ -1,0 +1,68 @@
+module qam16_mapper_interpolated
+  param N: const = 4 where N >= 2 and (N & 1) == 0;
+  param IN_WIDTH: const = 4 where IN_WIDTH == 4;
+  param OUT_WIDTH: const = 3 where OUT_WIDTH == 3;
+
+  // Packed input: N symbols of IN_WIDTH bits each
+  port bits: in UInt<N * IN_WIDTH>;
+
+  // Packed outputs: (N + N/2) entries of OUT_WIDTH each
+  port I: out UInt<(N + N/2) * OUT_WIDTH>;
+  port Q: out UInt<(N + N/2) * OUT_WIDTH>;
+
+  // Internal per-symbol mapped components (signed)
+  wire i_sym: Vec<SInt<OUT_WIDTH>, N>;
+  wire q_sym: Vec<SInt<OUT_WIDTH>, N>;
+  // per-symbol raw extracted input groups
+  wire sym_grp: Vec<UInt<IN_WIDTH>, N>;
+
+  // Intermediate interpolated sums (one bit wider)
+  wire i_interp_wide: Vec<SInt<OUT_WIDTH + 1>, N/2>;
+  wire q_interp_wide: Vec<SInt<OUT_WIDTH + 1>, N/2>;
+
+  comb
+    // Map each 4-bit input symbol into I/Q signed values {-3,-1,1,3}
+    for i in 0..N-1
+      // extract the raw 4-bit group for symbol i
+      sym_grp[i] = bits[i * IN_WIDTH +: IN_WIDTH];
+
+      // MSBs -> I component, LSBs -> Q component
+      unique match sym_grp[i][IN_WIDTH - 1 -: 2]
+        0 => i_sym[i] = -3;
+        1 => i_sym[i] = -1;
+        2 => i_sym[i] = 1;
+        3 => i_sym[i] = 3;
+      end match
+
+      unique match sym_grp[i][1 -: 2]
+        0 => q_sym[i] = -3;
+        1 => q_sym[i] = -1;
+        2 => q_sym[i] = 1;
+        3 => q_sym[i] = 3;
+      end match
+    end for
+
+    // Compute interpolated sums (wide) and then narrow by dividing by 2
+    for p in 0..(N/2 - 1)
+      i_interp_wide[p] = signed(i_sym[2 * p]) + signed(i_sym[2 * p + 1]);
+      q_interp_wide[p] = signed(q_sym[2 * p]) + signed(q_sym[2 * p + 1]);
+    end for
+
+    // Pack outputs in order: symbol0, interp, symbol1 for each pair
+    for p in 0..(N/2 - 1)
+      // mapped first symbol
+      I[((p * 3) * OUT_WIDTH) +: OUT_WIDTH] = unsigned(i_sym[2 * p]);
+      Q[((p * 3) * OUT_WIDTH) +: OUT_WIDTH] = unsigned(q_sym[2 * p]);
+
+      // interpolated value: (a + b) / 2  -> arithmetic right shift by 1
+      I[(((p * 3) + 1) * OUT_WIDTH) +: OUT_WIDTH] = unsigned((i_interp_wide[p] >> 1).resize<OUT_WIDTH>());
+      Q[(((p * 3) + 1) * OUT_WIDTH) +: OUT_WIDTH] = unsigned((q_interp_wide[p] >> 1).resize<OUT_WIDTH>());
+
+      // mapped second symbol
+      I[(((p * 3) + 2) * OUT_WIDTH) +: OUT_WIDTH] = unsigned(i_sym[2 * p + 1]);
+      Q[(((p * 3) + 2) * OUT_WIDTH) +: OUT_WIDTH] = unsigned(q_sym[2 * p + 1]);
+    end for
+
+  end comb
+
+end module qam16_mapper_interpolated

@@ -1,0 +1,23 @@
+{
+  "max_followups": 2,
+  "followups_used": 0,
+  "raw_check": "pass",
+  "final_check": "pass",
+  "turns": [
+    {
+      "turn": 0,
+      "check": {
+        "status": "pass",
+        "sha256": "76ca110aaf0bc40fd5d74fe3dac0641f4a04dfe8e0fddafa53cc02d111007c15",
+        "wall_s": 0.019424291094765067
+      },
+      "cumulative_usage": {
+        "totalTokens": 251838,
+        "inputTokens": 248687,
+        "cachedInputTokens": 232064,
+        "outputTokens": 3151,
+        "reasoningOutputTokens": 1920
+      }
+    }
+  ]
+}

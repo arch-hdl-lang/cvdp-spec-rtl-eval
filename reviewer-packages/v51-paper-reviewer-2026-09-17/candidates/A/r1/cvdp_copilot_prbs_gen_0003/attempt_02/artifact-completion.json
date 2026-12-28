@@ -1,0 +1,44 @@
+{
+  "max_followups": 2,
+  "followups_used": 1,
+  "raw_check": "compile_fail",
+  "final_check": "pass",
+  "turns": [
+    {
+      "turn": 0,
+      "check": {
+        "status": "compile_fail",
+        "sha256": "7206359151d878a54210181edf697c9581bdb91cff603f8ab9186624f096f2e4",
+        "command": [
+          "/Users/shuqingzhao/github/cvdp-v51-codex/runs/2026-09/gpt5-mini-cumulative-v51/stack/bin/arch",
+          "check",
+          "/Users/shuqingzhao/github/cvdp-v51-codex/runs/2026-09/gpt5-mini-cumulative-v51/workers/arch-full/run1/cvdp_copilot_prbs_gen_0003/cvdp_prbs_gen.arch"
+        ],
+        "feedback": "The saved candidate failed local compilation. Correct the file using these compiler diagnostics:\nError:   \u00d7 unexpected token: expected =, found Vec\n    \u256d\u2500[/Users/shuqingzhao/github/cvdp-v51-codex/runs/2026-09/gpt5-mini-cumulative-v51/workers/arch-full/run1/cvdp_copilot_prbs_gen_0003/cvdp_prbs_gen.arch:29:21]\n 28 \u2502     // ladder of intermediate states\n 29 \u2502     let s: unpacked Vec<UInt<POLY_LENGTH>, WIDTH + 1> = 0;\n    \u00b7                     \u2500\u252c\u2500\n    \u00b7                      \u2570\u2500\u2500 here\n 30 \u2502     let out: UInt<WIDTH> = 0;\n    \u2570\u2500\u2500\u2500\u2500\n\n",
+        "wall_s": 0.01005316711962223
+      },
+      "cumulative_usage": {
+        "totalTokens": 578346,
+        "inputTokens": 566910,
+        "cachedInputTokens": 535296,
+        "outputTokens": 11436,
+        "reasoningOutputTokens": 7872
+      }
+    },
+    {
+      "turn": 1,
+      "check": {
+        "status": "pass",
+        "sha256": "2431503cff3839dd5e3ee7a4187dd75f928a909114f4556f851f580a816f1a57",
+        "wall_s": 0.018203790998086333
+      },
+      "cumulative_usage": {
+        "totalTokens": 1509126,
+        "inputTokens": 1483230,
+        "cachedInputTokens": 1414784,
+        "outputTokens": 25896,
+        "reasoningOutputTokens": 16192
+      }
+    }
+  ]
+}

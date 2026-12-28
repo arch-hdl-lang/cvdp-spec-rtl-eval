@@ -1,0 +1,82 @@
+//! ---
+//! spec_md: doc/specs/clock_jitter_detection_module.md
+//! tags: [clocking, jitter, edge-detect]
+//! refs:
+//!   - "Specification: detect clock jitter by measuring cycles between system_clk rising edges"
+//! ---
+//!
+//! Detect clock jitter by counting primary clock cycles between rising edges of system_clk.
+
+/// Clock jitter detection module.
+///
+/// Measures number of `clk` cycles between consecutive sampled rising edges of `system_clk`.
+/// Asserts `jitter_detected` for one `clk` cycle when the measured interval differs from
+/// the configured JITTER_THRESHOLD by more than one cycle. Reset is synchronous.
+module clock_jitter_detection_module
+  param JITTER_THRESHOLD: const = 5;
+
+  port clk: in Clock<SysDomain>;
+  port system_clk: in Bool;
+  port rst: in Bool;
+  port jitter_detected: out Bool;
+
+  // Internal state
+  reg prev_system_clk: Bool;             // sampled previous value of system_clk
+  reg edge_count: UInt<32>;             // cycles counted since last observed rising edge
+  reg edge_count_r: UInt<32>;           // previous measured interval (for observability)
+  reg have_started: Bool;               // true after the first valid starting edge
+  reg jitter_pulse: Bool;               // internal one-cycle pulse register
+
+  // combinational measured interval (edge_count + 1)
+  let measured: UInt<32> = edge_count +% 1;
+
+  let THR32: UInt<32> = JITTER_THRESHOLD;
+
+  default seq on clk rising;
+
+  seq
+    if rst
+      // synchronous reset clears history and outputs
+      prev_system_clk <= false;
+      edge_count <= 0;
+      edge_count_r <= 0;
+      have_started <= false;
+      jitter_pulse <= false;
+    else
+
+      // default clear; will be set true on detection cycle
+      jitter_pulse <= false;
+
+      if (!prev_system_clk && system_clk)
+        // a completed interval is available in edge_count; interpret measured interval as edge_count + 1
+
+        if have_started
+          // compare measured interval to threshold; accept +/-1, flag if deviation > 1
+          if (measured > (THR32 +% 1)) || (measured < (THR32 -% 1))
+            jitter_pulse <= true;
+          else
+            jitter_pulse <= false;
+          end if
+        else
+          // first observed rising edge establishes baseline, no detection this time
+          have_started <= true;
+          jitter_pulse <= false;
+        end if
+
+        // record measured interval and restart counting for the next interval
+        edge_count_r <= measured;
+        edge_count <= 0;
+      else
+        // not an observed system_clk rising edge: increment cycle counter (wrapping arithmetic)
+        edge_count <= edge_count +% 1;
+      end if
+
+      // always update sampled previous value at the clock edge
+      prev_system_clk <= system_clk;
+    end if
+  end seq
+
+  // drive output directly from the registered one-cycle pulse
+  let jitter_detected = jitter_pulse;
+
+end module clock_jitter_detection_module

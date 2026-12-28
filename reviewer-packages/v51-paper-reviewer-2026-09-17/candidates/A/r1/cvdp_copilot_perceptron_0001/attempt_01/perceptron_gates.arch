@@ -1,0 +1,221 @@
+//! ---
+//! spec_md: doc/specs/perceptron_gates.md
+//! tags: [perceptron, microcode, fsm, learning, gates]
+//! ---
+//!
+//! Microcoded perceptron trainer for 2-input logical gates. 4-bit signed
+//! weights/bias/inputs (bipolar ±1). Microcode ROM steps through six actions
+//! per sample: init, compute, select target, compute updates, compare
+//! convergence, finalize and advance.  Training stops when updates repeat.
+
+/// Top-level microcoded perceptron trainer.
+///
+/// Executes a 6-word microcode sequence over provided inputs x1/x2 and a
+/// gate selector; updates 4-bit signed weights and bias until convergence.
+
+module perceptron_gates
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Sync>;
+
+  port x1: in SInt<4>;
+  port x2: in SInt<4>;
+  port learning_rate: in UInt<1>;
+  port threshold: in SInt<4>;
+  port gate_select: in UInt<2>;
+
+  port percep_w1: out SInt<4>;
+  port percep_w2: out SInt<4>;
+  port percep_bias: out SInt<4>;
+
+  port present_addr: out UInt<4>;
+  port stop: out UInt<1>;
+  port input_index: out UInt<3>;
+
+  port y_in: out SInt<4>;
+  port y: out SInt<4>;
+
+  port prev_percep_wt_1: out SInt<4>;
+  port prev_percep_wt_2: out SInt<4>;
+  port prev_percep_bias: out SInt<4>;
+
+  // Internal registers and temporaries
+  reg p_w1: SInt<4> reset rst_n => 0 sync low;
+  reg p_w2: SInt<4> reset rst_n => 0 sync low;
+  reg p_b:  SInt<4> reset rst_n => 0 sync low;
+
+  // small signed constants created by extending tiny signed literals
+  let one4: SInt<4> = signed(1).sext<4>();
+  let zero4: SInt<4> = signed(0).sext<4>();
+  let negone4: SInt<4> = (signed(0).sext<4>() - signed(1).sext<4>()).trunc<4>();
+
+  reg addr_r: UInt<4> reset rst_n => 0 sync low;
+  reg stop_r: UInt<1> reset rst_n => 0 sync low;
+  reg idx_r: UInt<3> reset rst_n => 0 sync low;
+
+  // previous update snapshot
+  reg prev_w1_u: SInt<4> reset rst_n => 0 sync low;
+  reg prev_w2_u: SInt<4> reset rst_n => 0 sync low;
+  reg prev_b_u:  SInt<4> reset rst_n => 0 sync low;
+
+  // current update values (registered to observe between micro-steps)
+  reg w1_u_r: SInt<4> reset rst_n => 0 sync low;
+  reg w2_u_r: SInt<4> reset rst_n => 0 sync low;
+  reg b_u_r:  SInt<4> reset rst_n => 0 sync low;
+
+  // products and sum (avoid excessive widening with wrapping ops)
+  let prod1_s: SInt<8> = signed(p_w1) * signed(x1);
+  let prod2_s: SInt<8> = signed(p_w2) * signed(x2);
+  let sum_s: SInt<8> = prod1_s +% prod2_s +% signed(p_b).sext<8>();
+  let y_in_comb: SInt<4> = sum_s.trunc<4>();
+
+  // Gate target instance
+  inst gt: gate_target
+    gate_select <- gate_select;
+    o_1 -> _t1;
+    o_2 -> _t2;
+    o_3 -> _t3;
+    o_4 -> _t4;
+  end inst gt
+
+  // select target based on input index
+  let target: SInt<4> = match idx_r
+    0 => _t1
+    1 => _t2
+    2 => _t3
+    3 => _t4
+  end match;
+
+  // threshold -> y mapping: > => 1, == => 0, else => -1
+  let y_next: SInt<4> = (sum_s > signed(threshold).sext<8>()) ? one4 : ((sum_s == signed(threshold).sext<8>()) ? zero4 : negone4);
+
+  // product and mask intermediates (combinational lets)
+  let prod1: SInt<8> = prod1_s;
+  let prod2: SInt<8> = prod2_s;
+  let br: SInt<8> = signed(target).sext<8>();
+  let lr_mask: SInt<8> = signed(learning_rate).sext<8>();
+
+  // expose combinational y_in and y
+  let y_in = y_in_comb;
+  let y = y_next;
+
+  // outputs mapped to regs
+  let percep_w1 = p_w1;
+  let percep_w2 = p_w2;
+  let percep_bias = p_b;
+  let present_addr = addr_r;
+  let stop = stop_r;
+  let input_index = idx_r;
+  let prev_percep_wt_1 = prev_w1_u;
+  let prev_percep_wt_2 = prev_w2_u;
+  let prev_percep_bias = prev_b_u;
+
+  // default clocked seq
+  default seq on clk rising;
+
+  seq
+    // default: advance unless stopped
+    if stop_r == 1
+      addr_r <= addr_r; // hold
+    else
+      addr_r <= addr_r +% 1;
+    end if
+
+    // Action 0: initialize weights and bias to zero
+    if addr_r == 0
+      p_w1 <= 0;
+      p_w2 <= 0;
+      p_b  <= 0;
+      idx_r <= 0;
+      prev_w1_u <= 0;
+      prev_w2_u <= 0;
+      prev_b_u  <= 0;
+      w1_u_r <= 0;
+      w2_u_r <= 0;
+      b_u_r  <= 0;
+      stop_r <= 0;
+    end if
+
+    // Action 1: compute y_in and y (combinational already computed)
+    // no sequential action required
+
+    // Action 2: select target (combinational via target let)
+    // no sequential action required
+
+    // Action 3: compute updates if y != target
+    if addr_r == 3
+      if y_next != target
+        w1_u_r <= (prod1 *% lr_mask).trunc<4>();
+        w2_u_r <= (prod2 *% lr_mask).trunc<4>();
+        b_u_r  <= (br *% lr_mask).trunc<4>();
+      else
+        w1_u_r <= 0;
+        w2_u_r <= 0;
+        b_u_r  <= 0;
+      end if
+    end if
+
+    // Action 4: compare current updates to previous; if equal, stop
+    if addr_r == 4
+      if (w1_u_r == prev_w1_u) && (w2_u_r == prev_w2_u) && (b_u_r == prev_b_u)
+        stop_r <= 1;
+      else
+        prev_w1_u <= w1_u_r;
+        prev_w2_u <= w2_u_r;
+        prev_b_u  <= b_u_r;
+      end if
+    end if
+
+    // Action 5: finalize updates and prepare next sample
+    if addr_r == 5
+      p_w1 <= p_w1 +% w1_u_r;
+      p_w2 <= p_w2 +% w2_u_r;
+      p_b  <= p_b  +% b_u_r;
+
+      idx_r <= idx_r +% 1;
+
+      if stop_r == 1
+        addr_r <= 5;
+      end if
+    end if
+  end seq
+end module perceptron_gates
+
+
+/// Gate target generator module: maps gate_select to 4 signed targets
+module gate_target
+  port gate_select: in UInt<2>;
+  port o_1: out SInt<4>;
+  port o_2: out SInt<4>;
+  port o_3: out SInt<4>;
+  port o_4: out SInt<4>;
+
+  comb
+    o_1 = match gate_select
+      0 => 1
+      1 => 1
+      2 => 1
+      3 => 1
+    end match;
+
+    o_2 = match gate_select
+      0 => -1
+      1 => 1
+      2 => 1
+      3 => -1
+    end match;
+
+    o_3 = match gate_select
+      0 => -1
+      1 => 1
+      2 => 1
+      3 => -1
+    end match;
+
+    o_4 = match gate_select
+      0 => -1
+      1 => -1
+      2 => -1
+      3 => -1
+    end match;
+  end comb
+end module gate_target

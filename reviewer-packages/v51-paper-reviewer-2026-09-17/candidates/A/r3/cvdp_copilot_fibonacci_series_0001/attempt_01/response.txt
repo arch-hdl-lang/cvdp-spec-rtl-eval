@@ -1,0 +1,8 @@
+I queried ARCH syntax for module/seq and ran arch_advise("fibonacci", feature=true) — the advice matched prior examples and confirmed the one-cycle-delayed overflow behavior, which I followed.
+
+I wrote and checked ./fibonacci_series.arch (type-checked and built to SV). Design decisions:
+- 32-bit regs regA/regB hold F(n-2)/F(n-1); fib_out is combinationally driven from regB.
+- A 34-bit internal sum detects overflow (check next34[32]==1). On detection, a pending_overflow flag is set; the next cycle overflow_flag is asserted and the sequence restarts to F(0)=0, F(1)=1.
+- Asynchronous active-high reset (rst) clears state and overflow_flag.
+
+File: fibonacci_series.arch (saved and successfully built).

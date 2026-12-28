@@ -1,0 +1,3 @@
+I queried arch_advise for "onehot" (feature search) — it returned prior examples confirming a combinational one-hot decode is appropriate and influenced choosing a simple, range-safe approach. I then implemented a combinational, parameterized ARCH module that produces a one-hot vector by left-shifting a sized 1 by binary_in; shifts beyond the width yield zero, satisfying the out-of-range rule.
+
+Design decisions: combinational module (no clock/reset); parameters BINARY_WIDTH=5 and OUTPUT_WIDTH=32 preserved; implementation uses a sized 1 (1.resize<OUTPUT_WIDTH>()) << binary_in so the output is zero for out-of-range indices and avoids width-mismatch lint. The file binary_to_one_hot_decoder.arch has been written and successfully type-checked and built.

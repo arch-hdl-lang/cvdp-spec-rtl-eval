@@ -1,0 +1,3 @@
+I fixed the ARCH source and made it compile cleanly.
+
+I implemented an FSM-based vending_machine (top-level fsm) with edge-detected item_button/cancel, coin validation (1,2,5,10), item prices (5/10/15/20), accumulation, one-cycle dispense and change/return pulses, cancel/error handling, and asynchronous reset. The design uses a default block to clear single-cycle outputs and update edge history; transitions follow the spec (dispense, return change, return money, error handling). The file vending_machine.arch has been saved and passes arch check.

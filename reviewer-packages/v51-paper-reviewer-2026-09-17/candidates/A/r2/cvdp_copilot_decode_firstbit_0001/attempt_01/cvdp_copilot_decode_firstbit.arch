@@ -1,0 +1,135 @@
+//! ---
+//! spec_md: doc/specs/cvdp_copilot_decode_firstbit.md
+//! tags: [firstbit, priority-encoder, pipeline]
+//! ---
+//!
+//! Parameterized first-set-bit (LSB) index encoder with optional input/output
+//! registering and pipeline depth control (PlRegs_g). Pads inputs to the next
+//! power-of-two when InWidth_g is not a power-of-two.
+
+/// First-bit decoder top-level.
+///
+/// Finds the least-significant set bit index in In_Data. Supports optional
+/// input/output registering and a configurable pipeline depth (PlRegs_g).
+module cvdp_copilot_decode_firstbit
+  // Public parameters
+  param InWidth_g: const = 32;
+  param InReg_g:   const = 1;
+  param OutReg_g:  const = 1;
+  param PlRegs_g:  const = 1;
+
+  // Derived local parameters
+  local param BinBits_c: const = $clog2(InWidth_g);
+  local param Pw: const = 1 << BinBits_c; // padded width (next power of two)
+
+  // Ports
+  port Clk: in Clock<SysDomain>;
+  port Rst: in Reset<Async, High>;
+
+  port In_Data:  in UInt<InWidth_g>;
+  port In_Valid: in Bool;
+
+  port Out_FirstBit: out UInt<BinBits_c>;
+  port Out_Found:    out Bool;
+  port Out_Valid:    out Bool;
+
+  //! Implementation notes: input registering is optional (InReg_g). The core
+  //! detection is combinational; results are shifted through PlRegs_g internal
+  //! pipeline stages before optional output registering (OutReg_g).
+
+  // Input sampling registers (always declared; used when InReg_g == 1)
+  reg in_data_r: UInt<InWidth_g> reset Rst => 0;
+  reg in_valid_r: Bool reset Rst => 0;
+
+  // Pipeline storage (declare as a Vec sized by PlRegs_g)
+  reg idx_pipe: Vec<UInt<BinBits_c>, PlRegs_g> reset Rst => 0;
+  reg found_pipe: Vec<Bool, PlRegs_g> reset Rst => 0;
+  reg valid_pipe: Vec<Bool, PlRegs_g> reset Rst => 0;
+
+  // Optional output registers (declared unconditionally; used when OutReg_g ==1)
+  reg out_idx_r: UInt<BinBits_c> reset Rst => 0;
+  reg out_found_r: Bool reset Rst => 0;
+  reg out_valid_r: Bool reset Rst => 0;
+
+  // Decode whether any bit is set (combinational).
+  function decode_found(d: UInt<Pw>) -> Bool
+    return d != 0;
+  end function decode_found
+
+  // Decode the index of the least-significant set bit. Returns 0 when none set.
+  function decode_idx(d: UInt<Pw>) -> UInt<BinBits_c>
+    for i in 0 .. Pw - 1
+      if d[i]
+        return i as UInt<BinBits_c>;
+      end if
+    end for
+    return 0;
+  end function decode_idx
+
+  // Convenience combinational views of the sampled input
+  let sampled_data: UInt<InWidth_g> = (InReg_g == 1) ? in_data_r : In_Data;
+  let sampled_valid: Bool = (InReg_g == 1) ? in_valid_r : In_Valid;
+
+  // Pad to power-of-two width for internal decode
+  let data_p: UInt<Pw> = sampled_data.zext<Pw>();
+
+  // Core combinational decode results (before pipelining)
+  let found0: Bool = decode_found(data_p);
+  let idx0: UInt<BinBits_c> = decode_idx(data_p);
+  let valid0: Bool = sampled_valid;
+
+  // Default clock domain for sequential blocks in this module
+  default seq on Clk rising;
+
+  // Input registering and pipeline shifting
+  seq
+    if InReg_g == 1
+      in_data_r <= In_Data;
+      in_valid_r <= In_Valid;
+    end if
+
+    // Pipeline shifting when PlRegs_g > 0
+    if PlRegs_g > 0
+      // stage 0 loads combinational result
+      idx_pipe[0] <= idx0;
+      found_pipe[0] <= found0;
+      valid_pipe[0] <= valid0;
+
+      // subsequent stages shift forward
+      for i in 1 .. PlRegs_g - 1
+        idx_pipe[i] <= idx_pipe[i - 1];
+        found_pipe[i] <= found_pipe[i - 1];
+        valid_pipe[i] <= valid_pipe[i - 1];
+      end for
+    end if
+
+    // Optional output registering
+    if OutReg_g == 1
+      if PlRegs_g > 0
+        out_idx_r <= idx_pipe[PlRegs_g - 1];
+        out_found_r <= found_pipe[PlRegs_g - 1];
+        out_valid_r <= valid_pipe[PlRegs_g - 1];
+      else
+        out_idx_r <= idx0;
+        out_found_r <= found0;
+        out_valid_r <= valid0;
+      end if
+    end if
+  end seq
+
+  // Final output assignments (combinational views). If OutReg_g == 1 the
+  // registered outputs drive ports; otherwise the last pipeline stage or the
+  // combinational result does.
+  let Out_FirstBit = (OutReg_g == 1)
+    ? out_idx_r
+    : (PlRegs_g > 0 ? idx_pipe[PlRegs_g - 1] : idx0);
+
+  let Out_Found = (OutReg_g == 1)
+    ? out_found_r
+    : (PlRegs_g > 0 ? found_pipe[PlRegs_g - 1] : found0);
+
+  let Out_Valid = (OutReg_g == 1)
+    ? out_valid_r
+    : (PlRegs_g > 0 ? valid_pipe[PlRegs_g - 1] : valid0);
+
+end module cvdp_copilot_decode_firstbit

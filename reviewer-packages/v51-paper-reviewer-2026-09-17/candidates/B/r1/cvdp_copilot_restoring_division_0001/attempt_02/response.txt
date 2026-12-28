@@ -1,0 +1,14 @@
+Hypothesis: the quotient output was stale because the code used non-blocking updates for internal quotient/remainder and then sampled those same registers to produce outputs in the same clock — the last quotient bit wasn't visible yet. Reset behavior already matched the spec (active-low asynchronous reset), so I did not change it.
+
+What I changed
+- Compute the next remainder and quotient (rem_next, quot_next) in a combinational block (always @(*)). Use those next values to update internal state and, on completion, drive the output ports from the next values so the final bit is included in the output in the finishing cycle.
+- Reworked temporaries to avoid blocking-in-sequential warnings (keeps Verilator clean).
+
+Files updated
+- restoring_division.sv (complete module)
+- repair_ledger.md (notes on hypothesis and changes)
+
+Checks performed
+- verilator --lint-only -Wall restoring_division.sv: clean.
+
+Saved ./restoring_division.sv — compile-ready SystemVerilog implementing restoring division with WIDTH parameter, active-low asynchronous reset, start/valid handshake, and outputs driven at completion.

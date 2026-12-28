@@ -1,0 +1,9 @@
+Hypothesis: the status register read was non-zero after reset because a spurious match event was generated at reset — count and match_value both default to zero so combinational equality set match_flag (and the code OR'd match_flag into the status read). That made register 4 non-zero immediately after reset.
+
+Changes made (targeted):
+- Only produce a match event on the rising edge of equality while the timer is enabled (added prev_match and detect match_now && !prev_match && ctrl_r[0]).
+- Do not include match_flag in the status register read; status register now returns only the interrupt status bit.
+- Initialize prev_match in the reset branch.
+- Kept reset as active-high asynchronous per spec.
+
+I updated ./ttc_counter_lite.sv accordingly and verified it lint/compiles locally (verilator --lint-only and iverilog -g2012).

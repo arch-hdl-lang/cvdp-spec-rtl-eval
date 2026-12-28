@@ -1,0 +1,19 @@
+{
+  "reference_before_sha256": "8e6dadea31e27282a00342b47b9b321407eca9748ac2fa1999e5e8296ff7d9bd",
+  "reference_after_sha256": "7e8a9a00271c6f8f39dcba58e1600e846548b24b9edadd054eadcbea83f7588f",
+  "reference_chars_removed": 138,
+  "max_repairs": 0,
+  "model": "deepseek-flash",
+  "effort": "high",
+  "evaluation_seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "fresh_generations": 4,
+  "A_store": "fresh isolated store, not historical A store",
+  "other_docs_unchanged": true,
+  "prompts_unchanged": true
+}

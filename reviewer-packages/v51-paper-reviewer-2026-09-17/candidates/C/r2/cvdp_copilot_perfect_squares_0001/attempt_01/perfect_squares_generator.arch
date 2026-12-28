@@ -1,0 +1,54 @@
+module perfect_squares_generator
+  // ports
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port sqr_o: out UInt<32>;
+
+  // local parameter: base width (enough to hold 0..65535)
+  local param N_W: const = 16;
+
+  // registers with asynchronous active-high reset; initialize to 1
+  reg n_r: UInt<N_W> reset reset => 1;
+  reg sqr_r: UInt<32> reset reset => 1;
+
+  // combinational helpers
+  // delta = 2*n + 1  (fits in 17 bits for n up to 65535)
+  // compute 2*n in 17 bits (wrapping add keeps width 17), then add 1
+  let two_n: UInt<17> = n_r.resize<17>() +% n_r.resize<17>();
+  let delta_17: UInt<17> = two_n +% 17'h1;
+  // compute next square with one extra bit to detect overflow; use wrapping add to keep 33 bits
+  let next_ext: UInt<33> = sqr_r.resize<33>() +% delta_17.resize<33>();
+
+  // output reflects the registered square
+  let sqr_o = sqr_r;
+
+  // default clock domain
+  default seq on clk rising;
+
+  seq
+    if reset
+      // asynchronous reset value: prepare to emit first square (1)
+      n_r <= 1;
+      sqr_r <= 1;
+    else
+      // hold saturated maximum once reached
+      if sqr_r == 32'hFFFFFFFF
+        sqr_r <= 32'hFFFFFFFF;
+        // keep n_r stable when saturated
+        n_r <= n_r;
+      else
+        // if next value would overflow 32 bits, saturate
+        if next_ext >= 33'h100000000
+          // saturate at 32'hFFFFFFFF on overflow
+          sqr_r <= 32'hFFFFFFFF;
+          // do not advance n_r further once saturated
+          n_r <= n_r;
+        else
+          // update square and advance base
+          sqr_r <= next_ext.trunc<32>();
+          n_r <= n_r +% 1;
+        end if
+      end if
+    end if
+  end seq
+end module perfect_squares_generator

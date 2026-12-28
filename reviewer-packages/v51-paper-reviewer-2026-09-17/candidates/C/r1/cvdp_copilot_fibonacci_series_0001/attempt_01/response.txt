@@ -1,0 +1,3 @@
+Done — I implemented fibonacci_series.arch and verified it builds.
+
+Design notes: 32-bit RegA/RegB hold F(n-2)/F(n-1); a 33-bit zero-extended add detects overflow (wrapping +% used so the sum is 33 bits). fib_out and overflow_flag are 1-cycle registered outputs (pipe_reg<...,1>) so fib_out samples RegB each cycle. On detecting next_fib overflow the design arms overflow_pending (does not advance the registers), which causes the next cycle to assert overflow_flag, reset RegA/RegB to 0/1 and set fib_out to 0 — matching the required one-cycle delayed overflow propagation and automatic restart.

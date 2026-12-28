@@ -1,0 +1,5 @@
+Hypothesis: evaluator saw spurious one-cycle pulses because detection used a stale/initial edge_count_r (zero) at the moment an interval completed, mixing interval storage and comparison in the same clock cycle and producing inconsistent latency (both 0 and 1). 
+
+Fix implemented: added a synchronous detect_pending register. On a system_clk rising that completes an interval we store edge_count_r and set detect_pending; the comparator uses the stable edge_count_r and detect_pending is sampled one cycle later to produce a single-cycle jitter_detected pulse. This enforces a consistent latency=1 detection, prevents use of uninitialized interval values, preserves synchronous reset, and keeps the output as a one-cycle registered pulse.
+
+I updated clock_jitter_detection_module.arch, rebuilt the SV (arch build), and linted it with Verilator; arch check/build pass locally and the change is recorded in repair_ledger.md.

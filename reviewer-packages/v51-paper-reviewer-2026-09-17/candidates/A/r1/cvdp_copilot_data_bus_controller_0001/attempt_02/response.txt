@@ -1,0 +1,12 @@
+Repair hypothesis: the DUT port names mismatched the testbench (test expected s_ready / m0_ready / m1_ready while my previous candidate used s_read / m0_read / m1_read), causing AttributeError. Fix: renamed ports and internal references to m0_ready, m1_ready, s_ready and kept handshake/arbitration logic intact. I ran an advice query ("ready valid arbitration"); it returned related examples but did not change the fix.
+
+What I changed
+- Renamed top-level ports and all references: m0_read→m0_ready, m1_read→m1_ready, s_read→s_ready.
+- Preserved one-cycle latency via pipe_reg outputs s_valid/s_data, first-come-first-served pending capture, and AFINITY-based tie-break.
+- Updated repair_ledger.md with the hypothesis, action, and evidence.
+
+Status
+- arch check/write_and_check passed.
+- arch build + Verilator lint passed and produced data_bus_controller.sv.
+
+Files updated: data_bus_controller.arch, repair_ledger.md.

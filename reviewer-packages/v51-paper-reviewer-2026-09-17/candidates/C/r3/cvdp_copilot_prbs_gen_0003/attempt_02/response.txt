@@ -1,0 +1,5 @@
+Repair hypothesis: the generated SV used a packed multi-dimensional vector indexed by the loop variable (shift_state_g[i][...]) which produces variable bit-selects into a packed vector; Icarus/iverilog rejects variable indices in that constant-select context. Also the seq contained a redundant if rst even though registers had reset guards.
+
+What I changed: replaced multi-dimensional shift arrays with two temporary UInt<POLY_LENGTH> wires (cur_g_tmp, cur_c_tmp) and advanced them inside the comb loop so indexing uses only constant bit-slices; removed the redundant rst branch in the seq and rely on the registers' synchronous reset attributes. I also added a short repair_ledger.md recording the diagnosis and fixes.
+
+Result: arch check is OK and arch build produces cvdp_prbs_gen.sv that passes verilator lint. The module remains a parameterized PRBS generator/checker (CHECK_MODE selects generator vs checker, POLY_LENGTH/POLY_TAP define the LFSR, seed is all-ones on reset).

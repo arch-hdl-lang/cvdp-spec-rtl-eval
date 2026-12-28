@@ -1,0 +1,3 @@
+ebc55ff54088b163dd59be75d9bcb6f0c18dc7ff 2026-09-15T22:44:28-07:00 Expose sequential block syntax through MCP reference lookup
+949213966390f0b8c9c17a7b65ac418311747090 2026-09-15T21:38:33-07:00 Clarify conditional syntax and FSM declaration scope in language docs
+7ee0b19444aca4d9cdc29577643f6b4d536bccf1 2026-08-08T00:28:26+08:00 fix(codegen): emit Icarus-portable forms for indexed casts and sliced arithmetic

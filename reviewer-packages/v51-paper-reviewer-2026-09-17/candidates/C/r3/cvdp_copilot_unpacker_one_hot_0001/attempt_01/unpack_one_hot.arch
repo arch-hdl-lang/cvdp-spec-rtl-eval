@@ -1,0 +1,71 @@
+/// unpack_one_hot.arch
+///
+/// Convert packed data from a 256-bit source into a 512-bit destination
+/// under a one-hot selector. Supports signed or unsigned extension and a
+/// size-controlled variant for the 3'b100 selector.
+module unpack_one_hot
+  port sign: in Bool;
+  port size: in Bool;
+  port one_hot_selector: in UInt<3>;
+  port source_reg: in UInt<256>;
+  port destination_reg: out UInt<512>;
+
+  // Combinational unpacking; destination_reg is driven every cycle from
+  // the current source_reg and control inputs. Default result is zero.
+  wire res: UInt<512>;
+  comb
+    // clear result before filling lanes
+    res = 0;
+
+    // Dispatch on the one-hot selector. Each branch performs a runtime
+    // loop over the destination lanes and extracts the corresponding
+    // source-field then sign- or zero-extends into the result.
+    unique match one_hot_selector
+      3'b001 => // each 1-bit -> 8-bit lane, 64 lanes (64*8 = 512)
+        for i in 0..63
+          if sign
+            res[i*8 +: 8] = source_reg[i].sext<8>();
+          else
+            res[i*8 +: 8] = source_reg[i].zext<8>();
+          end if
+        end for
+
+      3'b010 => // each 2-bit -> 8-bit lane, 64 lanes (64*8 = 512)
+        for i in 0..63
+          if sign
+            res[i*8 +: 8] = source_reg[i*2 +: 2].sext<8>();
+          else
+            res[i*8 +: 8] = source_reg[i*2 +: 2].zext<8>();
+          end if
+        end for
+
+      3'b100 => // size-dependent: size==1 -> 8->16 (32 lanes); size==0 -> 4->8 (64 lanes)
+        if size
+          // each 8-bit -> 16-bit lane, 32 lanes (32*16 = 512)
+          for i in 0..31
+            if sign
+              res[i*16 +: 16] = source_reg[i*8 +: 8].sext<16>();
+            else
+              res[i*16 +: 16] = source_reg[i*8 +: 8].zext<16>();
+            end if
+          end for
+        else
+          // each 4-bit -> 8-bit lane, 64 lanes (64*8 = 512)
+          for i in 0..63
+            if sign
+              res[i*8 +: 8] = source_reg[i*4 +: 4].sext<8>();
+            else
+              res[i*8 +: 8] = source_reg[i*4 +: 4].zext<8>();
+            end if
+          end for
+        end if
+
+      // default: fall back to a direct, zero-extended placement of the
+      // 256-bit source into the low bits of the 512-bit destination.
+      _ =>
+        res = source_reg.zext<512>();
+    end match
+
+    destination_reg = res;
+  end comb
+end module unpack_one_hot

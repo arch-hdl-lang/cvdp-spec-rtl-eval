@@ -1,0 +1,1 @@
+I implemented a simple combinational priority encoder in priority_encoder_8x3.sv using an always @* block and a prioritized if/else chain from bit 7 down to bit 0; out defaults to 3'b000 when no inputs are set. The file linted with Verilator and compiled with Icarus (iverilog -g2012).

@@ -1,0 +1,54 @@
+//! ---
+//! spec_md: doc/specs/perfect_squares_generator.md
+//! tags: [sequence, squares, saturation]
+//! refs:
+//!   - "cvdp_copilot_perfect_squares_0001"
+//! ---
+//!
+//! Generates a 32-bit sequence of perfect squares starting at 1; saturates at 0xFFFFFFFF on overflow.
+
+/// Perfect-squares sequence generator.
+///
+/// Emits successive perfect squares (1,4,9,16,...) on each rising clock edge. Uses the
+/// incremental difference property (next = curr + 2*k + 1) and saturates the output at 32'hFFFFFFFF
+/// when the next value would overflow.
+module perfect_squares_generator
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port sqr_o: out pipe_reg<UInt<32>, 1> reset reset => 1;
+
+  // internal base counter: k starts at 1; width chosen to cover sqrt(2^32) (~65536)
+  reg k: UInt<17> reset reset => 1;
+
+  // combinational helpers (wires) computed from current state; declared at module scope
+  let curr_sqr: UInt<32> = sqr_o@0;
+  // compute 2*k + 1 without using shift (helps LRM/Verilator width rules)
+  let k_sum: UInt<18> = k + k;
+  let k_term: UInt<18> = k_sum +% 1;
+  // widen to 33 bits to sum with 32-bit current square and detect overflow
+  let curr_ext: UInt<33> = curr_sqr.zext<33>();
+  let kterm_ext: UInt<33> = k_term.zext<33>();
+  // sum of two 33-bit values can be 34 bits
+  let next_wide: UInt<34> = curr_ext + kterm_ext;
+
+  default seq on clk rising;
+
+  seq
+    if reset
+      k <= 1;
+      sqr_o <= 1;
+    else
+      // if already saturated, hold the saturated value
+      if curr_sqr == 0xFFFFFFFF
+        sqr_o <= 0xFFFFFFFF;
+      // detect overflow by checking the top extra bit(s) of the wide sum
+      elsif next_wide[33] == 1 || next_wide[32] == 1
+        sqr_o <= 0xFFFFFFFF;
+      else
+        sqr_o <= next_wide.trunc<32>();
+        k <= k +% 1;
+      end if
+    end if
+  end seq
+
+end module perfect_squares_generator

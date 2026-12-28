@@ -1,0 +1,34 @@
+module gf_multiplier
+  // 4-bit Galois Field multiplier GF(2^4) using irreducible polynomial x^4 + x + 1 (5'b10011)
+  port A: in UInt<4>;
+  port B: in UInt<4>;
+  port result: out UInt<4>;
+
+  // combinational implementation following the shift-xor algorithm
+  wire mul_w: UInt<5>;   // 5-bit working multiplicand (to observe overflow before reduction)
+  wire acc_w: UInt<4>;   // 4-bit accumulated result
+
+  comb
+    // initialize working values
+    mul_w = A.zext<5>();
+    acc_w = 0;
+
+    for i in 0..3
+      // if current multiplier bit is set, xor low 4 bits of multiplicand into accumulator
+      if B[i]
+        acc_w = acc_w ^ mul_w[3:0];
+      end if
+
+      // shift multiplicand left by 1 (keeps 5-bit width so MSB indicates overflow)
+      mul_w = mul_w << 1;
+
+      // if overflowed (bit 4 set), reduce by irreducible polynomial 5'b10011
+      if mul_w[4]
+        mul_w = mul_w ^ 5'b10011;
+      end if
+    end for
+
+    // output the final 4-bit result
+    result = acc_w;
+  end comb
+end module gf_multiplier

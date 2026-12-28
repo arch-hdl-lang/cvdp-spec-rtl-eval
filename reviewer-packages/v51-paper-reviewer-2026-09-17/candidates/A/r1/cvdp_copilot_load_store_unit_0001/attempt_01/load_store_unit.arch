@@ -1,0 +1,190 @@
+//! ---
+//! spec_md: doc/specs/load_store_unit.md
+//! tags: [lsu, load, store, memory]
+//! ---
+//!
+//! Simple Load Store Unit: interfaces between EX stage and data memory (dmem).
+
+/// Load/store unit (LSU) for byte-addressable 32-bit memory.
+///
+/// Accepts EX-stage load/store requests, generates dmem request bus transactions
+/// (dmem_req_o, dmem_req_*), and returns load data to WB with the required
+/// one-cycle acceptance/response latencies.
+module load_store_unit
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+
+  // Data-cache interface
+  port dmem_req_o: out UInt<1>;
+  port dmem_gnt_i: in UInt<1>;
+  port dmem_req_addr_o: out UInt<32>;
+  port dmem_req_we_o: out UInt<1>;
+  port dmem_req_be_o: out UInt<4>;
+  port dmem_req_wdata_o: out UInt<32>;
+  port dmem_rvalid_i: in UInt<1>;
+  port dmem_rsp_rdata_i: in UInt<32>;
+
+  // Execute stage interface
+  port ex_if_req_i: in UInt<1>;
+  port ex_if_we_i: in UInt<1>;
+  port ex_if_type_i: in UInt<2>;
+  port ex_if_wdata_i: in UInt<32>;
+  port ex_if_addr_base_i: in UInt<32>;
+  port ex_if_addr_offset_i: in UInt<32>;
+  port ex_if_ready_o: out UInt<1>;
+
+  // Writeback interface
+  port wb_if_rdata_o: out UInt<32>;
+  port wb_if_rvalid_o: out UInt<1>;
+
+  // ------------------------------------------------------------------
+  // Combinational address/byte-enable calculation
+  // ------------------------------------------------------------------
+  let eff_addr: UInt<32> = ex_if_addr_base_i +% ex_if_addr_offset_i;
+  let addr_lsb: UInt<2> = eff_addr[1:0];
+
+  // wire for computed byte-enable
+  wire be_comb: UInt<4>;
+  comb
+    // default
+    be_comb = 4'b0000;
+    if (ex_if_type_i == 0)
+      // byte access
+      be_comb = onehot(addr_lsb);
+    elsif (ex_if_type_i == 1)
+      // halfword access: must be aligned to 2 bytes (addr_lsb[0] == 0)
+      if (addr_lsb == 0)
+        be_comb = 4'b0011;
+      elsif (addr_lsb == 2)
+        be_comb = 4'b1100;
+      else
+        be_comb = 4'b0000;
+      end if
+    elsif (ex_if_type_i == 2)
+      // word access: must be aligned to 4 bytes (addr_lsb == 0)
+      if (addr_lsb == 0)
+        be_comb = 4'b1111;
+      else
+        be_comb = 4'b0000;
+      end if
+    else
+      be_comb = 4'b0000;
+    end if
+  end comb
+
+  let valid_access: Bool = be_comb != 0;
+
+  // align-shifted write data: place the low bytes of ex_if_wdata_i into the
+  // selected byte lanes according to addr_lsb. Shift left by 8*addr_lsb.
+  let shift_bits: UInt<6> = addr_lsb * 8;
+  let wdata_shifted: UInt<32> = ex_if_wdata_i << shift_bits;
+
+  // ------------------------------------------------------------------
+  // Registers / state
+  // ------------------------------------------------------------------
+  reg ex_ready_r: UInt<1> reset rst_n => 1;
+
+  reg dmem_req_r: UInt<1> reset rst_n => 0;
+  reg dmem_req_we_r: UInt<1> reset rst_n => 0;
+  reg dmem_req_be_r: UInt<4> reset rst_n => 0;
+  reg dmem_req_addr_r: UInt<32> reset rst_n => 0;
+  reg dmem_req_wdata_r: UInt<32> reset rst_n => 0;
+
+  // staging registers for capture-before-asserting the dmem request (one-cycle
+  // initiation latency)
+  reg start_pending: UInt<1> reset rst_n => 0;
+  reg cap_req_we: UInt<1> reset rst_n => 0;
+  reg cap_req_be: UInt<4> reset rst_n => 0;
+  reg cap_req_addr: UInt<32> reset rst_n => 0;
+  reg cap_req_wdata: UInt<32> reset rst_n => 0;
+
+  // when waiting for load data from memory
+  reg waiting_rvalid: UInt<1> reset rst_n => 0;
+
+  // writeback registers (one-cycle latency after dmem_rvalid_i)
+  reg wb_rvalid_r: UInt<1> reset rst_n => 0;
+  reg wb_rdata_r: UInt<32> reset rst_n => 0;
+
+  // ------------------------------------------------------------------
+  // Sequential behavior: capture request, assert dmem_req next cycle, handle
+  // grant and rvalid, and produce wb response with one-cycle latency.
+  // ------------------------------------------------------------------
+  default seq on clk rising;
+
+  seq
+    // default: wb valid is a single-cycle pulse; clear unless set below
+    wb_rvalid_r <= 0;
+
+    // Capture an incoming EX request if LSU is ready and access is valid.
+    if (ex_if_req_i == 1 && ex_ready_r == 1 && valid_access)
+      // capture fields and request will be driven next cycle
+      start_pending <= 1;
+      cap_req_we <= ex_if_we_i;
+      cap_req_be <= be_comb;
+      cap_req_addr <= eff_addr;
+      cap_req_wdata <= wdata_shifted;
+    end if
+
+    // On the cycle after capture, assert the dmem request signals.
+    if (start_pending == 1)
+      dmem_req_r <= 1;
+      dmem_req_we_r <= cap_req_we;
+      dmem_req_be_r <= cap_req_be;
+      dmem_req_addr_r <= cap_req_addr;
+      dmem_req_wdata_r <= cap_req_wdata;
+
+      // become busy (one-cycle latency): ex_ready goes low now (visible next cycle)
+      ex_ready_r <= 0;
+
+      // if this is a load, wait for rvalid; if store, completion is at grant
+      waiting_rvalid <= cap_req_we == 0 ? 1 : 0;
+
+      // clear staging
+      start_pending <= 0;
+    elsif (dmem_req_r == 1)
+      // request outstanding, wait for grant
+      if (dmem_gnt_i == 1)
+        // Deassert request and associated control/addr/data at next clock (this update)
+        dmem_req_r <= 0;
+        dmem_req_we_r <= 0;
+        dmem_req_be_r <= 0;
+        dmem_req_addr_r <= 0;
+        dmem_req_wdata_r <= 0;
+
+        // If this was a store (write-enable was 1 at sampling time), the
+        // transaction is considered completed at grant and LSU can become
+        // ready again with a one-cycle latency (visible next cycle).
+        if (dmem_req_we_r == 1)
+          ex_ready_r <= 1;
+        end if
+      end if
+    end if
+
+    // Memory provides read data with dmem_rvalid_i asserted for one cycle.
+    // Provide the response to WB with one-cycle latency: sample rdata now,
+    // present wb_if_rvalid_o next cycle by setting wb_rvalid_r <= 1.
+    if (dmem_rvalid_i == 1)
+      wb_rdata_r <= dmem_rsp_rdata_i;
+      wb_rvalid_r <= 1;
+
+      // load completion also releases the LSU (one-cycle latency)
+      ex_ready_r <= 1;
+      waiting_rvalid <= 0;
+    end if
+  end seq
+
+  // ------------------------------------------------------------------
+  // Output bindings
+  // ------------------------------------------------------------------
+  let dmem_req_o = dmem_req_r;
+  let dmem_req_addr_o = dmem_req_addr_r;
+  let dmem_req_we_o = dmem_req_we_r;
+  let dmem_req_be_o = dmem_req_be_r;
+  let dmem_req_wdata_o = dmem_req_wdata_r;
+
+  let ex_if_ready_o = ex_ready_r;
+
+  let wb_if_rdata_o = wb_rdata_r;
+  let wb_if_rvalid_o = wb_rvalid_r;
+
+end module load_store_unit

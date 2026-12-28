@@ -1,0 +1,3 @@
+Repair hypothesis: the DUT packed outputs MSB-first while the tests expect LSB-first (first symbol at the lowest bits), and signed sample bit-patterns were not preserved correctly during packing. I changed the packing to LSB-first (low bits hold the first item) and ensured each OUT_WIDTH sample's bit pattern is placed intact when shifted (use per-sample zext to OUT_BITS before shifting). I rechecked and rebuilt the ARCH file; arch check/build succeed.
+
+I also ran arch_advise("constant selects in always_* processes") before fixing; returned unrelated width/parse lessons and did not change the applied fix. The updated candidate is saved as ./qam16_mapper_interpolated.arch and the repair_ledger.md was updated with the diagnosis and actions.

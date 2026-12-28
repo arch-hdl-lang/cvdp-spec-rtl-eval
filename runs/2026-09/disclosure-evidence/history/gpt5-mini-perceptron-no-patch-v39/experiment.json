@@ -1,0 +1,16 @@
+{
+  "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-full-high-v32",
+  "model": "gpt-5-mini-2025-08-07",
+  "effort": "high",
+  "lane": "arch-full",
+  "problem": "cvdp_copilot_perceptron_0001",
+  "changes": [
+    "MCP ToolError signaling",
+    "private router scoped to diagnostic directory",
+    "apply_patch_tool_type=null, verified absent from API tools",
+    "preserve internal log SQLite on timeout or worker error"
+  ],
+  "starting_store": "private copy of v32 A run1 interrupted store",
+  "max_repairs": 4,
+  "full_A_rerun_if_pass": true
+}

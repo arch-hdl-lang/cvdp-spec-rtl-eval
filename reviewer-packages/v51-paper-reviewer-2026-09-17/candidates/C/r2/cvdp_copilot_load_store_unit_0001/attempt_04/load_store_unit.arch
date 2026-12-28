@@ -1,0 +1,241 @@
+/// Load Store Unit (LSU)
+/// Implements a simple request/grant/response protocol to a data cache.
+fsm load_store_unit
+  port clk: in Clock<SysDomain>;
+  // active-low async reset
+  port rst_n: in Reset<Async, Low>;
+
+  // Data-cache interface
+  port dmem_req_o: out pipe_reg<Bool, 1> reset rst_n => 0;
+  port dmem_gnt_i: in Bool;
+  port dmem_req_addr_o: out pipe_reg<UInt<32>, 1> reset rst_n => 0;
+  port dmem_req_we_o: out pipe_reg<Bool, 1> reset rst_n => 0;
+  port dmem_req_be_o: out pipe_reg<UInt<4>, 1> reset rst_n => 0;
+  port dmem_req_wdata_o: out pipe_reg<UInt<32>, 1> reset rst_n => 0;
+  port dmem_rvalid_i: in Bool;
+  port dmem_rsp_rdata_i: in UInt<32>;
+
+  // Execute stage interface
+  port ex_if_req_i: in Bool;
+  port ex_if_we_i: in Bool;
+  port ex_if_type_i: in UInt<2>;
+  port ex_if_wdata_i: in UInt<32>;
+  port ex_if_addr_base_i: in UInt<32>;
+  port ex_if_addr_offset_i: in UInt<32>;
+  // Ready signal: one-cycle-latency registered output
+  port ex_if_ready_o: out pipe_reg<Bool, 1> reset rst_n => 1;
+
+  // Writeback interface: one-cycle-latency response
+  port wb_if_rdata_o: out pipe_reg<UInt<32>, 1> reset rst_n => 0;
+  port wb_if_rvalid_o: out pipe_reg<Bool, 1> reset rst_n => 0;
+
+  // Internal latched request fields
+  reg req_addr_r: UInt<32> reset rst_n => 0;
+  reg req_we_r: Bool reset rst_n => false;
+  reg req_be_r: UInt<4> reset rst_n => 0;
+  reg req_wdata_r: UInt<32> reset rst_n => 0;
+  reg req_type_r: UInt<2> reset rst_n => 0;
+  // pending issue flag: when true the dmem_* outputs should be driven
+  // This register implements the one-cycle latency between acceptance and
+  // when the data-cache request signals appear on the bus.
+  reg issue_req_r: Bool reset rst_n => false;
+  // internal ready register (drives ex_if_ready_o)
+  reg ex_ready_r: Bool reset rst_n => true;
+
+
+  // Effective address (combinational)
+  let eff_addr: UInt<32> = ex_if_addr_base_i +% ex_if_addr_offset_i;
+  let off2: UInt<2> = eff_addr[1:0];
+
+  // Compute byte-enable and alignment check
+  wire calc_be: UInt<4>;
+  wire aligned_ok: Bool;
+  // calc_be and aligned_ok assigned in default comb below
+
+  // Prepare write data aligned to byte lanes (comb)
+  wire calc_wdata: UInt<32>;
+  wire b8: UInt<8>;
+  wire h16: UInt<16>;
+  wire unused_probe: Bool;
+  // calc_wdata assigned in default comb below
+
+  // FSM states
+  state [IDLE, SEND_REQ, AFTER_GNT, WAIT_RVALID]
+  default state IDLE;
+
+  // Default: compute combinational helpers (byte-enables, aligned checks, write-data)
+  default
+    comb
+      // compute byte-enable and alignment
+      calc_be = 0;
+      aligned_ok = false;
+
+      if ex_if_type_i == 2
+        if off2 == 0
+          calc_be = 4'b1111;
+          aligned_ok = true;
+        else
+          calc_be = 0;
+          aligned_ok = false;
+        end if
+      elsif ex_if_type_i == 1
+        if off2 == 0
+          calc_be = 4'b0011;
+          aligned_ok = true;
+        elsif off2 == 2
+          calc_be = 4'b1100;
+          aligned_ok = true;
+        else
+          calc_be = 0;
+          aligned_ok = false;
+        end if
+      elsif ex_if_type_i == 0
+        if off2 == 0
+          calc_be = 4'b0001;
+        elsif off2 == 1
+          calc_be = 4'b0010;
+        elsif off2 == 2
+          calc_be = 4'b0100;
+        else
+          calc_be = 4'b1000;
+        end if
+        aligned_ok = true;
+      else
+        calc_be = 0;
+        aligned_ok = false;
+      end if
+
+      // write-data alignment
+      b8 = ex_if_wdata_i[7:0];
+      h16 = ex_if_wdata_i[15:0];
+      match off2
+        0 => calc_wdata = ex_if_type_i == 2 ? ex_if_wdata_i :
+                            (ex_if_type_i == 1 ? {16'h0, h16} : {24'h0, b8});
+        1 => calc_wdata = ex_if_type_i == 0 ? {16'h0, b8, 8'h0} : 0;
+        2 => calc_wdata = ex_if_type_i == 1 ? {h16, 16'h0} :
+                            (ex_if_type_i == 0 ? {8'h0, b8, 16'h0} : 0);
+        3 => calc_wdata = ex_if_type_i == 0 ? {b8, 24'h0} : 0;
+      end match
+      // small probe to consume otherwise-unused latched bits (silences lint)
+      unused_probe = (req_addr_r[31:2] != 0) or (req_be_r != 0) or (req_wdata_r[31:0] != 0);
+    end comb
+  end default
+
+  state IDLE
+    // Accept a request only when external ready is true (visible) and request aligned
+    // When accepted, latch fields and schedule dmem request & deassert ready next cycle
+    seq on clk rising
+      // default: maintain outputs by not touching them (pipe_regs keep previous unless @N assigned)
+      if ex_if_req_i and aligned_ok and ex_if_ready_o
+        // latch request fields immediately; the outputs will follow one
+        // cycle later because they reflect issue_req_r and the latched
+        // req_* registers.
+        req_addr_r <= eff_addr;
+        req_we_r   <= ex_if_we_i;
+        req_be_r   <= calc_be;
+        req_wdata_r <= calc_wdata;
+        req_type_r <= ex_if_type_i;
+
+        // mark that a request should be presented to dmem on the next
+        // clock (one-cycle latency)
+        issue_req_r <= true;
+
+        // schedule external ready to deassert next cycle by updating
+        // internal ready register here (registered update becomes
+        // visible one cycle later)
+        ex_ready_r <= false;
+      end if
+    end seq
+
+    // move to SEND_REQ when a request was sampled
+    -> SEND_REQ when ex_if_req_i and aligned_ok and ex_if_ready_o;
+  end state IDLE
+
+  state SEND_REQ
+    // The request is presented on the data-cache interface (appears this cycle)
+    // Wait for grant; when grant appears, advance to AFTER_GNT to clear outputs next cycle
+    // In this design SEND_REQ just waits for grant; the actual
+    // presentation of the request to the dmem bus is driven from
+    // the issued request flag (issue_req_r) so that the outward
+    // dmem_* outputs appear one cycle after acceptance (see
+    // default driver below).  No register update is required here.
+
+    // Transit when grant arrives
+    -> AFTER_GNT when dmem_gnt_i;
+  end state SEND_REQ
+
+  state AFTER_GNT
+    // At the next clock edge after grant, deassert the request signals per spec.
+    // For stores: the transaction is considered complete on grant → reassert ex_if_ready one cycle later.
+    // For loads: after clearing request, wait for dmem_rvalid_i (may come later).
+    seq on clk rising
+      // clear the request-present flag next cycle so outputs drop one
+      // cycle after grant (per spec)
+      issue_req_r <= false;
+
+      if req_we_r
+        // store completed: re-assert external ready next cycle
+        ex_ready_r <= true;
+      end if
+    end seq
+
+    // For store, go back to IDLE; for load, wait for read data valid
+    -> IDLE when req_we_r;
+    -> WAIT_RVALID when not req_we_r;
+  end state AFTER_GNT
+
+  state WAIT_RVALID
+    // Wait for the memory read to assert rvalid. When it does, schedule wb outputs and
+    // reassert ex_if_ready one cycle later.
+    seq on clk rising
+      if dmem_rvalid_i
+        // capture and forward read data to writeback with one-cycle latency
+        if req_type_r == 2
+          wb_if_rdata_o@1 <= dmem_rsp_rdata_i;
+        elsif req_type_r == 1
+          if req_addr_r[1:0] == 0
+            wb_if_rdata_o@1 <= {16'h0, dmem_rsp_rdata_i[15:0]};
+          else
+            wb_if_rdata_o@1 <= {16'h0, dmem_rsp_rdata_i[31:16]};
+          end if
+        elsif req_type_r == 0
+          unique match req_addr_r[1:0]
+            0 => wb_if_rdata_o@1 <= {24'h0, dmem_rsp_rdata_i[7:0]};
+            1 => wb_if_rdata_o@1 <= {24'h0, dmem_rsp_rdata_i[15:8]};
+            2 => wb_if_rdata_o@1 <= {24'h0, dmem_rsp_rdata_i[23:16]};
+            3 => wb_if_rdata_o@1 <= {24'h0, dmem_rsp_rdata_i[31:24]};
+          end match
+        else
+          wb_if_rdata_o@1 <= 0;
+        end if
+
+        wb_if_rvalid_o@1 <= true;
+
+        // re-assert ready one cycle later
+        ex_ready_r <= true;
+      end if
+    end seq
+
+    -> IDLE when dmem_rvalid_i;
+  end state WAIT_RVALID
+
+  // Drive the outward dmem_* signals from the internal dmem_req_r and
+  // latched request fields. This implements the required one-cycle
+  // latency between request acceptance and when the dmem signals appear.
+  default
+    seq on clk rising
+      // Drive the outward dmem_* signals from the issued-request flag
+      // so they appear exactly one cycle after a request is accepted
+      // (issue_req_r is set in the same cycle the EX request is sampled).
+      dmem_req_o <= issue_req_r;
+      dmem_req_we_o <= issue_req_r ? req_we_r : false;
+      dmem_req_addr_o <= issue_req_r ? req_addr_r : 0;
+      dmem_req_be_o <= issue_req_r ? req_be_r : 0;
+      dmem_req_wdata_o <= issue_req_r ? req_wdata_r : 0;
+
+      // drive the external ready port from the internal ready register
+      ex_if_ready_o <= ex_ready_r;
+    end seq
+  end default
+
+end fsm load_store_unit

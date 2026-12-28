@@ -1,0 +1,9 @@
+I wrote and type-checked ./cascaded_adder.arch and built the SystemVerilog output successfully.
+
+Design decisions:
+- Two-cycle latency: input register (when i_valid) + registered output, as required.
+- Output width = IN_DATA_WIDTH + $clog2(IN_DATA_NS) to avoid overflow.
+- Asynchronous active-low reset: rst_n typed Reset<Async, Low> and applied to registers and output pipe_regs.
+- Summation done in a pure module-local function using runtime part-selects; accumulation uses wrapping add (+%) sized to OUT_W.
+
+Saved: ./cascaded_adder.arch (built to cascaded_adder.sv).
