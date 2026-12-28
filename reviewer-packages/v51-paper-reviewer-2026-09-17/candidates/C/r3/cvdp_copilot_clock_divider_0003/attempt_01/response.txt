@@ -1,0 +1,1 @@
+I implemented clock_divider.arch that uses a small counter and an active-low asynchronous reset. sel selects half-periods 1,2,4 for divides by 2,4,8; invalid sel holds clk_out low. I ran arch check, built clock_divider.sv, and linted it with Verilator — all clean.

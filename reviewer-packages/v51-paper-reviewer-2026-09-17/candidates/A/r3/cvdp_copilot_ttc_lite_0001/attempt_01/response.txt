@@ -1,0 +1,18 @@
+Done — I wrote ./ttc_counter_lite.arch and it type-checks and builds to SystemVerilog.
+
+Design notes (short)
+- Register map and semantics follow the spec: 32-bit AXI-Lite registers (lower 16 bits used for counting), addresses 0..4 as requested.
+- Control bits: control_r[0]=enable, [1]=interval_mode, [2]=interrupt_enable.
+- Counter: increments when enabled; on match sets a sticky status bit and:
+  - interval_mode: reloads count from reload_value;
+  - non-interval: holds at match value.
+- Interrupt: sticky status bit drives the interrupt output when interrupt_enable is set; writing the Status register clears the sticky interrupt.
+- Read path: axi_rdata is combinational (read returns selected register when axi_read_en).
+- Outputs/timing: axi_rdata is combinational; interrupt is a registered internal signal exported via a port-assigned let (stable between clocks).
+
+Notes about toolchain and choices
+- I called arch_advise with query "timer interval mode match reload interrupt" (feature=true). It returned prior TTC-like examples; I used them as reference for register map and sticky-status behavior but implemented the logic per the provided spec.
+- Implementation detail: ARCH treats the identifier reset as a reserved token in this environment, so the module port was named rst (sampled on clk) instead of literal 'reset' to keep the design valid in ARCH. All other interface names from the spec were preserved.
+
+Files produced
+- ttc_counter_lite.arch (top-level).

@@ -1,0 +1,9 @@
+Done — I wrote, type-checked, and built+linted matrix_multiplier.arch.
+
+Design decisions (brief):
+- Combinational module (outputs update immediately) implemented as ARCH module with a comb block.
+- A module-local function compute_cell(r,c) computes the sum-of-products for each output cell; function uses a 32-bit index type to match loop iterator widths the compiler emits.
+- Variable part-selects use start +: width form for Icarus/Verilator compatibility; products are zero-extended into the OUTPUT_DATA_WIDTH accumulator to avoid overflow.
+- File includes small front-matter and a one-line doc comment per the ARCH provenance rules.
+
+The file saved is ./matrix_multiplier.arch.

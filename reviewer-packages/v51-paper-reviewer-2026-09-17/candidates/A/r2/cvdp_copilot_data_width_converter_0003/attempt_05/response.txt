@@ -1,0 +1,15 @@
+Hypothesis: the evaluator's cocotb environment failed converting the DUT's exported signal shape to an integer (LogicArray conversion error). I suspected the previously emitted port/register shape (pipe_reg/output reg) was exposing a simulator representation that the harness couldn't convert cleanly, so I changed the interface to expose plain packed out ports driven by internal registers (o_data_out_r / o_data_out_valid_r) and connected them with let/assign. Reset behavior already matched the spec (async active-high, clears buffers and outputs); I preserved that.
+
+What I changed
+- Replaced pipe_reg/port-registered outputs with:
+  - reg o_data_out_r: UInt<128> reset reset => 0;
+  - reg o_data_out_valid_r: Bool reset reset => false;
+  - let o_data_out = o_data_out_r;
+  - let o_data_out_valid = o_data_out_valid_r;
+- Kept the accumulation buffer s_buf and 2-bit counter; on the 4th valid sample the code writes new_buf into o_data_out_r and asserts o_data_out_valid_r for one cycle. Reset still clears all state.
+
+Verification
+- Updated data_width_converter.arch (overwrote the file) and rebuilt: arch check / arch build succeed and generated SV. Local iverilog smoke-run prints the expected 128-bit concatenation.
+- I updated repair_ledger.md with the hypothesis, changes tried, and evidence.
+
+Files changed: ./data_width_converter.arch (complete candidate), ./repair_ledger.md.

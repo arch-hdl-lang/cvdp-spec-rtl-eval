@@ -1,0 +1,32 @@
+// caesar_cipher.arch
+// Combinational Caesar cipher: shifts ASCII letters by a 4-bit key within A-Z or a-z ranges.
+// Non-alphabetic characters pass through unchanged.
+
+module caesar_cipher
+  port input_char: in UInt<8>;
+  port key: in UInt<4>;
+  port output_char: out UInt<8>;
+
+  // Detect ranges
+  let is_upper: Bool = (input_char >= 65) && (input_char <= 90);  // 'A'..'Z'
+  let is_lower: Bool = (input_char >= 97) && (input_char <= 122); // 'a'..'z'
+
+  // Uppercase path
+  let upper_base_u9: UInt<9> = input_char - 65;          // widen result to avoid inference errors
+  let upper_pos_u5: UInt<5> = upper_base_u9[4:0];
+  let key_u5: UInt<5> = key.resize<5>();
+  let upper_sum_u7: UInt<7> = upper_pos_u5.resize<6>() + key_u5.resize<6>(); // max 40 fits in 7 bits
+  let upper_wrapped_u5: UInt<5> = upper_sum_u7 >= 26 ? (upper_sum_u7 - 26)[4:0] : upper_sum_u7[4:0];
+  let upper_out_u8: UInt<8> = (upper_wrapped_u5.resize<8>() + 65).trunc<8>();
+
+  // Lowercase path
+  let lower_base_u9: UInt<9> = input_char - 97;
+  let lower_pos_u5: UInt<5> = lower_base_u9[4:0];
+  let lower_sum_u7: UInt<7> = lower_pos_u5.resize<6>() + key_u5.resize<6>();
+  let lower_wrapped_u5: UInt<5> = lower_sum_u7 >= 26 ? (lower_sum_u7 - 26)[4:0] : lower_sum_u7[4:0];
+  let lower_out_u8: UInt<8> = (lower_wrapped_u5.resize<8>() + 97).trunc<8>();
+
+  // Final combinational assignment: preserve non-alpha characters
+  let output_char = is_upper ? upper_out_u8 : (is_lower ? lower_out_u8 : input_char);
+
+end module caesar_cipher

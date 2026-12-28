@@ -1,0 +1,16 @@
+Hypothesis: the controller missed the tx_done handshake because the design both held tx_start high across bytes and transitioned states when tx_done arrived, so the next-state logic missed the one-cycle tx_done pulse and tx_data never advanced (tests saw 0xAB repeated instead of 0xCD). Reset behavior was already correct (async, active-high) so I didn't change it.
+
+What I changed
+- Made tx_start a one-cycle pulse when a byte is presented (tx_active asserted for exactly the send cycle).
+- Reworked the send/wait sequence so that when tx_done_tick_i is seen in the wait state we update tx_index (or finish) and transition back to the send state; the send state then presents the new byte and pulses tx_start. This preserves the handshake without losing a tx_done pulse.
+- Left reset as asynchronous active-high and preserved all other behavior (header check, checksum, opcode ops, response checksum).
+
+Files updated
+- ./packet_controller.arch (complete ARCH implementation)
+- ./repair_ledger.md (diagnosis and repair notes)
+
+Build status
+- arch check packet_controller.arch: OK
+- arch build -o packet_controller.sv packet_controller.arch: completed (packet_controller.sv written)
+
+If you'd like, I can run verilator lint locally and silence/address the generated SVA warning next.

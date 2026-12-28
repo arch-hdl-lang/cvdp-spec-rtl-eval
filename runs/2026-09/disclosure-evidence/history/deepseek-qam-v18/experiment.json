@@ -1,0 +1,20 @@
+{
+  "parent": "deepseek-a-initial-v17",
+  "lane": "arch-full",
+  "run": 2,
+  "problem": "cvdp_copilot_16qam_mapper_0006",
+  "model": "deepseek-flash",
+  "effort": "high",
+  "max_repairs": 0,
+  "evaluation_seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "fresh_generations": 1,
+  "store": "fresh isolated; no AXI or historical learning imported",
+  "prompts_and_harness_unchanged": true,
+  "prior_failure_not_supplied": "input traversal and output packing reversed relative to each other"
+}

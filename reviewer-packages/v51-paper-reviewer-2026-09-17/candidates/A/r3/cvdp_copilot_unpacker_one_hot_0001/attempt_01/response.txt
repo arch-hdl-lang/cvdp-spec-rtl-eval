@@ -1,0 +1,15 @@
+I wrote and type-checked ./unpack_one_hot.arch and built the SV.
+
+Design notes:
+- Combinational unpacker: no clock/reset; destination_reg is driven combinationally from source_reg.
+- Byte-oriented assembly: the 512-bit output is built as 64 bytes (byte 0 = LSB). Modes consume the LSB portion of source_reg as needed:
+  - one_hot_selector == 3'b001: take 64 single bits (source_reg[i]) → sign/zero-extend to 8 bits.
+  - one_hot_selector == 3'b010: take 64 two-bit groups (source_reg[(i*2)+:2]) → extend to 8 bits.
+  - one_hot_selector == 3'b100 & size==0: take 64 four-bit groups (source_reg[(i*4)+:4]) → extend to 8 bits.
+  - one_hot_selector == 3'b100 & size==1: take 32 eight-bit words (source_reg[(i/2)*8 +: 8]) → extend to 16 bits, split into two output bytes (low then high).
+  - Default: copy lower 32 source bytes into lower half of destination; upper half zero.
+- Signed extension uses signed(...).sext<N>() and then unsigned(...) where needed; zero-extension uses .zext<N>().
+- I ran arch_advise(feature=true, "unpack one_hot") (returned prior-run matches) and used the ARCH reference guidance while implementing.
+- Build: arch build + Verilator lint passed; generated unpack_one_hot.sv and unpack_one_hot.archi.
+
+If you want a synchronous/registered output variant, or a different byte ordering (big-endian), I can update the RTL accordingly.

@@ -1,0 +1,8 @@
+I queried arch_advise for "fsm module Reset<Async, Low> counter reg seq button dice_value" (feature=true); it returned relevant examples showing a module with a rolling flag and async active-low reset. That guided using an internal counter register with an async-low reset and a simple state flag approach; I implemented the FSM behavior directly inside the module for the required top-level name.
+
+I wrote and checked ./digital_dice_roller.arch (top-level module digital_dice_roller). Design choices:
+- Asynchronous active-low reset: port reset_n: in Reset<Async, Low>; counter reg resets to 0 immediately.
+- Counting rule: on each rising clk edge, if button==1 then counter advances 0→1→2..6→1 using wrapping logic; when button==0 the counter holds.
+- Output dice_value is a plain out UInt<3> driven by the counter (reflects reset immediately and holds last rolled value).
+
+Files written: digital_dice_roller.arch (compiled and built to digital_dice_roller.sv).

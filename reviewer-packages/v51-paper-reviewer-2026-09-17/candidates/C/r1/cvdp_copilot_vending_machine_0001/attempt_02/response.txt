@@ -1,0 +1,15 @@
+Repair hypothesis: the FSM could pulse dispense/return signals when no valid selection/price was present (price_r == 0) or when coins were inserted in IDLE because IDLE didn't assert the required one-cycle error. That allowed spurious status pulses on insufficient payment.
+
+What I changed
+- IDLE: detect coin_input != 0 and assert error for one cycle (then transition to RETURN_MONEY) so coins-without-selection produces the required error pulse before refund.
+- PAYMENT_VALIDATION -> DISPENSING_ITEM guard now requires price_r != 0 in addition to accumulated >= price, preventing accidental dispense when no selection/price is set.
+
+Verification
+- arch check/build succeed. I ran a lint pass (arch build --no-auto-asserts then verilator --lint-only -Wall) to ensure generated SV lints cleanly for local checks.
+
+Files updated
+- vending_machine.arch (complete candidate)
+- repair_ledger.md (notes of hypothesis and changes)
+
+Design notes
+- Reset remains asynchronous active-high as required; outputs are single-cycle pulses implemented with registers cleared at each rising clock edge.

@@ -1,0 +1,7 @@
+Repair hypothesis: the DUT wasn't seeing master/slave ready signals because my previous candidate used the wrong port names (m0_ready/m1_ready/s_ready) while the benchmark expects m0_read/m1_read/s_read; that left s_data at 0. Reset behavior matched the spec (async active-low rst_n) and required no change.
+
+Fix applied: renamed ports and all internal references to the exact benchmark names (m0_read, m1_read, s_read), preserved the one-cycle latency via pipe_reg outputs, kept first-come-first-served pending + AFINITY tie-break logic, and rebuilt. arch build + Verilator lint pass.
+
+Arch advice: queried "ready valid arbitration" (feature=true); results included the current module and an axis_joiner reference and confirmed the arbitration pattern — it supported the implemented approach but did not force a different design choice.
+
+Files updated: ./data_bus_controller.arch and ./repair_ledger.md.

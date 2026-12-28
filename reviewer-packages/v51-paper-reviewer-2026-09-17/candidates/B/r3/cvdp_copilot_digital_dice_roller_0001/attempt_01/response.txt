@@ -1,0 +1,3 @@
+Done — I implemented digital_dice_roller.sv and confirmed verilator linting and iverilog compilation.
+
+Design decisions: asynchronous active-low reset clears dice_value and counter to 0 immediately. The FSM has IDLE and ROLLING states; on each rising clock when button==1 the internal 3-bit counter advances 0→1→2…→6→1 and dice_value updates to the new count, and when button==0 the module latches the last value. The counter/dice_value are constrained to 1–6 during rolling and remain 0 only while in reset.

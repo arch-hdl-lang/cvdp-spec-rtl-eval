@@ -1,0 +1,121 @@
+//! ---
+//! spec_md: doc/specs/restoring_division.md
+//! tags: [arithmetic, division, restoring]
+//! ---
+//!
+//! Restoring-division implementation in ARCH HDL. Multi-cycle, radix-2
+//! restoring algorithm producing quotient and remainder for unsigned operands.
+
+/// Restoring-division top-level module.
+///
+/// Implements the classical shift-subtract-restore algorithm over WIDTH
+/// cycles (one quotient bit produced per cycle). Inputs are sampled on
+/// start; outputs are presented with valid asserted for the same cycle
+/// the final quotient/remainder are produced.
+module restoring_division
+  param WIDTH: const = 6;
+
+  // Ports
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, Low>;   // active-low asynchronous reset
+  port start: in Bool;
+  port dividend: in UInt<WIDTH>;
+  port divisor: in UInt<WIDTH>;
+
+  // Outputs are combinational views of the computed final values when
+  // the last iteration completes; valid is asserted the same cycle.
+  port quotient: out UInt<WIDTH>;
+  port remainder: out UInt<WIDTH>;
+  port valid: out Bool;
+
+  //! Internal parameters and state
+  local param W: const = WIDTH;
+  local param COUNT_W: const = $clog2(W);
+
+  /// Shift-register holding the remaining dividend bits (MSB available at [W-1]).
+  reg dividend_shift: UInt<W> reset rst => 0;
+  /// Stored divisor (W bits)
+  reg divisor_reg: UInt<W> reset rst => 0;
+  /// Running remainder (W bits)
+  reg rem_r: UInt<W> reset rst => 0;
+  /// Accumulating quotient (W bits)
+  reg q_r: UInt<W> reset rst => 0;
+  /// Iteration counter (counts down from W-1 to 0)
+  reg count_r: UInt<COUNT_W> reset rst => 0;
+  /// Running flag
+  reg running: Bool reset rst => false;
+
+  // Combinational helpers sampled from the current registers (pre-update).
+  let next_bit: UInt<1> = dividend_shift[W - 1];
+  let rem_shift: UInt<W + 1> = { rem_r, next_bit };
+  let div_ext: UInt<W + 1> = divisor_reg.zext<W + 1>();
+  // subtraction of two (W+1)-bit numbers yields (W+2)-bit result
+  let diff: UInt<W + 2> = rem_shift - div_ext;
+
+  // next quotient bit (computed from pre-update state)
+  let q_bit: UInt<1> = (diff[W + 1] == 0) ? 1 : 0;
+  let q_bit_w: UInt<W> = q_bit.zext<W>();
+  let next_q: UInt<W> = (q_r << 1) | q_bit_w;
+  let next_rem: UInt<W> = (diff[W + 1] == 0) ? diff[W - 1 : 0] : rem_shift[W - 1 : 0];
+
+  // Drive outputs combinationally: when running and on the final iteration
+  // (count_r == 0) the next_q/next_rem are the final results and valid is true.
+  let valid = running && (count_r == 0);
+  let quotient = valid ? next_q : 0;
+  let remainder = valid ? next_rem : 0;
+
+  // Default clock for sequential logic in this module
+  default seq on clk rising;
+
+  seq
+    // The registers above have async active-low reset declared; keep
+    // an explicit guard for other stateful actions.
+    if (!rst)
+      dividend_shift <= 0;
+      divisor_reg <= 0;
+      rem_r <= 0;
+      q_r <= 0;
+      count_r <= 0;
+      running <= false;
+    end if
+
+    if (rst)
+      if (!running)
+        // Idle: accept a new division when start asserted
+        if (start)
+          dividend_shift <= dividend;
+          divisor_reg <= divisor;
+          rem_r <= 0;
+          q_r <= 0;
+          // load iteration count: W-1
+          count_r <= (W - 1).resize<COUNT_W>();
+          running <= true;
+        end if
+      else
+        // One iteration of restoring division per clock
+        if (diff[W + 1] == 0)
+          // subtraction non-negative: quotient bit = 1; keep diff as new remainder
+          q_r <= (q_r << 1) | q_bit_w;
+          rem_r <= diff[W - 1 : 0];
+        else
+          // subtraction negative: quotient bit = 0; restore previous remainder
+          q_r <= (q_r << 1) | 0;
+          rem_r <= rem_shift[W - 1 : 0];
+        end if
+
+        // shift dividend window (consume MSB)
+        dividend_shift <= dividend_shift << 1;
+
+        // finish condition: last iteration when count_r == 0
+        if (count_r == 0)
+          // leave running false; outputs are driven combinationally above
+          running <= false;
+        else
+          count_r <= (count_r - 1).trunc<COUNT_W>();
+        end if
+
+      end if
+    end if
+  end seq
+
+end module restoring_division

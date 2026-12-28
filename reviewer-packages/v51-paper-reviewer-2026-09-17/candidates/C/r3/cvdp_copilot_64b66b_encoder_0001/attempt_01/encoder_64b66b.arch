@@ -1,0 +1,22 @@
+// 64b/66b encoder: supports pure-data encoding only
+// - Inputs: clk_in, rst_in (async high), encoder_data_in[63:0], encoder_control_in[7:0]
+// - Output: encoder_data_out[65:0] (2-bit sync header MSBs + 64-bit payload), 1-cycle latency
+
+module encoder_64b66b
+  port clk_in: in Clock<SysDomain>;
+  port rst_in: in Reset<Async, High>;
+  port encoder_data_in: in UInt<64>;
+  port encoder_control_in: in UInt<8>;
+  // 1-cycle registered output; reset => 0 when rst_in asserted
+  port encoder_data_out: out pipe_reg<UInt<66>, 1> reset rst_in => 0;
+
+  // Combinational next-value for the 66-bit encoded word
+  let encoded_next: UInt<66> = (encoder_control_in == 8'd0)
+    ? {2'd1, encoder_data_in}
+    : {2'd2, 64'd0};
+
+  // Register the output with one-cycle latency
+  seq on clk_in rising
+    encoder_data_out@1 <= encoded_next;
+  end seq
+end module encoder_64b66b

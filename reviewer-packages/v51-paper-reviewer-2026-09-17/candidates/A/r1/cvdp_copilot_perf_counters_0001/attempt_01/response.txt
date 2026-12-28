@@ -1,0 +1,3 @@
+Wrote and type-checked ./cvdp_copilot_perf_counters.arch.
+
+Design decisions: parameterizable CNT_W (default 8), asynchronous active-high reset on the internal register, combinational output (p_count_o) that is non-zero only while sw_req_i is asserted, and on every rising clock edge when sw_req_i is high the stored counter is cleared and the new window starts (simultaneous cpu_trig_i becomes the first event). The implementation uses race-free seq semantics and wrapping arithmetic (+%) for modular overflow.

@@ -1,0 +1,76 @@
+//! ---
+//! spec_md: doc/specs/dbi_enc.md
+//! tags: [dbi, encoder, low_power]
+//! refs:
+//!   - "Data Bus Inversion (DBI) encoder - spec"
+//! ---
+//!
+//! DBI encoder for 40-bit words split into two 20-bit groups. Each group is compared
+//! against the previously transmitted (encoded) group; if more than 10 bits differ,
+//! the group is inverted and its control bit set. The encoded 40-bit word and 2-bit
+//! control vector are registered outputs with a 1-cycle latency.
+
+/// DBI encoder top-level module.
+/// Splits 40-bit input into two 20-bit groups, computes per-group inversion control
+/// based on >10 bit differences vs previous transmitted word, emits encoded output.
+module dbi_enc
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+  port data_in: in UInt<40>;
+  port data_out: out pipe_reg<UInt<40>, 1> reset rst_n => 0;
+  port dbi_cntrl: out pipe_reg<UInt<2>, 1> reset rst_n => 0;
+
+  // Previous transmitted (encoded) data used for next-cycle comparison.
+  reg prev_data: UInt<40> reset rst_n => 0;
+
+  // Split current input and previous stored data into 20-bit groups.
+  let curr0: UInt<20> = data_in[19:0];
+  let curr1: UInt<20> = data_in[39:20];
+  let prev0: UInt<20> = prev_data[19:0];
+  let prev1: UInt<20> = prev_data[39:20];
+
+  // Difference masks (bit=1 indicates a toggle vs previous).
+  wire diff0: UInt<20>;
+  wire diff1: UInt<20>;
+  comb
+    diff0 = curr0 ^ prev0;
+    diff1 = curr1 ^ prev1;
+  end comb
+
+  // Population count of differing bits (0..20) — 5 bits enough (0..31).
+  wire cnt0: UInt<5>;
+  wire cnt1: UInt<5>;
+  comb
+    cnt0 = 0;
+    cnt1 = 0;
+    for i in 0..19
+      // accumulate 1 for each set bit (resize single-bit to 5-bit before add)
+      cnt0 = cnt0 +% diff0[i].resize<5>();
+      cnt1 = cnt1 +% diff1[i].resize<5>();
+    end for
+  end comb
+
+  // Control bits: set when more than 10 bits differ (i.e., >= 11)
+  let ctrl0: Bool = cnt0 > 10;
+  let ctrl1: Bool = cnt1 > 10;
+
+  // Apply inversion when control asserts; invert by XOR with {20{1}}.
+  let out0: UInt<20> = ctrl0 ? (curr0 ^ {20{1}}) : curr0;
+  let out1: UInt<20> = ctrl1 ? (curr1 ^ {20{1}}) : curr1;
+
+  // Next-cycle transmitted (encoded) word concatenation.
+  let next_encoded: UInt<40> = { out1, out0 };
+
+  // Registered outputs and update previous-data register on clock.
+  default seq on clk rising;
+  seq
+    // prev_data holds the encoded word from the last cycle
+    prev_data <= next_encoded;
+
+    // outputs are 1-cycle pipe_reg, reflect next_encoded after one clock
+    data_out@1 <= next_encoded;
+
+    // dbi_cntrl: [1] for MSB group, [0] for LSB group
+    dbi_cntrl@1 <= { ctrl1, ctrl0 };
+  end seq
+end module dbi_enc

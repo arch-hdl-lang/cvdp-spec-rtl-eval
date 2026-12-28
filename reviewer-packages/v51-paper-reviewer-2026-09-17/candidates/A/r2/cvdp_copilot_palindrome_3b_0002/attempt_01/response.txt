@@ -1,0 +1,9 @@
+I wrote ./palindrome_detect.arch and verified build+lint succeeded.
+
+Design decisions (brief):
+- 3-bit shift register (LSB = newest) captures the sliding window.
+- A small saturating counter ensures detection is only asserted after N samples.
+- Detection logic checks bit[t] == bit[t-2]; the result is presented as a 1-cycle registered output (pipe_reg<Bool,1>) so the indicator aligns with the sampled window.
+- Synchronous active‑high reset; parameter N preserved (default 3).
+
+I queried arch_advise ("palindrome detect", feature=true) before implementing; it returned a prior similar candidate and confirmed the intended behavior and reset/timing choices, which I used as guidance.

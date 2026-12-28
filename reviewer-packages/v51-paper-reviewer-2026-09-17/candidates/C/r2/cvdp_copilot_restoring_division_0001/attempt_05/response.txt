@@ -1,0 +1,16 @@
+Hypothesis: the FSM was always producing valid one cycle late because it relied on a registered finished_r (visible only after the final iteration). The benchmark requires finishing in WIDTH cycles when WIDTH is a power-of-two, otherwise WIDTH+1 cycles. I changed the RUN->DONE transition to be conditional on a compile-time power-of-two test so power-of-two WIDTHs complete in WIDTH cycles (transition when cnt==1 pre-iteration) while non-power-of-two widths still wait for the registered finished_r (one-cycle-later).
+
+What I changed
+- Overwrote ./restoring_division.arch implementing the conditional transition:
+  - -> DONE when (((WIDTH & (WIDTH-1)) == 0) && (cnt == 1));
+  - -> DONE when (!((WIDTH & (WIDTH-1)) == 0) && finished_r);
+  - symmetric RUN guards for the other case.
+- Avoided emitting a widened localparam by evaluating the compile-time test inline (prevents Verilator warnings).
+- Kept asynchronous active-low rst and verified all regs are reset to zero/false.
+
+Checks performed
+- arch check restoring_division.arch: OK
+- arch build produced restoring_division.sv
+- verilator --lint-only -Wall restoring_division.sv: clean (no errors)
+
+I updated repair_ledger.md with the diagnosis, fix, and evidence. The single required file is saved as ./restoring_division.arch.

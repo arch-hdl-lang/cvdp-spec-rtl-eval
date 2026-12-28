@@ -1,0 +1,13 @@
+Repair hypothesis: the checker was advancing its LFSR with its own generated feedback bits instead of shifting in the received bits, so the checker desynchronized from the generator and reported spurious errors. I fixed the checker to load incoming bits (MSB-first) while comparing them to the locally generated feedback bits, and to return an error vector of (data_in ^ expected). I kept synchronous active-high reset and the reset values (all ones) as specified.
+
+Changes made:
+- Extended compute_prbs_steps() to simulate WIDTH serial steps producing:
+  - gen (MSB-first feedback bits),
+  - err (data_in ^ gen),
+  - next_state_gen (if shifted by generated feedback),
+  - next_state_load (if shifted by incoming bits).
+- Generator mode (CHECK_MODE==0): shift LFSR by feedback bits and output gen.
+- Checker mode (CHECK_MODE==1): shift LFSR by incoming bits (to stay synchronized) and output err.
+- Kept synchronous reset behavior and reset values per spec.
+
+Local checks: verilator --lint-only passed and iverilog -g2012 ./cvdp_prbs_gen.sv compiles locally.

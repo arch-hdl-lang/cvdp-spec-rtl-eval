@@ -1,0 +1,3 @@
+Repair hypothesis: the previous design only drove m_axis from the internal buffer (out_*), so when accepting an input beat the data was captured sequentially and m_axis_tvalid/data were not driven the same cycle; the test saw zeros. I confirmed reset is asynchronous active-high and matched the spec.
+
+Fix applied: added combinational passthrough so m_axis signals come from the selected input when no buffered beat is present, and kept the one-beat internal buffer to hold data when m_axis_tready is deasserted. Kept the FSM states and ready/priority semantics (1 > 2 > 3) and async reset behavior. arch check/build succeed and verilator lint is clean.

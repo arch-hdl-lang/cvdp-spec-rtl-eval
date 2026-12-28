@@ -1,0 +1,23 @@
+{
+  "protocol": "task5-public-contract-v3",
+  "source_sha256": "d6d1d666c4bf207fedc2bedef404eb7991f6f453961d044b68b6da83d2027857",
+  "output_sha256": "1c7ab445c2d2b033174129e973b8f07b61070693d170aed01b006d8825d70de4",
+  "changed_tests": [
+    {
+      "id": "cvdp_copilot_clock_jitter_detection_module_0003",
+      "file": "src/test_clock_jitter_detection.py",
+      "old_sha256": "6f255bff536a4df4613614bc5ea6283c04fa2bf888512ff6d2b3cd633f67dd1f",
+      "new_sha256": "9cd00e395356d7f8abec0456d618f9354cd79cc8a834a2ea7e6364e72c5dc99d"
+    },
+    {
+      "id": "cvdp_copilot_vending_machine_0001",
+      "file": "src/test_vending_machine.py",
+      "old_sha256": "c424cc561f6333acc3113022d2ad6e0941926a9f7236260b02ddc64b3697b619",
+      "new_sha256": "a8ee3c0dbcdb9bc1fe0dd156a05e24217d8186426c0cae51d82b09084faaa69b"
+    }
+  ],
+  "guard_environment": {
+    "CVDP_INPUT_WRITE_GUARD": "1"
+  },
+  "historical_scores_modified": false
+}

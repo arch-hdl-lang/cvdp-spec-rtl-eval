@@ -1,0 +1,3 @@
+Repair hypothesis: the previous design registered the palindrome result one clock cycle late (palindrome_reg), while the test harness expects detection for the current N-bit window immediately. That timing skew caused both false positives and negatives.
+
+What I changed: I kept prev_bits as a synchronous shift register with an active‑high synchronous reset (per spec) but removed the registered output. The palindrome detection (pal_next) is now produced combinationally from the current N-bit window and driven directly on palindrome_detected. Verilator lint passes; repair_ledger.md documents the diagnosis and change.

@@ -1,0 +1,5 @@
+Hypothesis: the failing glitch was a simulation race when disabling the active clock at its rising edge — non‑blocking updates left the old enable visible during the same delta when the clock rose, producing a narrow pulse on clkout. Reset behavior already matched the spec (async active-low, clkout driven low in reset).
+
+Change made: convert the per-domain enable updates (en1/en2) to blocking assignments so the enable changes take effect immediately on the domain posedge, and add scoped verilator lint pragmas to suppress the intentional BLKSEQ warning. Two-flop synchronizers remain for cross-domain observation; clkout is driven low during reset.
+
+I updated glitch_free_mux.sv (and repair_ledger.md). The RTL now compiles cleanly under verilator --lint-only -Wall.

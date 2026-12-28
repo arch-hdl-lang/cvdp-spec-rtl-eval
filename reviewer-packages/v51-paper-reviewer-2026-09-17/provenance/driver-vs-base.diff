@@ -1,0 +1,216 @@
+--- 8ef7d8cb/tools/run_lane.py
++++ v51-frozen/tools/run_lane.py
+@@ -73,7 +73,7 @@
+                     "arch_build_ok", "sim_result", "wall_time_s", "sv_identical", "outcome_changed", "runtime",
+                     "seeds", "seed_results", "draw_dependent", "lane"]
+ EXTRA_COLUMNS = ["first_pass_multiseed", "final_multiseed", "passing_attempt", "attempts",
+-                 "tokens_in", "tokens_out", "cache_write", "cache_read", "wall_s"]
++                 "tokens_in", "tokens_out", "cache_write", "cache_read", "wall_s", "artifact_followups", "initial_raw_artifact", "initial_final_artifact"]
+ 
+ _print_lock = threading.Lock()
+ STOP = threading.Event()      # set on the first driver error; no further attempt is launched after it
+@@ -122,6 +122,7 @@
+     if sandbox.exists():
+         shutil.rmtree(sandbox)
+     sandbox.mkdir(parents=True)
++    subprocess.run(["git", "init", "-q", str(sandbox)], check=True)
+     if lane["docs"] == "skill":
+         dst = sandbox / "arch-programming"
+         dst.mkdir()
+@@ -131,6 +132,9 @@
+         shutil.copyfile(STACK / "VerilogCodingStyle.md", sandbox / "VerilogCodingStyle.md")
+     if candidate is not None:
+         shutil.copyfile(candidate, sandbox / f"{top}{lane['ext']}")
++        ledger = candidate.parent / "repair_ledger.md"
++        if ledger.exists():
++            shutil.copyfile(ledger, sandbox / "repair_ledger.md")
+ 
+ 
+ def clean_env(lane: dict, lane_name: str) -> dict[str, str]:
+@@ -151,20 +155,44 @@
+     return env
+ 
+ 
++LEARN_ROUTER = Path(__file__).resolve().parent.parent / 'arch-a-store'
++
++def learning_home(run_dir):
++    return run_dir.parent / 'run1' / 'learn-home'
++
++
++def worker_env(lane, lane_name, run_dir, sandbox, dry_run):
++    env = clean_env(lane, lane_name)
++    if lane['learn'] == 'store':
++        bindir = sandbox / '.lane-bin'
++        bindir.mkdir(parents=True, exist_ok=True)
++        link = bindir / 'arch'
++        if not link.exists(): link.symlink_to(LEARN_ROUTER)
++        env['PATH'] = str(bindir) + os.pathsep + env['PATH']
++        env['ARCH_BIN'] = str(LEARN_ROUTER)
++        env['ARCH_LEARN_HOME'] = str(learning_home(run_dir))
++        env['ARCH_LEARN_AUDIT'] = str(run_dir / 'store-audit.jsonl')
++    from task5_sim_guard import install
++    env = install(env, sandbox, sandbox / 'simulator-audit.jsonl')
++    return backend.isolate_env(env, sandbox, dry_run)
++
+ def mcp_config(run_dir: Path, sandbox: Path) -> dict:
+-    learn_home = run_dir / "learn-home"
++    learn_home = learning_home(run_dir)
+     return {"mcpServers": {MCP_NAME: {
+         "command": str(MCP_PYTHON),
+         "args": [str(MCP_SERVER)],
+         "env": {
+             # arch-locked: the pinned binary behind a per-store flock (arch-com's events.jsonl
+             # rewrite is not concurrency-safe; parallel tool calls would corrupt the run's store)
+-            "ARCH_BIN": str(STACK / "bin" / "arch-locked"),
++            "ARCH_BIN": str(LEARN_ROUTER),
++            "ARCH_LEARN_HOME": str(learn_home),
++            "ARCH_LEARN_AUDIT": str(run_dir / "store-audit.jsonl"),
+             "ARCH_REAL_BIN": ARCH_BIN,
+             "ARCH_MCP_WORKSPACE_ROOTS": str(sandbox),
+             "HOME": str(learn_home),            # per-run, initially empty learning store: <learn_home>/.arch/learn
+             "ARCH_NO_LEARN": "0",
+-            "PATH": os.pathsep.join(["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"]),
++            "PATH": os.pathsep.join([str(sandbox / '.sim-bin'), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"]),
++            "VVP_DUMPER": "none",
+         },
+     }}}
+ 
+@@ -272,6 +300,13 @@
+                     "contains the complete evaluator output for that attempt, including all evaluations, "
+                     "subject only to the benchmark black-box redactions. Read/search the earlier files "
+                     "to avoid reintroducing prior errors. No evaluator output has been truncated.\n")
++    body.append("Submission checks (all lanes): save the complete required file and compile its final contents before ending the session. "
++                "The driver will verify the saved artifact and may allow at most two same-session completion turns for missing, empty, or non-compiling files. "
++                "All turns, tokens, and time are recorded within the attempt budget; no hidden evaluator feedback is supplied by these checks.\n")
++    if attempt > 1:
++        body.append("Maintain ./repair_ledger.md: confirmed interface/reset/timing requirements; changes already tried; evaluator evidence that confirmed or disproved each hypothesis. "
++                    "Read the ordered feedback before updating it. Do not reverse a confirmed correction without stating new evidence. "
++                    "The ledger is fallible working notes, not a source that overrides the specification or evaluator output.\n")
+     return "\n".join(body).rstrip() + "\n"
+ 
+ 
+@@ -324,9 +359,15 @@
+     (attempt_dir / "prompt.md").write_text(prompt)
+     if lane["mcp"]:
+         (attempt_dir / "mcp.json").write_text(json.dumps(mcp_config(run_dir, sandbox), indent=2) + "\n")
++    validation = {"filename": f"{top}{ext}", "top": top,
++                  "language": "arch" if ext == ".arch" else "sv",
++                  "compiler": ARCH_BIN if ext == ".arch" else shutil.which("iverilog"),
++                  "timeout_s": 30, "max_followups": 2}
++    if not validation["compiler"]:
++        raise DriverError("Icarus is unavailable for local artifact validation")
++    (attempt_dir / "artifact-config.json").write_text(json.dumps(validation, indent=2) + "\n")
+     cmd = codex_cmd(lane, attempt_dir)
+-    env = clean_env(lane, lane_name)
+-    env = backend.isolate_env(env, sandbox, dry_run)
++    env = worker_env(lane, lane_name, run_dir, sandbox, dry_run)
+     (attempt_dir / "command.json").write_text(json.dumps({"argv": cmd, "cwd": str(sandbox), "env": env,
+                                                           "stdin": "prompt.md", "timeout_s": ATTEMPT_TIMEOUT_S}, indent=2) + "\n")
+     if dry_run:
+@@ -335,20 +376,32 @@
+     t0 = time.time()
+     stream_path = attempt_dir / "stream.jsonl"
+     timed_out = False
+-    with open(stream_path, "w") as out, open(attempt_dir / "stderr.txt", "w") as err:
+-        proc = subprocess.Popen(cmd, cwd=sandbox, env=env, stdin=subprocess.PIPE, stdout=out, stderr=err,
+-                                text=True, start_new_session=True)
+-        try:
+-            proc.communicate(prompt, timeout=ATTEMPT_TIMEOUT_S)
+-        except subprocess.TimeoutExpired:
+-            timed_out = True
+-            os.killpg(os.getpgid(proc.pid), 15)
++    try:
++        with open(stream_path, "w") as out, open(attempt_dir / "stderr.txt", "w") as err:
++            proc = subprocess.Popen(cmd, cwd=sandbox, env=env, stdin=subprocess.PIPE, stdout=out, stderr=err,
++                                    text=True, start_new_session=True)
+             try:
+-                proc.wait(10)
++                proc.communicate(prompt, timeout=ATTEMPT_TIMEOUT_S)
+             except subprocess.TimeoutExpired:
+-                os.killpg(os.getpgid(proc.pid), 9)
++                timed_out = True
++                from task5_sim_guard import stop_group
++                stop_group(proc.pid)
+                 proc.wait()
++    finally:
++        from task5_sim_guard import cleanup_worker
++        cleanup_worker(sandbox, attempt_dir / 'process-cleanup.jsonl')
++        sim_audit = sandbox / 'simulator-audit.jsonl'
++        if sim_audit.exists():
++            shutil.copyfile(sim_audit, attempt_dir / sim_audit.name)
++    # Preserve internal diagnostics before the ephemeral worker home is removed.
++    # Never copy auth/config files; SQLite backup includes committed WAL records.
++    if timed_out or proc.returncode != 0:
++        from task5_preserve_logs import preserve_logs
++        preserve_logs(sandbox / ".codex", attempt_dir / "internal-logs")
+     shutil.rmtree(sandbox / ".codex", ignore_errors=True)
++    ledger = sandbox / "repair_ledger.md"
++    if ledger.exists():
++        shutil.copyfile(ledger, attempt_dir / "repair_ledger.md")
+     agent_wall = time.time() - t0
+     try:
+         parsed = parse_stream(stream_path)
+@@ -382,7 +435,9 @@
+             "arch_no_learn": env["ARCH_NO_LEARN"], "private_home": env["HOME"]}, indent=2) + "\n")
+     usage = (result or {}).get("usage", {}) or {}
+     cand = sandbox / f"{top}{ext}"
++    completion = json.loads((attempt_dir / "artifact-completion.json").read_text())
+     record = {
++        "artifact_completion": completion,
+         "problem": pid, "top_module": top, "attempt": attempt, "kind": "first_pass" if attempt == 1 else f"repair_{attempt - 1}",
+         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
+         "agent_timed_out": timed_out, "codex_rc": proc.returncode,
+@@ -414,7 +469,7 @@
+     src = attempt_dir / f"{top}{ext}"
+     if src.exists():
+         shutil.copyfile(src, cand_root / pid / f"{top}{ext}")
+-    cmd = [sys.executable, str(ROOT / "tools" / "reverify.py"), "--lane", lane["cvdp_lane"], "--runtime", "osvb-docker",
++    cmd = [sys.executable, str(Path(__file__).resolve().parent / "reverify.py"), "--lane", lane["cvdp_lane"], "--runtime", "osvb-docker",
+            "--capture-full-output", "--seeds", SEEDS, "--jobs", str(GATE_JOBS), "--candidate-root", str(cand_root), "--out", str(gate_dir), "--problems", pid]
+     # The gate's compiler runs outside every sandbox: never read or write a learning store there.
+     env = dict(os.environ, ARCH_BIN=ARCH_BIN, ARCH_NO_LEARN="1", HOME=str(gate_dir / "private-home"))
+@@ -503,6 +558,9 @@
+         "final_multiseed": last["gate"]["seed_results"],
+         "passing_attempt": (last["attempt"] - 1) if passed else "",
+         "attempts": len(attempts) - 1,
++        "artifact_followups": sum(a["artifact_completion"]["followups_used"] for a in attempts),
++        "initial_raw_artifact": first["artifact_completion"]["raw_check"],
++        "initial_final_artifact": first["artifact_completion"]["final_check"],
+         "tokens_in": tok("input_tokens"), "tokens_out": tok("output_tokens"),
+         "cache_write": tok("cache_creation_input_tokens"), "cache_read": tok("cache_read_input_tokens"),
+         "wall_s": round(sum(a["agent_wall_s"] + a["gate"]["gate_wall_s"] for a in attempts), 1),
+@@ -549,9 +607,9 @@
+         if not v.endswith("0.72.2"):
+             sys.exit(f"ARCH_BIN is {v!r}, expected arch 0.72.2")
+     if lane["learn"] == "store":
+-        learn_dir = run_dir / "learn-home" / ".arch" / "learn"
+-        if learn_dir.exists() and not a.resume and any(learn_dir.iterdir()):
+-            sys.exit(f"{learn_dir} is not empty; a run must start from an empty learning store")
++        learn_dir = learning_home(run_dir) / ".arch" / "learn"
++        if a.run == 1 and learn_dir.exists() and not a.resume and any(learn_dir.iterdir()):
++            sys.exit(f"{learn_dir} is not empty; repetition 1 must start from an empty learning store")
+         learn_dir.mkdir(parents=True, exist_ok=True)
+ 
+     prompts = load_prompts(lane["cvdp_lane"])
+@@ -563,9 +621,9 @@
+                 "evaluation_protocol": EVALUATION_PROTOCOL,
+                 "evaluator_dataset": str(EVALUATOR_JSONL), "evaluator_dataset_sha256": sha256(EVALUATOR_JSONL),
+                 "driver_sha256": sha256(Path(__file__)),
+-                "backend_sha256": sha256(ROOT / "tools/task5_codex_backend.py"),
+-                "evaluator_sha256": sha256(ROOT / "scripts/evaluate_candidate.py"),
+-                "feedback_filter_sha256": sha256(ROOT / "tools/task5_feedback.py"),
++                "backend_sha256": sha256(Path(backend.__file__)),
++                "evaluator_sha256": sha256(Path(__file__).resolve().parent.parent / "evaluator/evaluate_candidate.py"),
++                "feedback_filter_sha256": sha256(Path(__file__).resolve().parent / "task5_feedback.py"),
+                 "disabled_features": backend.DISABLED,
+                 "arch_bin": ARCH_BIN, "arch_bin_sha256": sha256(Path(ARCH_BIN)) if Path(ARCH_BIN).exists() else None,
+                 "mcp": mcp_config(run_dir, Path("<sandbox>")) if lane["mcp"] else None,
+@@ -574,7 +632,7 @@
+                 "reference_doc_sha256": sha256(SKILL_DIR / "references" / "Arch_AI_Reference_Card.md") if lane["docs"] == "skill" else sha256(STACK / "VerilogCodingStyle.md"),
+                 "codex_version": subprocess.run([backend.CODEX_BIN, "--version"], text=True, capture_output=True).stdout.strip(),
+                 "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "problems": [p["id"] for p in todo], "jobs": a.jobs,
+-                "learn_store_before": fp_before}
++                "learn_store_before": fp_before, "private_learning_home": str(learning_home(run_dir)) if lane["learn"] == "store" else None, "learning_policy": "cumulative-across-repetitions" if lane["learn"] == "store" else "none"}
+     if a.resume and (run_dir / "run.json").exists():
+         # keep the original start time; record every resume
+         prev = json.loads((run_dir / "run.json").read_text())

@@ -1,0 +1,5 @@
+Repair hypothesis: after fixing the zero-cycle bypass, a combinational race remained between the ready/valid feedback and the register update so an accepted beat could be captured as zeros (observed mismatch 0x00800000 vs 0x00000000). Reset behavior matched the spec (active-low synchronous reset) so I did not change it.
+
+Fix applied: compute s_axis_ready and a stable accept = s_axis_valid && s_axis_ready in combinational logic, then use accept in the posedge block to capture formatted_data or clear the register. This removes the ready/valid combinational feedback race while preserving a single registered output stage and the allowed refill-on-accept behavior. Verilator lint passes and the file compiles with Icarus in this environment.
+
+I updated repair_ledger.md with the diagnosis and fix.

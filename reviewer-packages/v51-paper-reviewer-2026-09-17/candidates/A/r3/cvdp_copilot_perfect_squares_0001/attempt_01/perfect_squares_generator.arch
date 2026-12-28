@@ -1,0 +1,45 @@
+//! ---
+//! spec_md: doc/specs/perfect_squares_generator.md
+//! tags: [sequence, squares, saturation]
+//! ---
+//!
+//! perfect_squares_generator: produces successive perfect squares (1,4,9,16,...) each
+//! clock edge. Saturates at 32'hFFFFFFFF on overflow.
+
+/// Perfect squares generator (lane A).
+///
+/// Emits successive squares starting at 1. Uses an internal base counter and incremental
+/// update (add next odd number). Saturates output at 32'hFFFFFFFF when the next
+/// square would overflow 32 bits.
+module perfect_squares_generator
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async>;
+  // 1-cycle registered output, resets to 1
+  port sqr_o: out pipe_reg<UInt<32>, 1> reset reset => 1;
+
+  // Width required for base n: floor(sqrt(0xFFFFFFFF)) = 65535 -> 16 bits
+  local param N_W: const = 16;
+
+  // base n (1,2,3,...). Initialize to 1 on reset so first output after reset is 1.
+  reg n_r: UInt<N_W> reset reset => 1;
+
+  // combinational helpers (sample current registers/ports)
+  let inc_33: UInt<33> = n_r.zext<33>() *% 2 +% 1;
+  let curr_33: UInt<33> = sqr_o@0.zext<33>();
+  let sum_33: UInt<33> = curr_33 +% inc_33;
+  let will_overflow: Bool = (sqr_o@0 == 32'hFFFFFFFF) || (sum_33[32] == 1);
+
+  default seq on clk rising;
+
+  seq
+    if will_overflow
+      // saturate and hold base counter
+      sqr_o <= 32'hFFFFFFFF;
+      n_r <= n_r;
+    else
+      // update output to next square and increment base
+      sqr_o <= sum_33.trunc<32>();
+      n_r <= n_r +% 1;
+    end if
+  end seq
+end module perfect_squares_generator

@@ -1,0 +1,81 @@
+module qam16_demapper_interpolated
+  // Parameters
+  param N: const = 4 where N >= 2 and (N & 1) == 0; // even and >=2
+  param OUT_WIDTH: const = 4; // fixed at 4 by contract
+  param IN_WIDTH: const = 3;  // fixed at 3 by contract
+  param ERROR_THRESHOLD: UInt<IN_WIDTH + 1> = 1; // allowable deviation before flag
+
+  // Derived sizes
+  local param SEGMENTS: const = N + N/2; // segments = mapped + interpolated
+  local param IN_TOTAL_BITS: const = SEGMENTS * IN_WIDTH;
+  local param OUT_TOTAL_BITS: const = N * OUT_WIDTH;
+
+  // Ports: combinational, packed vectors
+  port I: in  UInt<IN_TOTAL_BITS>;   // packed signed segments (MSB-first segment 0)
+  port Q: in  UInt<IN_TOTAL_BITS>;
+  port bits: out UInt<OUT_TOTAL_BITS>;
+  port error_flag: out Bool;
+
+  // helper: map a signed IN_WIDTH value to 2-bit code per constellation
+  function map_level(val: SInt<IN_WIDTH>) -> UInt<2>
+    // -3 -> 00, -1 -> 01, 1 -> 10, 3 -> 11
+    if val == -3
+      return 2'b00;
+    elsif val == -1
+      return 2'b01;
+    elsif val == 1
+      return 2'b10;
+    else
+      // any other value defaults to highest level encoding (3 -> 11)
+      return 2'b11;
+    end if
+  end function map_level
+
+  // helper: check whether interpolated sample deviates beyond threshold
+  function interp_error(m0: SInt<IN_WIDTH>, m1: SInt<IN_WIDTH>, interp: SInt<IN_WIDTH>) -> Bool
+    let expected: SInt<IN_WIDTH + 1> = (m0 + m1) / 2;
+    let diff: SInt<IN_WIDTH + 1> = interp.sext<IN_WIDTH + 1>() - expected;
+    let absd: UInt<IN_WIDTH + 1> = diff < 0 ? unsigned(-diff) : unsigned(diff);
+    let thr: UInt<IN_WIDTH + 1> = ERROR_THRESHOLD;
+    return absd > thr;
+  end function interp_error
+
+  // Combinational logic: extract segments, demap, check interpolated errors
+  comb
+    // initialize outputs
+    bits = 0;
+    error_flag = false;
+
+    // Total segments and bit indexing: segment k occupies bits [ (SEGMENTS-1-k)*IN_WIDTH +: IN_WIDTH ]
+    for g in 0..(N/2 - 1)
+      // compute part-select starts inline
+      // mapped0 start
+      bits[((N - 1 - (2 * g)) * OUT_WIDTH) +: OUT_WIDTH] = {
+        map_level(signed(I[((SEGMENTS - 1 - (g * 3)) * IN_WIDTH) +: IN_WIDTH])),
+        map_level(signed(Q[((SEGMENTS - 1 - (g * 3)) * IN_WIDTH) +: IN_WIDTH])) };
+
+      // mapped1 start
+      bits[((N - 1 - (2 * g + 1)) * OUT_WIDTH) +: OUT_WIDTH] = {
+        map_level(signed(I[((SEGMENTS - 1 - (g * 3 + 2)) * IN_WIDTH) +: IN_WIDTH])),
+        map_level(signed(Q[((SEGMENTS - 1 - (g * 3 + 2)) * IN_WIDTH) +: IN_WIDTH])) };
+
+      // interpolated comparison (I)
+      if interp_error(
+           signed(I[((SEGMENTS - 1 - (g * 3)) * IN_WIDTH) +: IN_WIDTH]),
+           signed(I[((SEGMENTS - 1 - (g * 3 + 2)) * IN_WIDTH) +: IN_WIDTH]),
+           signed(I[((SEGMENTS - 1 - (g * 3 + 1)) * IN_WIDTH) +: IN_WIDTH]) )
+        error_flag = true;
+      end if
+
+      // interpolated comparison (Q)
+      if interp_error(
+           signed(Q[((SEGMENTS - 1 - (g * 3)) * IN_WIDTH) +: IN_WIDTH]),
+           signed(Q[((SEGMENTS - 1 - (g * 3 + 2)) * IN_WIDTH) +: IN_WIDTH]),
+           signed(Q[((SEGMENTS - 1 - (g * 3 + 1)) * IN_WIDTH) +: IN_WIDTH]) )
+        error_flag = true;
+      end if
+
+    end for
+  end comb
+
+end module qam16_demapper_interpolated

@@ -1,0 +1,3 @@
+I've saved ./packet_controller.sv and linted/compiled it locally.
+
+Design summary: a clocked FSM collects 8 incoming bytes into an 8-byte buffer, checks that the 16-bit header equals 16'hBACD and that the byte-sum checksum (mod 256) is zero. If valid it computes a 16-bit result (opcode 0x00 => num1+num2, 0x01 => num1-num2, otherwise 0), builds a 5-byte response [16'hABCD, result(16), checksum], and transmits the 5 bytes using tx_start_o and tx_data_8_o, advancing on tx_done_tick_i. Invalid header or checksum returns the FSM to idle. All state transitions and outputs are synchronized to clk; rst is active-high asynchronous. Verilator lint and Icarus (iverilog -g2012) compile succeeded.

@@ -1,0 +1,13 @@
+from pathlib import Path
+import os,sys,json,hashlib
+ROOT=Path('/private/tmp/task5-deepseek-cvdp');sys.path.insert(0,str(ROOT/'tools'));import run_lane as d
+OUT=Path(__file__).resolve().parent
+preflight='--preflight' in sys.argv
+if preflight:sys.argv.remove('--preflight')
+cfg=json.loads((OUT/'experiment.json').read_text())
+assert hashlib.sha256((OUT/'protocol/dataset.jsonl').read_bytes()).hexdigest()==cfg['dataset_sha256']
+d.MODEL=cfg['model'];d.EFFORT=cfg['effort'];d.RUNS=OUT/('preflight' if preflight else 'runs');d.PROMPTS=OUT/'prompts'
+d.SANDBOX_ROOT=Path('/private/tmp/cvdp-deepseek-pilot-v8-preflight' if preflight else '/private/tmp/cvdp-deepseek-pilot-v8')
+d.EVALUATOR_JSONL=OUT/'protocol/dataset.jsonl';d.EVALUATION_PROTOCOL=cfg['protocol'];d.GATE_JOBS=cfg['gate_jobs'];d.MAX_REPAIRS=cfg['max_repairs']
+os.environ['CVDP_INPUT_WRITE_GUARD']='1'
+sys.exit(d.main())

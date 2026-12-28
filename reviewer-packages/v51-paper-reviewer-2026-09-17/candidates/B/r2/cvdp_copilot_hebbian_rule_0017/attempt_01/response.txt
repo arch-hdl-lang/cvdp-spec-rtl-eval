@@ -1,0 +1,10 @@
+I've implemented hebb_gates.sv (Moore FSM Hebbian trainer) and verified linting and compilation.
+
+Design decisions (brief):
+- Moore FSM with 11 states (S0..S10). next_state is combinational; present_state advances on posedge clk or async negedge rst.
+- Inputs captured when present_state == S1; deltas computed in S7; weights/bias updated when present_state == S8 (matching the timing contract).
+- Gate target produced by internal gate_target module (AND/OR/NAND/NOR) using bipolar interpretation (+1/-1).
+- Arithmetic uses signed 4-bit registers and modular wrap-around; delta computation avoids wide multipliers by using bipolar property.
+- Async active-low reset initializes state, iteration counter, and weights.
+
+Files saved: ./hebb_gates.sv (compiles with verilator and iverilog).

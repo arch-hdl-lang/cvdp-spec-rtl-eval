@@ -1,0 +1,55 @@
+{
+  "model": "gpt-5-mini-2025-08-07",
+  "requested_effort": "high",
+  "effort": "high",
+  "effective_effort": "high",
+  "effort_choice_confirmed": true,
+  "state": "launched",
+  "protocol": "task5-gpt5-mini-repin-preflight-v31",
+  "problems": [
+    {
+      "id": "cvdp_copilot_data_bus_controller_0001"
+    },
+    {
+      "id": "cvdp_copilot_convolutional_encoder_0001"
+    },
+    {
+      "id": "cvdp_copilot_dbi_0001"
+    }
+  ],
+  "generation_replicates": 1,
+  "test_seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "max_repairs": 4,
+  "jobs": 1,
+  "gate_jobs": 2,
+  "concurrent_lanes": 3,
+  "lanes": [
+    "arch-full",
+    "sv-symmetrized",
+    "arch-noretrieval"
+  ],
+  "selection": "Targeted setup preflight: MCP editing, output timing, inclusive bounds; one fresh generation per lane.",
+  "learning_store": "empty private A store per repetition, accumulates sequentially; no historical imports; B/C isolated",
+  "effort_mapping_source": "OpenAI GPT-5 family supports high; verifying actual app-server request via startup response",
+  "dataset_sha256": "04e4e60b6228cd8d33fae0f794c756656eb81f657ff76a227c56f1899e07362c",
+  "provider": "OpenAI API",
+  "pricing_per_million": {
+    "input": 0.25,
+    "cached_input": 0.025,
+    "output": 2.0
+  },
+  "baseline": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-15-high-v26",
+  "transport": "codex-app-server-eager-mcp-functions for all lanes",
+  "comparison_caveat": "Nine-trajectory setup validation, not an estimate of full benchmark advantage.",
+  "estimated_api_budget_usd": [
+    1,
+    3
+  ],
+  "started": "2026-09-13T18:01:05.197609-07:00"
+}

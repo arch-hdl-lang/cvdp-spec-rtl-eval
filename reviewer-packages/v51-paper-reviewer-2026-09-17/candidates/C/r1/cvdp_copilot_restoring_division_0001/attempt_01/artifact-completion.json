@@ -1,0 +1,38 @@
+{
+  "max_followups": 2,
+  "followups_used": 1,
+  "raw_check": "missing",
+  "final_check": "pass",
+  "turns": [
+    {
+      "turn": 0,
+      "check": {
+        "status": "missing",
+        "feedback": "Required file ./restoring_division.arch is missing. Save the complete implementation to that file.",
+        "wall_s": 0.0
+      },
+      "cumulative_usage": {
+        "totalTokens": 15333,
+        "inputTokens": 10735,
+        "cachedInputTokens": 0,
+        "outputTokens": 4598,
+        "reasoningOutputTokens": 3584
+      }
+    },
+    {
+      "turn": 1,
+      "check": {
+        "status": "pass",
+        "sha256": "930d8a162b1cbb82e6e044bce8338a631d1ea86be70f931922cdcd367423d510",
+        "wall_s": 0.012197250034660101
+      },
+      "cumulative_usage": {
+        "totalTokens": 1081008,
+        "inputTokens": 1063114,
+        "cachedInputTokens": 994176,
+        "outputTokens": 17894,
+        "reasoningOutputTokens": 10112
+      }
+    }
+  ]
+}

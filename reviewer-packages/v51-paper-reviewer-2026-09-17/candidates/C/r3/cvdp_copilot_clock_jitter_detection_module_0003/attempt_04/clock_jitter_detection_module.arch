@@ -1,0 +1,63 @@
+module clock_jitter_detection_module
+  param JITTER_THRESHOLD: const = 5;
+
+  port clk: in Clock<SysDomain>;
+  port system_clk: in Bool;
+  port rst: in Reset<Sync>;
+  // single-cycle pulse output when jitter is detected (1-cycle registered output)
+  port reg jitter_detected: out Bool reset rst => 0;
+
+  // counter width: 16 bits (sufficient for typical inter-edge counts)
+  local param COUNT_W: const = 16;
+
+  // internal registers
+  reg prev_system_clk: Bool;
+  reg edge_count: UInt<COUNT_W>;
+  reg last_edge_valid: Bool;
+
+  // precompute allowable bounds (const-int arithmetic)
+  local param ALLOW_MIN_C: const = (JITTER_THRESHOLD > 1) ? (JITTER_THRESHOLD - 1) : 0;
+  local param ALLOW_MAX_C: const = JITTER_THRESHOLD + 1;
+
+  // Single synchronous process to ensure deterministic latency
+  seq on clk rising
+    if rst
+      prev_system_clk <= false;
+      edge_count <= 0;
+      last_edge_valid <= false;
+      jitter_detected <= false;
+    else
+      // detect rising edge of system_clk sampled by clk domain
+      // Default: no jitter this cycle
+      jitter_detected <= false;
+
+      if (not prev_system_clk) and system_clk
+        if last_edge_valid
+          // A complete interval (edge_count) has just finished. Compare the
+          // measured interval to the configured jitter window. The public
+          // contract requires the first observed edge to establish the
+          // baseline; therefore we only check when last_edge_valid is true.
+          // widen counter for comparison
+          if (edge_count.zext<32>() < ALLOW_MIN_C) or (edge_count.zext<32>() > ALLOW_MAX_C)
+            jitter_detected <= true;
+          end if
+          // (no persistent history required by the public contract)
+        else
+          // first observed rising edge: establish baseline, next interval is
+          // the first eligible one for checking
+          last_edge_valid <= true;
+        end if
+
+        // reset counter to begin measuring next interval
+        edge_count <= 0;
+      else
+        // no sampled rising edge: continue counting
+        edge_count <= edge_count +% 1;
+      end if
+
+      // update sampled previous system clock for next cycle
+      prev_system_clk <= system_clk;
+    end if
+  end seq
+
+end module clock_jitter_detection_module

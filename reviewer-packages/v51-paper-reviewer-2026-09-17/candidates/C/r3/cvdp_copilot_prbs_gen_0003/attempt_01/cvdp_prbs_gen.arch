@@ -1,0 +1,70 @@
+module cvdp_prbs_gen
+  param CHECK_MODE: const = 0;
+  param POLY_LENGTH: const = 31 where POLY_LENGTH >= 1;
+  param POLY_TAP: const = 3 where POLY_TAP >= 1 and POLY_TAP <= POLY_LENGTH;
+  param WIDTH: const = 16 where WIDTH >= 1;
+
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Sync, High>;
+  port data_in: in UInt<WIDTH>;
+  port data_out: out pipe_reg<UInt<WIDTH>, 1> reset rst => ((1 << WIDTH) - 1);
+
+  // PRBS state register: seeded to all ones on reset
+  reg lfsr_r: UInt<POLY_LENGTH> reset rst => ((1 << POLY_LENGTH) - 1);
+
+  // Generator path nets
+  wire gen_expected: UInt<WIDTH>;
+  wire gen_next: UInt<POLY_LENGTH>;
+  wire shift_state_g: Vec<UInt<POLY_LENGTH>, WIDTH + 1>;
+  wire fb_g: Vec<Bool, WIDTH>;
+
+  // Checker path nets
+  wire chk_error: UInt<WIDTH>;
+  wire chk_next: UInt<POLY_LENGTH>;
+  wire shift_state_c: Vec<UInt<POLY_LENGTH>, WIDTH + 1>;
+
+  // Combinational expansion: simulate WIDTH successive LFSR shifts in-comb
+  // Silence Verilator ALWCOMBORDER warnings that arise from the deliberate
+  // read-then-write pattern used to unroll the shift chain.
+  // verilator lint_off ALWCOMBORDER
+  comb
+    // generator expansion
+    shift_state_g[0] = lfsr_r;
+    for i in 0..WIDTH - 1
+      gen_expected[i] = shift_state_g[i][0];
+      fb_g[i] = shift_state_g[i][POLY_LENGTH - 1] ^ shift_state_g[i][POLY_TAP - 1];
+      shift_state_g[i + 1] = { fb_g[i], shift_state_g[i][POLY_LENGTH - 1:1] };
+    end for
+    gen_next = shift_state_g[WIDTH];
+
+    // checker expansion
+    shift_state_c[0] = lfsr_r;
+    for i in 0..WIDTH - 1
+      chk_error[i] = data_in[i] ^ shift_state_c[i][0];
+      shift_state_c[i + 1] = { data_in[i], shift_state_c[i][POLY_LENGTH - 1:1] };
+    end for
+    chk_next = shift_state_c[WIDTH];
+  end comb
+  // verilator lint_on ALWCOMBORDER
+
+  default seq on clk rising;
+
+  seq on clk rising
+    if rst
+      lfsr_r <= ((1 << POLY_LENGTH) - 1);
+      data_out@1 <= ((1 << WIDTH) - 1);
+    else
+      unique if CHECK_MODE == 0
+        lfsr_r <= gen_next;
+        data_out@1 <= gen_expected;
+      else
+        lfsr_r <= chk_next;
+        data_out@1 <= chk_error;
+      end if
+    end if
+  end seq
+
+  // Module-level sanity assertions
+  assert poly_tap_range: POLY_TAP >= 1 and POLY_TAP <= POLY_LENGTH;
+  assert width_positive: WIDTH >= 1;
+end module cvdp_prbs_gen

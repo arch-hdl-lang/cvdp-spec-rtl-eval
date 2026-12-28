@@ -1,0 +1,3 @@
+Done — I wrote and type-checked perfect_squares_generator.arch.
+
+Design decisions: I used a 16-bit internal base counter n_r (max 65535) and incremental update (add next odd number 2*n+1) computed in a 33-bit intermediate to detect carry-out. When the next square would overflow, the output saturates to 32'hFFFFFFFF and the base stops incrementing. The reset is asynchronous active-high and sqr_o is a 1-cycle registered output initialized to 1.

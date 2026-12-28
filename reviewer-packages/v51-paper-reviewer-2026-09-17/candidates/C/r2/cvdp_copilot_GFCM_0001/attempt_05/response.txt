@@ -1,0 +1,11 @@
+Repair hypothesis: the cross-domain request path exposed the source-side data directly to the destination (handshake/SV emitted data_out from the source latch), letting the destination observe the request early and enable its clock before the source was fully disabled — producing overlapping/shortened pulses and the observed glitch. To fix this I replaced the prior handshake-style crossing with a proper pulse synchronizer so the toggle is multi-stage-synchronized and the destination reconstructs a single-cycle pulse only after synchronization.
+
+What I changed
+- Replaced the previous CDC helper with synchronizer kind pulse (3-stage) instances (Req12, Req21) so cross-domain requests use toggle→multi-FF sync→edge-detect semantics.
+- Kept clk-domain-local registered clk waveforms (clkout1_r/clkout2_r), per-domain sel sampling, and the disable-then-request / request-then-enable ordering required by the spec.
+- Preserved rst_n as asynchronous active-low and the comb that forces clkout = 0 while rst_n == 0.
+
+Status
+- arch check/build succeed locally (glitch_free_mux.sv regenerated). The repair_ledger.md was updated with the hypothesis and actions.
+
+The updated candidate is saved as ./glitch_free_mux.arch.

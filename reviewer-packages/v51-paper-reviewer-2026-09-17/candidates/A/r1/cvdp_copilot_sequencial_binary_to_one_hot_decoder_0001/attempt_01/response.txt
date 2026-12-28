@@ -1,0 +1,5 @@
+I saved and type-checked binary_to_one_hot_decoder_sequential.arch and built the SV (build + lint passed).
+
+Design choices: the module samples i_binary_in on i_clk rising and updates a registered internal o_reg (driven to the o_one_hot_out port) on that same edge; i_rstb is an asynchronous active‑low reset that clears the register to zero. The decoder generates the one-hot by shifting a 1 resized to OUTPUT_WIDTH and includes a bounds check (clears output when index >= OUTPUT_WIDTH) to avoid out-of-range shifts.
+
+I also ran arch_advise(query="binary to one hot sequential", feature=true); it returned a related combinational decoder example which confirmed the decoding/shifting approach and motivated keeping the registration explicit for the sequential behavior.

@@ -1,0 +1,12 @@
+Hypothesis: the design completed one cycle late for power-of-two WIDTH (e.g. WIDTH=4) because start only initialized internal state and the first division iteration ran on the next clock. That shifted all iterations one cycle later, so valid was asserted at cycle WIDTH+1 instead of cycle WIDTH.
+
+Reset check: rst is active-low asynchronous and the module clears all registers on !rst — this matches the specification and was not changed.
+
+Fix applied:
+- Accept start and perform iteration 0 in the same clock: consume MSB, update remainder, set the MSB quotient bit, and set busy/count accordingly.
+- Remove the extra “finishing” handshake; assert valid in the same cycle the final (WIDTH-th) iteration completes so power-of-two widths finish within WIDTH cycles.
+- Replace blocking procedural temporaries with non-blocking assignments to satisfy Verilator lint rules.
+
+Files updated: ./restoring_division.sv (complete module overwritten), ./repair_ledger.md (noting the diagnosis and fix).
+
+Verification: verilator --lint-only -Wall ./restoring_division.sv passes; iverilog -g2012 ./restoring_division.sv compiles locally.

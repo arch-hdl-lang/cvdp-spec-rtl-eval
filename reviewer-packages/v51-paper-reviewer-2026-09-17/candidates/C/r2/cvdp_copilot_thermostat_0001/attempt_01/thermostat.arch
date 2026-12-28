@@ -1,0 +1,236 @@
+/// Thermostat controller FSM: automatically selects heating/cooling levels based on
+/// 6-bit temperature feedback, with enable, fault latching/clear, and fan control.
+/// Outputs are registered (synchronous to i_clk) and asynchronously reset by i_rst (active-low).
+
+fsm thermostat
+  // Ports
+  port i_clk: in Clock<SysDomain>;
+  port i_rst: in Reset<Async, Low>;
+
+  port i_temp_feedback: in UInt<6>;
+  port i_fan_on: in Bool;
+  port i_enable: in Bool;
+  port i_fault: in Bool;
+  port i_clr: in Bool;
+
+  // Registered outputs (synchronous, async reset)
+  port reg o_heater_full: out Bool reset i_rst => false;
+  port reg o_heater_medium: out Bool reset i_rst => false;
+  port reg o_heater_low: out Bool reset i_rst => false;
+
+  port reg o_aircon_full: out Bool reset i_rst => false;
+  port reg o_aircon_medium: out Bool reset i_rst => false;
+  port reg o_aircon_low: out Bool reset i_rst => false;
+
+  port reg o_fan: out Bool reset i_rst => false;
+
+  // FSM state output — registered so it updates synchronously with outputs.
+  port reg o_state: out UInt<3> reset i_rst => 3'b011; // AMBIENT on reset
+
+  // Internal fault latch: set when i_fault asserted, cleared by i_clr at clock edge.
+  reg fault_latched: Bool reset i_rst => false;
+
+  // Declare states (names only). We'll drive o_state port explicitly to match required encodings.
+  state [HEAT_LOW, HEAT_MED, HEAT_FULL, AMBIENT, COOL_LOW, COOL_MED, COOL_FULL]
+  default state AMBIENT;
+
+  // Default sequential assignments (emitted before per-state seq):
+  default
+    seq on i_clk rising
+      // Fault latch behavior: sticky until cleared by i_clr
+      if i_fault
+        fault_latched <= true;
+      elsif i_clr
+        fault_latched <= false;
+      end if
+
+      // default: all actuator outputs off, fan off, report AMBIENT
+      o_heater_full <= false;
+      o_heater_medium <= false;
+      o_heater_low <= false;
+
+      o_aircon_full <= false;
+      o_aircon_medium <= false;
+      o_aircon_low <= false;
+
+      o_fan <= false;
+
+      // default visible state encoding = AMBIENT
+      o_state <= 3'b011;
+    end seq
+  end default
+
+  // Helper: a single ordered transition set repeated in every state. Priority:
+  // disable -> fault -> clear -> cold checks (full, med, low) -> hot checks (full, med, low) -> ambient
+
+  state HEAT_LOW
+    seq on i_clk rising
+      // drive outputs only when not faulted and enabled
+      if not (i_fault or fault_latched) and i_enable
+        o_heater_low <= true;
+        // fan on if any HVAC active OR user forced fan
+        o_fan <= true or i_fan_on; // heater active → fan true
+        o_state <= 3'b000; // HEAT_LOW
+      end if
+    end seq
+
+    -> AMBIENT when not i_enable;
+    -> AMBIENT when (i_fault or fault_latched);
+    -> AMBIENT when i_clr;
+
+    -> HEAT_FULL when i_temp_feedback[5];
+    -> HEAT_MED  when i_temp_feedback[4];
+    -> HEAT_LOW  when i_temp_feedback[3];
+
+    -> COOL_FULL when i_temp_feedback[0];
+    -> COOL_MED  when i_temp_feedback[1];
+    -> COOL_LOW  when i_temp_feedback[2];
+
+    -> AMBIENT;
+  end state HEAT_LOW
+
+  state HEAT_MED
+    seq on i_clk rising
+      if not (i_fault or fault_latched) and i_enable
+        o_heater_medium <= true;
+        o_fan <= true or i_fan_on;
+        o_state <= 3'b001; // HEAT_MED
+      end if
+    end seq
+
+    -> AMBIENT when not i_enable;
+    -> AMBIENT when (i_fault or fault_latched);
+    -> AMBIENT when i_clr;
+
+    -> HEAT_FULL when i_temp_feedback[5];
+    -> HEAT_MED  when i_temp_feedback[4];
+    -> HEAT_LOW  when i_temp_feedback[3];
+
+    -> COOL_FULL when i_temp_feedback[0];
+    -> COOL_MED  when i_temp_feedback[1];
+    -> COOL_LOW  when i_temp_feedback[2];
+
+    -> AMBIENT;
+  end state HEAT_MED
+
+  state HEAT_FULL
+    seq on i_clk rising
+      if not (i_fault or fault_latched) and i_enable
+        o_heater_full <= true;
+        o_fan <= true or i_fan_on;
+        o_state <= 3'b010; // HEAT_FULL
+      end if
+    end seq
+
+    -> AMBIENT when not i_enable;
+    -> AMBIENT when (i_fault or fault_latched);
+    -> AMBIENT when i_clr;
+
+    -> HEAT_FULL when i_temp_feedback[5];
+    -> HEAT_MED  when i_temp_feedback[4];
+    -> HEAT_LOW  when i_temp_feedback[3];
+
+    -> COOL_FULL when i_temp_feedback[0];
+    -> COOL_MED  when i_temp_feedback[1];
+    -> COOL_LOW  when i_temp_feedback[2];
+
+    -> AMBIENT;
+  end state HEAT_FULL
+
+  state AMBIENT
+    seq on i_clk rising
+      if not (i_fault or fault_latched) and i_enable
+        // no HVAC outputs; fan follows user request only
+        o_fan <= i_fan_on;
+        o_state <= 3'b011;
+      end if
+    end seq
+
+    -> AMBIENT when not i_enable;
+    -> AMBIENT when (i_fault or fault_latched);
+    -> AMBIENT when i_clr;
+
+    -> HEAT_FULL when i_temp_feedback[5];
+    -> HEAT_MED  when i_temp_feedback[4];
+    -> HEAT_LOW  when i_temp_feedback[3];
+
+    -> COOL_FULL when i_temp_feedback[0];
+    -> COOL_MED  when i_temp_feedback[1];
+    -> COOL_LOW  when i_temp_feedback[2];
+
+    -> AMBIENT;
+  end state AMBIENT
+
+  state COOL_LOW
+    seq on i_clk rising
+      if not (i_fault or fault_latched) and i_enable
+        o_aircon_low <= true;
+        o_fan <= true or i_fan_on;
+        o_state <= 3'b100;
+      end if
+    end seq
+
+    -> AMBIENT when not i_enable;
+    -> AMBIENT when (i_fault or fault_latched);
+    -> AMBIENT when i_clr;
+
+    -> HEAT_FULL when i_temp_feedback[5];
+    -> HEAT_MED  when i_temp_feedback[4];
+    -> HEAT_LOW  when i_temp_feedback[3];
+
+    -> COOL_FULL when i_temp_feedback[0];
+    -> COOL_MED  when i_temp_feedback[1];
+    -> COOL_LOW  when i_temp_feedback[2];
+
+    -> AMBIENT;
+  end state COOL_LOW
+
+  state COOL_MED
+    seq on i_clk rising
+      if not (i_fault or fault_latched) and i_enable
+        o_aircon_medium <= true;
+        o_fan <= true or i_fan_on;
+        o_state <= 3'b101;
+      end if
+    end seq
+
+    -> AMBIENT when not i_enable;
+    -> AMBIENT when (i_fault or fault_latched);
+    -> AMBIENT when i_clr;
+
+    -> HEAT_FULL when i_temp_feedback[5];
+    -> HEAT_MED  when i_temp_feedback[4];
+    -> HEAT_LOW  when i_temp_feedback[3];
+
+    -> COOL_FULL when i_temp_feedback[0];
+    -> COOL_MED  when i_temp_feedback[1];
+    -> COOL_LOW  when i_temp_feedback[2];
+
+    -> AMBIENT;
+  end state COOL_MED
+
+  state COOL_FULL
+    seq on i_clk rising
+      if not (i_fault or fault_latched) and i_enable
+        o_aircon_full <= true;
+        o_fan <= true or i_fan_on;
+        o_state <= 3'b110;
+      end if
+    end seq
+
+    -> AMBIENT when not i_enable;
+    -> AMBIENT when (i_fault or fault_latched);
+    -> AMBIENT when i_clr;
+
+    -> HEAT_FULL when i_temp_feedback[5];
+    -> HEAT_MED  when i_temp_feedback[4];
+    -> HEAT_LOW  when i_temp_feedback[3];
+
+    -> COOL_FULL when i_temp_feedback[0];
+    -> COOL_MED  when i_temp_feedback[1];
+    -> COOL_LOW  when i_temp_feedback[2];
+
+    -> AMBIENT;
+  end state COOL_FULL
+
+end fsm thermostat

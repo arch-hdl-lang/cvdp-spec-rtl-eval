@@ -1,0 +1,9 @@
+I implemented packet_controller.sv as requested.
+
+Design decisions (brief):
+- 8-byte RX buffer collects bytes when rx_valid_i pulses; header checked against 16'hBACD and checksum validated by summing all 8 bytes modulo 256 == 0.
+- FSM follows the specified states; on valid packet the module builds a 5-byte response (header 16'hABCD, 16-bit result, checksum) where result = num1+num2 for opcode 8'h00, num1-num2 for 8'h01, else 0.
+- Response checksum computed so sum of response bytes modulo 256 == 0. Transmission asserts tx_start_o while sending; tx_data_8_o presents the current byte. tx_done_tick_i is synchronized and used to step through response bytes.
+- Asynchronous active-high reset clears internal state and buffers.
+
+The file ./packet_controller.sv compiles with verilator --lint-only -Wall and iverilog -g2012 locally.

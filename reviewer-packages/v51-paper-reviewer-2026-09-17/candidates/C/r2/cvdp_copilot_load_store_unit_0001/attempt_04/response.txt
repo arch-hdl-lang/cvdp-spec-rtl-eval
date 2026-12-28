@@ -1,0 +1,5 @@
+Hypothesis: the dmem request outputs were appearing one cycle too late because I had an extra register stage (dmem_req_r) between the issued-request flag and the outward dmem_* ports. The evaluator kept seeing dmem_req_o low when it should have been asserted one cycle after acceptance.
+
+Fix applied: removed the redundant dmem_req_r register and drive the outward dmem_* ports directly from the issued-request flag (issue_req_r) and the latched req_* registers. issue_req_r is set when a request is accepted and cleared on grant, so the dmem signals now appear exactly one cycle after acceptance and drop one cycle after grant per the spec. I also removed the unused register and cleaned up the AFTER_GNT update that cleared it.
+
+Reset check: preserved the spec's active-low asynchronous reset and reset values (ex_if_ready_o = 1, dmem_* and wb_* cleared to 0). Verification: arch check/build succeed (arch build wrote load_store_unit.sv) and verilator --lint-only -Wall passes with no errors.

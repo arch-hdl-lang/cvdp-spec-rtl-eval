@@ -1,0 +1,35 @@
+module caesar_cipher
+  port input_char: in UInt<8>;
+  port key: in UInt<4>;
+  port output_char: out UInt<8>;
+
+  // Detect ranges
+  let is_upper: Bool = input_char >= 8'h41 and input_char <= 8'h5A; // 'A'..'Z'
+  let is_lower: Bool = input_char >= 8'h61 and input_char <= 8'h7A; // 'a'..'z'
+
+  // Uppercase shift computation: ((c - 'A') + key) % 26
+  // widen to 9 bits before subtract so the result is 10 bits (no negative path in-range)
+  let pos_upper_raw: UInt<10> = input_char.zext<9>() - 8'h41.zext<9>();
+  // pos (10 bits) + key (zext to 10) -> 11-bit sum
+  let sum_upper: UInt<11> = pos_upper_raw + key.zext<10>();
+  let wrapped_upper: UInt<6> = ((sum_upper >= 11'd26) ? (sum_upper - 11'd26) : sum_upper).trunc<6>();
+  // base (zext 11) + wrapped (zext 11) -> 12-bit tmp; truncate to 8 for ASCII
+  // final ASCII result using wrapping add at 8 bits to avoid extra widening
+  let out_upper: UInt<8> = 8'h41 +% wrapped_upper.zext<8>();
+
+  // Lowercase shift computation: ((c - 'a') + key) % 26
+  let pos_lower_raw: UInt<10> = input_char.zext<9>() - 8'h61.zext<9>();
+  let sum_lower: UInt<11> = pos_lower_raw + key.zext<10>();
+  let wrapped_lower: UInt<6> = ((sum_lower >= 11'd26) ? (sum_lower - 11'd26) : sum_lower).trunc<6>();
+  let out_lower: UInt<8> = 8'h61 +% wrapped_lower.zext<8>();
+
+  comb
+    if is_upper
+      output_char = out_upper;
+    elsif is_lower
+      output_char = out_lower;
+    else
+      output_char = input_char;
+    end if
+  end comb
+end module caesar_cipher

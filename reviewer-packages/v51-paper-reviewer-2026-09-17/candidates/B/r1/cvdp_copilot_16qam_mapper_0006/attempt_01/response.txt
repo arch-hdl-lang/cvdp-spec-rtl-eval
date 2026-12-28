@@ -1,0 +1,8 @@
+I've implemented the combinational QAM16 demapper with interpolated-value error detection in ./qam16_demapper_interpolated.sv. Design decisions:
+
+- Parsed the packed I/Q streams assuming samples are packed MSB-first as [sample0, sample1, ...], where groups of 3 samples are (mapped0, interp, mapped1).
+- For each group, compute expected interpolated value = arithmetic average of the two mapped neighbors using IN_WIDTH+1 signed bits, compare absolute deviation against parameterized ERROR_THRESHOLD; any exceed sets error_flag.
+- Demap each mapped I and Q to 2-bit codes by nearest-region thresholds (-2,0,2) to produce 4-bit symbols (I[1:0]|Q[1:0]) and pack into bits output in the original order.
+- Purely combinational (always_comb), parameters: N (>=2, even), OUT_WIDTH=4, IN_WIDTH=3, ERROR_THRESHOLD default 1.
+
+The file compiles with Verilator lint; saved as qam16_demapper_interpolated.sv.

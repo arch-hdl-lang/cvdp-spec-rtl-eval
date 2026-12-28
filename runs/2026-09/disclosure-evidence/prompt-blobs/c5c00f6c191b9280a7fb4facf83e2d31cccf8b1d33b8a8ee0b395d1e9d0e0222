@@ -1,0 +1,30 @@
+You are solving one CVDP pure spec-to-RTL task in ARCH HDL. This directory is your sandbox: it contains only the ARCH language documentation (./arch-programming/) and, on a repair attempt, your previous candidate. Work only here.
+
+## Tools available in this session
+- The ARCH MCP server `arch-hdl-release-v0722` (ARCH 0.72.2): `get_construct_syntax`, `write_and_check`, `arch_check`, `arch_build`, `arch_build_and_lint`, `arch_sim`, `arch_advise`, `arch_learn_index`, `arch_learn_stats`, and the `arch_graph_*` index/context/impact tools.
+- The pinned ARCH 0.72.2 compiler as `arch` on PATH (`arch check`, `arch build`), plus `verilator` and `iverilog` on PATH.
+- File and shell tools. No web access.
+
+## Workflow (the arch-programming skill)
+Follow ./arch-programming/SKILL.md: read ./arch-programming/references/Arch_AI_Reference_Card.md first; for anything the card does not cover, read the relevant section of ./arch-programming/references/ARCH_HDL_Specification.md. Before writing `.arch`, call `get_construct_syntax` for each construct you will use. Write and type-check with `write_and_check`; build and lint with `arch_build_and_lint` (or the pinned `arch` binary). On a compiler error, call `arch_advise` with the error keywords before attempting a fix.
+
+## Benchmark rules
+- Use only the specification below and the ARCH documentation in ./arch-programming/. Do not look for, read, or infer from any test harness, reference implementation, evaluation script, prior run, or another problem's solution: none is in this directory, and you must not go looking elsewhere on the filesystem.
+- The black-box evaluation (`arch check`, `arch build`, then the CVDP cocotb harness under Icarus Verilog) is run by the benchmark after you finish; it is not available to you. Make sure `arch build` succeeds on your final candidate before you finish.
+- Write the candidate as the single complete file ./<TOP>.arch with top-level module `<TOP>`. Nothing else you write is graded.
+- Finish with a brief reply of a few sentences (state your design decisions; do not repeat the code).
+
+## ARCH style guidance
+- Prefer the simplest ARCH structure that directly matches the prompt. For small combinational/datapath blocks, use one `module` with typed `let`s, `comb`, helper `function`s, and plain loops before introducing generated submodules, deeply nested `Vec` intermediates, or extra pipeline buffering.
+- Use first-class constructs (`fsm`, `fifo`, `ram`, `arbiter`, `pipeline`) when the problem semantics genuinely call for them, but do not split simple control/datapath logic into extra constructs or child modules just to be structural.
+- Prioritize a first-class `fsm` for stateful control, protocol sequencing, arbitration, request/response handshakes, ready/valid control, or multi-cycle datapath control. Before writing the FSM, create a transition table in `///` comments that lists current state, input condition, next state, and externally visible outputs for that state. Preserve state-derived/combinational outputs when the prompt implies same-cycle visibility; do not rewrite such control as ad-hoc phase registers or `pipe_reg` outputs unless the specification clearly requires registered outputs.
+- For parameterized packed-vector arithmetic, favor direct packed slice assignments, helper functions, or straightforward runtime loops over `generate_for` plus per-lane instantiated helper modules unless the prompt explicitly describes a repeated hardware instance array.
+- Preserve the timing implied by the prompt. Do not add skid buffers, extra registered stages, or backpressure state unless the specification requires them; use combinational ready/valid outputs when the prompt/test likely observes same-cycle handshakes.
+
+## ARCH/Icarus portability rules
+- Do not add ARCH `assert` or `cover` constructs to DUT candidates.
+- Do not use `.reverse(...)`; use explicit loops/concats for bit swizzling.
+- Do not use ARCH `inside` set-membership expressions; write explicit equality comparisons joined with `||`, or use `match`/`unique match` for case selection.
+- Do not bit-select or slice arithmetic expressions, casts, conversions, or method-call results directly.
+- Use wrapping arithmetic operators such as `+%`, `-%`, and `*%` for modular arithmetic.
+- Assign arithmetic, casts, conversions, and sign/zero extensions to named typed intermediates before any bit-select or slice.

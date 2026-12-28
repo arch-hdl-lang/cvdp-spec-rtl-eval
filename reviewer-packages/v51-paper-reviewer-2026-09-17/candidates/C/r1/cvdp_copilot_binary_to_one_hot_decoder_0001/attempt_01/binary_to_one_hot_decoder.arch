@@ -1,0 +1,25 @@
+/// Binary-to-one-hot decoder
+/// Converts an N-bit binary value into a one-hot vector of width OUTPUT_WIDTH.
+/// If binary_in >= OUTPUT_WIDTH the output is all-zero.
+module binary_to_one_hot_decoder
+  // public parameters (exported for instantiation/configuration)
+  param BINARY_WIDTH: const = 5;
+  param OUTPUT_WIDTH: const = 32;
+
+  port binary_in: in UInt<BINARY_WIDTH>;
+  port one_hot_out: out UInt<OUTPUT_WIDTH>;
+
+  // typed zero literal sized to the output width (explicit as required by ARCH literals)
+  let zero: UInt<OUTPUT_WIDTH> = 0;
+  // widen the input to the output width for safe comparisons and onehot generation
+  let idx_u: UInt<OUTPUT_WIDTH> = binary_in.resize<OUTPUT_WIDTH>();
+
+  // combinational decode: if index is in-range, produce 1 << index; else all zeros.
+  comb
+    if idx_u >= OUTPUT_WIDTH
+      one_hot_out = zero;
+    else
+      one_hot_out = onehot(binary_in);
+    end if
+  end comb
+end module binary_to_one_hot_decoder

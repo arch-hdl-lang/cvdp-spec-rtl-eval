@@ -1,0 +1,10 @@
+I've implemented and checked gf_multiplier.arch and built the SystemVerilog output.
+
+Design decisions (brief):
+- Combinational implementation that follows the provided per-bit multiply-and-shift algorithm, unrolled for 4 bits.
+- Internal combinational wires (let) named for multiplicand and intermediate results; polynomial reduction uses 5-bit intermediates and a conditional mask to XOR with 0b10011 when the shifted MSB is set.
+- Uses replication ({N{...}}) to mask XOR contribution instead of branching, keeping the design fully combinational and Icarus-friendly.
+
+Files written:
+- ./gf_multiplier.arch (ARCH source)
+- ./gf_multiplier.sv (generated SystemVerilog)

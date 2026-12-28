@@ -1,0 +1,387 @@
+{
+  "protocol": "saved-candidates-input-only-guarded-v1",
+  "source_dataset_sha256": "ac5c303bd00990eb6dcd09f3bf73cfd8426866439ecbf52a63a18502766d4097",
+  "dataset_sha256": "d6d1d666c4bf207fedc2bedef404eb7991f6f453961d044b68b6da83d2027857",
+  "initializer_changes": [
+    {
+      "problem": "cvdp_copilot_16qam_mapper_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "6dd01a6ac9c1dd6ffd51f16c4214bc31b62e42bdebeec39b0f3d037a4933c1ea",
+      "inputs": [
+        "bits"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_16qam_mapper_0006",
+      "file": "src/harness_library.py",
+      "original_sha256": "e5bb138299c281f454628fc6fb899385b13b98ca8f32537e7352be90a4994cff",
+      "inputs": [
+        "I",
+        "Q"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_8x3_priority_encoder_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "fe476fc2e68c594c2ab0e81e81b4cfa0d2f260b7f146407d223ee52315ec5cf8",
+      "inputs": [
+        "in"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_Carry_Lookahead_Adder_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "b93bcd9de0fae029aee2fa5c4077d63b7badd24a4f0f18352864ee60ca143679",
+      "inputs": [
+        "i_A",
+        "i_B",
+        "i_Cin"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_axi_stream_upscale_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "59c029f75368b22fd01b9e7ba73df440c33171eede6363f73a49328709eaf0f5",
+      "inputs": [
+        "clk",
+        "resetn",
+        "dfmt_enable",
+        "dfmt_type",
+        "dfmt_se",
+        "s_axis_valid",
+        "s_axis_data",
+        "m_axis_ready"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_axis_joiner_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "0016d5f53bd91fde2046c9087892183d8a071c1a5357293aebadf4c7f9629615",
+      "inputs": [
+        "clk",
+        "rst",
+        "s_axis_tdata_1",
+        "s_axis_tvalid_1",
+        "s_axis_tlast_1",
+        "s_axis_tdata_2",
+        "s_axis_tvalid_2",
+        "s_axis_tlast_2",
+        "s_axis_tdata_3",
+        "s_axis_tvalid_3",
+        "s_axis_tlast_3",
+        "m_axis_tready"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_bcd_counter_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "0133720132d6a5966a76c01cf556a61e32d1e02bede1e975015fc08fafc31c6a",
+      "inputs": [
+        "clk",
+        "rst"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_bus_arbiter_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "d27787bf86d4baf419389ff44e52007803a7285a60326027951757379a608fe3",
+      "inputs": [
+        "reset",
+        "clk",
+        "req1",
+        "req2"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_cascaded_adder_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "dba507c71a190326ffaac888dd3c5bc11d018ddd8c7612e928511f276012f1e1",
+      "inputs": [
+        "clk",
+        "rst_n",
+        "i_valid",
+        "i_data"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_clock_jitter_detection_module_0003",
+      "file": "src/harness_library.py",
+      "original_sha256": "a7bf1d9bfd7deb504c289b0d3f1f1ee30c1f6cc016d02008f13ff1b41b988e76",
+      "inputs": [
+        "clk",
+        "system_clk",
+        "rst"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_dbi_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "0016d5f53bd91fde2046c9087892183d8a071c1a5357293aebadf4c7f9629615",
+      "inputs": [
+        "data_in",
+        "clk",
+        "rst_n"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_digital_stopwatch_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "cb61397bab3f41db953eb929893e3f0a47c7aeb6463e9e7f41687732c26b3852",
+      "inputs": [
+        "clk",
+        "reset",
+        "start_stop"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_load_store_unit_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "7f8ff79b421c523c33f0672ca06ada91fd89f974c1b074528cd45cc924493c49",
+      "inputs": [
+        "clk",
+        "rst_n",
+        "dmem_gnt_i",
+        "dmem_rvalid_i",
+        "dmem_rsp_rdata_i",
+        "ex_if_req_i",
+        "ex_if_we_i",
+        "ex_if_type_i",
+        "ex_if_wdata_i",
+        "ex_if_addr_base_i",
+        "ex_if_addr_offset_i"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_matrix_multiplier_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "19e80e38b93d73bd7210e70444b20f6629cb05cf3ce24d35553c876105db16bb",
+      "inputs": [
+        "matrix_a",
+        "matrix_b"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_moving_average_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "6d1489959b480a5a7fce1b1222754f267e52a964528b186a59a96f39a60b6065",
+      "inputs": [
+        "clk",
+        "reset",
+        "data_in"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_nbit_swizzling_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "9177db0ce7c76a9ccad9b4fa488f2c88bc3bc5f44b6c928693399bc816ea0ae3",
+      "inputs": [
+        "data_in",
+        "sel"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_packet_controller_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "d27787bf86d4baf419389ff44e52007803a7285a60326027951757379a608fe3",
+      "inputs": [
+        "clk",
+        "rst",
+        "rx_valid_i",
+        "rx_data_8_i",
+        "tx_done_tick_i"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_perf_counters_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "d27787bf86d4baf419389ff44e52007803a7285a60326027951757379a608fe3",
+      "inputs": [
+        "clk",
+        "reset",
+        "sw_req_i",
+        "cpu_trig_i"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_perfect_squares_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "d27787bf86d4baf419389ff44e52007803a7285a60326027951757379a608fe3",
+      "inputs": [
+        "clk",
+        "reset"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_prbs_gen_0003",
+      "file": "src/harness_library.py",
+      "original_sha256": "6d1489959b480a5a7fce1b1222754f267e52a964528b186a59a96f39a60b6065",
+      "inputs": [
+        "clk",
+        "rst",
+        "data_in"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_restoring_division_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "d27787bf86d4baf419389ff44e52007803a7285a60326027951757379a608fe3",
+      "inputs": [
+        "clk",
+        "rst",
+        "start",
+        "dividend",
+        "divisor"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_sync_lifo_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "cc88618cb44bb66c411c6633f71aca27bacac76b552382ae8403f47e699eeadd",
+      "inputs": [
+        "clock",
+        "reset",
+        "write_en",
+        "read_en",
+        "data_in"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_ttc_lite_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "0133720132d6a5966a76c01cf556a61e32d1e02bede1e975015fc08fafc31c6a",
+      "inputs": [
+        "clk",
+        "reset",
+        "axi_addr",
+        "axi_wdata",
+        "axi_write_en",
+        "axi_read_en"
+      ]
+    },
+    {
+      "problem": "cvdp_copilot_vending_machine_0001",
+      "file": "src/harness_library.py",
+      "original_sha256": "cb61397bab3f41db953eb929893e3f0a47c7aeb6463e9e7f41687732c26b3852",
+      "inputs": [
+        "clk",
+        "rst",
+        "item_button",
+        "item_selected",
+        "coin_input",
+        "cancel"
+      ]
+    }
+  ],
+  "source_hashes": {
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_16qam_mapper_0001/attempt_01/qam16_mapper_interpolated.arch": "d776e2e5a6c5b45dbcb2eb5d0534374281afd5f0c51e1bfc30c3b6a994d01f1d",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_16qam_mapper_0006/attempt_02/qam16_demapper_interpolated.arch": "cd80fbf376619a4ae394c7aa4873249ad7c7667b074e8178c4e2c04523175d81",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_64b66b_encoder_0001/attempt_01/encoder_64b66b.arch": "01c4fcb59add947af18d07eeea3027c2d193df6dbe04f60e1dfb9daef0fb04a0",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_8x3_priority_encoder_0001/attempt_01/priority_encoder_8x3.arch": "12e13b81f01b9a99e274f9da845c4bcf89ac6edbc018582acb60039688629684",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_Carry_Lookahead_Adder_0001/attempt_01/GP.arch": "c07ccc5de395cea3ad2520b416e3e5c1037c1b7172039bbfbaa233ae6be369d1",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_GFCM_0001/attempt_02/glitch_free_mux.arch": "e0406ea4168f35d04b648bcb53cd690d065c300af835803878dae7df6feea57c",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_axi_stream_upscale_0001/attempt_03/axis_upscale.arch": "ba925b60f802ede71e57e7cbab7eaa842c3107e6f159a934cf145cfaec6c334a",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_axis_joiner_0001/attempt_01/axis_joiner.arch": "96538d7b9c38ea1f2be7353e0204b1bb1be6b559626e41d83e286451760950d4",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_bcd_counter_0001/attempt_01/bcd_counter.arch": "b210b4b6881dd6823c81de4ccc88fe2984d91fe7659a1b01ed0992338fecccc6",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_binary_to_one_hot_decoder_0001/attempt_01/binary_to_one_hot_decoder.arch": "7bac2b1b7cc7ca841f2ba5b3aeaaa4bb62fae61fc1b318d8979669ba94651090",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_bus_arbiter_0001/attempt_02/cvdp_copilot_bus_arbiter.arch": "997735840bb0185ba5054401538c4291dbbda07ddda3c6d1f8354b35448e6364",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_caesar_cipher_0001/attempt_01/caesar_cipher.arch": "0ea93594c1f9b9943c4b83b581b724bebbc4df49d899f25651e25f9367e87181",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_car_parking_management_0001/attempt_01/car_parking_system.arch": "31ebd72e864787d45f533b50a284060df96ac5a1bab79bf9db7b41735cad6b38",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_cascaded_adder_0001/attempt_01/cascaded_adder.arch": "2f59858f7e395e13c0ed1ca3d924cb101029495cc8abe007a75eb686bda6c5fd",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_clock_divider_0003/attempt_01/clock_divider.arch": "98d1598e938e8cbf499336c7ac0f7f10b3380cb904721fee75e82c5f401baa33",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_clock_jitter_detection_module_0003/attempt_05/clock_jitter_detection_module.arch": "b9f39cac46706a5c45963485b4da2969eae2ad83a570026bd7d420ded65c757b",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_comparator_0001/attempt_01/signed_unsigned_comparator.arch": "498445011326ea01a2115d20e12f2cd7f4848511057d9c6372eebb59e6cb5bfd",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_complex_multiplier_0001/attempt_01/complex_multiplier.arch": "1980598d8674b70b9e81a1ad051280a6218796fbf9e253bd12ca9897ab2ab789",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_convolutional_encoder_0001/attempt_02/convolutional_encoder.arch": "bd538c229faef6f86690808d01dad607941bb318a642b8b06415f3b4d6358d7c",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_data_bus_controller_0001/attempt_02/data_bus_controller.arch": "2ab295a77d704babc9ab66555a1caa48744b7ddf7129cc1880cf47ef7732d4fa",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_data_width_converter_0003/attempt_01/data_width_converter.arch": "5bcca857f81b5c3817aecaea4c5f999b0c3de4d1afe7ab32b535c300792dc36e",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_dbi_0001/attempt_01/dbi_enc.arch": "1730cdaef9903cd0669c552d35fedf820222dd2a97add7bbf2c578ca34cf88f7",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_decode_firstbit_0001/attempt_03/cvdp_copilot_decode_firstbit.arch": "2fe798d3b178f7d1c2c1439553965c7b3bcf745fbdb58f5f14da3b62eab91f66",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_digital_dice_roller_0001/attempt_03/digital_dice_roller.arch": "741653a1c467fcea70aed1657631ac3da2331656847ca24e189d1715b6cfe33e",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_digital_stopwatch_0001/attempt_01/dig_stopwatch.arch": "4cc8cc5d3cd660fb4fb32e3b8d98b12944930390e94cbb46cecc81f5ed2d35c9",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_edge_detector_0001/attempt_01/sync_pos_neg_edge_detector.arch": "d2662b23a34784cbb6d5adb454991958e842afed99f6655b6a51484b4b5283af",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_factorial_0001/attempt_01/factorial.arch": "21f506b1b06741964679848f86f5fe28256d357fc008ef2904f1713ada4c5389",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_fibonacci_series_0001/attempt_03/fibonacci_series.arch": "56ce80b3732c9c14817820e850529048a9f9f0d5ea93be9d21712a96d193aa0b",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_gf_multiplier_0001/attempt_01/gf_multiplier.arch": "85924102d97ff1eabb51351569e12e90458beed3362fd2a02baf696ed532b42f",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_hebbian_rule_0017/attempt_05/hebb_gates.arch": "25788bc33a94c8cb893d11bb09f0c3a6f40a3f7c6220f5a77c0d1f4eb7f5cc90",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_load_store_unit_0001/attempt_03/load_store_unit.arch": "619ec5db5d180ba3d3c5806f7f7ea69f242dd5930492ea06480df58a33cf7219",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_matrix_multiplier_0001/attempt_01/matrix_multiplier.arch": "db8660868c261ccfe05b2b302176a5c09ea8086e18ece2bfcd6ebddcf15e846e",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_morse_code_0001/attempt_01/morse_encoder.arch": "6ce1b0d8938911b31e508c9a33d49790e4cd11f87da48075679cfa00377e152b",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_moving_average_0001/attempt_01/moving_average.arch": "e3c0ed7c013f7080e4c2d9dd855543b3e983756483111a6674b5740a9889bfb8",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_nbit_swizzling_0001/attempt_01/nbit_swizzling.arch": "77ea2007d899baf151cd4baeba066aa9e903223b0ca917354a3a8c7be93ce189",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_packet_controller_0001/attempt_01/packet_controller.arch": "8586c8f4e54a99a31292f2bb613dab38c0a1dabdeb4d659c9a965d3aa7f275b6",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_palindrome_3b_0002/attempt_01/palindrome_detect.arch": "3662339e34ee62cf2e7c76b40099551db78631ab3cd6ec0a32cfcb160ad62a24",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_perceptron_0001/attempt_01/perceptron_gates.arch": "dd8b6904f484062557b16fbdda7364a98ffba7d0ae10ac78e3a1f5d38f178d83",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_perf_counters_0001/attempt_05/cvdp_copilot_perf_counters.arch": "b8efb0ddd3cfb224d882f8aa8b721dbf12a55a9e20b7de21be64dbb17e32a6f8",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_perfect_squares_0001/attempt_01/perfect_squares_generator.arch": "efcecf2fdd082d556e7424555b73587d43b6b487dce9d2a6396577125d9dddca",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_prbs_gen_0003/attempt_02/cvdp_prbs_gen.arch": "ad860b9fccca16d7a16f309fc6dd85e03a5016e12a4d7ee1278fb2515975a1d1",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_restoring_division_0001/attempt_02/restoring_division.arch": "4596c1c83acc8a85d29f67418992ed4d9995e6e10b470cc578493801b6eb7fcd",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_reverse_bits_0001/attempt_01/reverse_bits.arch": "4eafa06fe7a399ee518899bf94f53bba20e15553475a90b01c096900e7b5fbeb",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_sequencial_binary_to_one_hot_decoder_0001/attempt_01/binary_to_one_hot_decoder_sequential.arch": "f338d3abe9faf4c0142fbcf1c6e2895c8da34902dc7853535a11dbfb9f8e1f1d",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_static_branch_predict_0001/attempt_03/static_branch_predict.arch": "a8b15e0afff2cba2cf7fbbe0e67fb2acac6c2555f3976147e1b26bd8987d7628",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_sync_lifo_0001/attempt_01/sync_lifo.arch": "a4a4395daabf9df50bc82311cf3afc822d2b8ea3c98611657001af70ae9c9526",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_thermostat_0001/attempt_01/thermostat.arch": "16e26fdc349e6892946030df7b245c27f34631a30808ff00eeee0047c09ad366",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_ttc_lite_0001/attempt_03/ttc_counter_lite.arch": "469f6a41a8b8f78b3768966413f197b2a80cdc54d0e4637b8333a8386299df71",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_unpacker_one_hot_0001/attempt_01/unpack_one_hot.arch": "2c0797d87ea9bc89991b0eb359e05e9b21ecd5c3e36f1484f47ec91138edd741",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-full/run2/cvdp_copilot_vending_machine_0001/attempt_05/vending_machine.arch": "6998117446a8ce0b3ccf5500ccb658b0a2b9096c41547bd612f27b73a71f2122",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_16qam_mapper_0001/attempt_01/qam16_mapper_interpolated.arch": "35b864a7d2ff2e5caa81e2935d0fbe47aadaea6f34c874196d136eb49240bae0",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_16qam_mapper_0006/attempt_02/qam16_demapper_interpolated.arch": "4dfe748af46aeb91d1f80090bcb2082bb38ca4ebebbcd3193e9a3a111ed3508e",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_64b66b_encoder_0001/attempt_01/encoder_64b66b.arch": "fae8a9adbc349f8c42dc410cb3177cb3ad5d107f33feb6ba87a283ebae22360d",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_8x3_priority_encoder_0001/attempt_01/priority_encoder_8x3.arch": "25e28886d29ea5dd1c2de25a0863f109feab3d749d54f28dcc9680ad8ff2c4bd",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_Carry_Lookahead_Adder_0001/attempt_01/GP.arch": "57b44fcdb0b5e90bf88bc28870f597d40725d829b66118a65897c14857a16b62",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_GFCM_0001/attempt_01/glitch_free_mux.arch": "0b38d31ef7cda2439dd95bac1d098541e51cd0e531c6ed7483e6feaa4b12daaf",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_axi_stream_upscale_0001/attempt_03/axis_upscale.arch": "88942f507b181f4231586b2f5fd3f0cd043d00379b849f2f540e5551f09d2589",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_axis_joiner_0001/attempt_01/axis_joiner.arch": "5f172b40d5bc7b71c47c0b3ab721ad27cf3057d7360c32440de333580e960d62",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_bcd_counter_0001/attempt_01/bcd_counter.arch": "d283f11d0cb050720096130710df5e1a45c67b0245d7184c073c298f61b331fa",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_binary_to_one_hot_decoder_0001/attempt_01/binary_to_one_hot_decoder.arch": "0f8cfc59bc5e98fb5d796b8597c4bf254a1a853168a724c489871ab84d0d6a72",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_bus_arbiter_0001/attempt_02/cvdp_copilot_bus_arbiter.arch": "1c4c9944dc561184be5395f819e678a41ad3da0e2a090c981c94dd32234c3cde",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_caesar_cipher_0001/attempt_01/caesar_cipher.arch": "9692db4363e54de63649e631bb5a90bdeaf5109d1beb5dfbeb4af90ca9662edf",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_car_parking_management_0001/attempt_01/car_parking_system.arch": "cadd2f04b2c3d1a3856484afb19f457c8341159625804161ce7f37d948a6a5c7",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_cascaded_adder_0001/attempt_01/cascaded_adder.arch": "f5a40ec1220ff11d1eb44788b972f33089ecf9a44df52e1a643a40732fd11012",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_clock_divider_0003/attempt_01/clock_divider.arch": "b4c2b5923c56c3eaf44457c6f3c70ffc7f97f15bb131304d4632000b9ee4e2c5",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_clock_jitter_detection_module_0003/attempt_05/clock_jitter_detection_module.arch": "395826fc156ba42ac9cc8242c7a91759b683a265cd75dc74a4c0fabf77f24ed5",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_comparator_0001/attempt_01/signed_unsigned_comparator.arch": "463b27530665b1dc7ed26587eeb82ff9f1b4b8ab2fb770e6f73a604bc2e87c24",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_complex_multiplier_0001/attempt_01/complex_multiplier.arch": "0e904b4646837c8e7b06cdd89e864f9477669cb87d744f194b6cdc55859c3a60",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_convolutional_encoder_0001/attempt_02/convolutional_encoder.arch": "84210747bbb98f13f241c3f85d6305e962e73c78cf08428714ddf52d845e73c9",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_data_bus_controller_0001/attempt_02/data_bus_controller.arch": "820fcdb0f596180696b3b74da8caed7a90733609e675a08e2181a3471dec438e",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_data_width_converter_0003/attempt_01/data_width_converter.arch": "17c74bdcfd999533c403c5c63d16e9511a474a48163c8cb1090e42636333cd3e",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_dbi_0001/attempt_01/dbi_enc.arch": "2eaa7ab5d59e07432a6d9a4a59a9ad229d84fed7fa827ee44c7144b5674bf61b",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_decode_firstbit_0001/attempt_03/cvdp_copilot_decode_firstbit.arch": "f1691a8f44987ea46a0fb5e672f7148dcc2101796df00208de2c62d84926979d",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_digital_dice_roller_0001/attempt_03/digital_dice_roller.arch": "7a59c1d368b14fcc9b60a2168bf6d358d13b49b82ccce8c305c3076642738844",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_digital_stopwatch_0001/attempt_01/dig_stopwatch.arch": "d6acf91e1ff38f85f63981941933a28684aa713aff2801d2e688c2f53db19170",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_edge_detector_0001/attempt_01/sync_pos_neg_edge_detector.arch": "daaeccd6bbd341ec41f29912946bd80c847fb6c820608ddc2ab61a8ffd502fdb",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_factorial_0001/attempt_01/factorial.arch": "05a65935a2d2c059b274b8c33277ecbca54dd988005ab2ea3659f5f74b1bd1ed",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_fibonacci_series_0001/attempt_03/fibonacci_series.arch": "0a5e213f564aa2ba4effd3462f17cb277864206e4b4b90bd3c11f61b88291b1a",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_gf_multiplier_0001/attempt_01/gf_multiplier.arch": "2c00524bd61e7e49de56cb7cea0e0510fd9343fd95f1b7a42bc7c328541b69e3",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_hebbian_rule_0017/attempt_01/hebb_gates.arch": "4997cd79017ebc7432df794ecc70a278956cbb05b3400b17208a5df3ea947e1d",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_load_store_unit_0001/attempt_02/load_store_unit.arch": "cab2354d6907aa94015ae4db4f481433dbc9a147eef8add6bb6573cf55b3f639",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_matrix_multiplier_0001/attempt_01/matrix_multiplier.arch": "50fe0a4a98113a0723733187224800fbd6a094cc6f8eb1a30d086d05e0879472",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_morse_code_0001/attempt_01/morse_encoder.arch": "581d167969b18e21ed3d938ae49b8c53ab5c97e947a12eb22020db51a0c89977",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_moving_average_0001/attempt_01/moving_average.arch": "88055181684d6d23f4871f0c6b7e3f2566882f2c2038bc0eff9b8c05f743ad6c",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_nbit_swizzling_0001/attempt_01/nbit_swizzling.arch": "cd47ff2af99a435191ca9a2d22fe0dddf85bc41acba2ef044c6d92031feec281",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_packet_controller_0001/attempt_01/packet_controller.arch": "58ffd7a80716179331418d82fa7a12e10e998532cf44fb17dda818052c9bddd5",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_palindrome_3b_0002/attempt_01/palindrome_detect.arch": "388242d6e4768d719f7737e2845b3a971830ab5baec1950059a274d6a007c69d",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_perceptron_0001/attempt_01/perceptron_gates.arch": "c8a3dd5347d4d0e25257b6af97682b7acead5dc476aa3c76204148b972b218c3",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_perf_counters_0001/attempt_03/cvdp_copilot_perf_counters.arch": "4bb3fb986031ad1d543723f54a729c3db4274c622bad1ed5537ae70b059a8e48",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_perfect_squares_0001/attempt_01/perfect_squares_generator.arch": "82539602db7aef7a6edbedf8b18e07c39cd4c723bef9f0699538e26879268a84",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_prbs_gen_0003/attempt_02/cvdp_prbs_gen.arch": "c02d2e5d80e32b2aa4cb0b51dbc6f09f13c525427c951bfa189f5b97ee505a7d",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_restoring_division_0001/attempt_05/restoring_division.arch": "fd5c0bb7c45d795b57447210290417ef76852739b42ac9e5e5aee7ebee82be17",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_reverse_bits_0001/attempt_01/reverse_bits.arch": "745fd6722cb1b94cff30fd2b25962641f03ef9972034a00aaa9e61b0230e2367",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_sequencial_binary_to_one_hot_decoder_0001/attempt_01/binary_to_one_hot_decoder_sequential.arch": "c1d9870e826d549872c0fda3e61f9fcb558ce06ddc958fb182fadedef65ca02f",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_static_branch_predict_0001/attempt_03/static_branch_predict.arch": "b8a47580e84ab3433e3823b51bef69e12aaa4230295a122b37c99772d8ae4d18",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_sync_lifo_0001/attempt_01/sync_lifo.arch": "c2ce1fa311bd3b7b7bbef5b5bb6f53ad480d8ed3eadcb13932ea7cfae6699913",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_thermostat_0001/attempt_01/thermostat.arch": "fb7f6e67bda16f5b9b262cb68253f2bf45cc0a898ee18e0eee85471a3d1b767b",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_ttc_lite_0001/attempt_03/ttc_counter_lite.arch": "171be10d23e59cf207d65112497e0870f20a126742299bb2a620e414e14ff9f7",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_unpacker_one_hot_0001/attempt_01/unpack_one_hot.arch": "f876697ff31037257269e7c29a504bbecdc7cfee66f5a8bacdb1c3a98169ff4c",
+    "/private/tmp/task5-codex-gpt55-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/arch-noretrieval/run1/cvdp_copilot_vending_machine_0001/attempt_05/vending_machine.arch": "24ec43122ac927073a7288b4a8cf20da997664eef2eedaca3667adbdefd02b0a"
+  },
+  "model_calls": 0,
+  "historical_scores_modified": false,
+  "guard": true,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ]
+}

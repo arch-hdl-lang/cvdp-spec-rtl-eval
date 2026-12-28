@@ -1,0 +1,43 @@
+/// moving_average.arch
+/// ARCH HDL implementation: moving average over the last 8 unsigned 12-bit samples.
+/// - Synchronous design, clocked on rising edge of `clk`, synchronous active-high `reset`.
+/// - Maintains a circular buffer of depth 8, a running 16-bit sum, and a 3-bit write pointer.
+/// - On every clock: subtract oldest sample, add new sample, store new sample, advance pointer.
+/// - Output is integer average = sum / 8 (right shift by 3). During the first 0..7 cycles
+///   after reset the buffer contains zeros, so the output equals (sum_of_available_samples)/8
+///   as required by the specification.
+module moving_average
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Sync, High>;
+  port data_in: in UInt<12>;
+  port data_out: out UInt<12>;
+
+  // Storage: circular buffer of 8 entries, 12 bits each
+  reg buffer: Vec<UInt<12>, 8> reset reset => 0;
+
+  // Running sum: needs to hold up to 8 * 4095 = 32760 → 16 bits is safe
+  reg sum_r: UInt<16> reset reset => 0;
+
+  // Write pointer (3 bits to index 0..7)
+  reg ptr: UInt<3> reset reset => 0;
+
+  // Combinational view of the oldest value at the current pointer
+  let oldest: UInt<12> = buffer[ptr];
+
+  default seq on clk rising;
+
+  seq
+    // Update running sum: add new sample, subtract the oldest stored sample
+    sum_r <= sum_r +% data_in -% oldest;
+
+    // Overwrite oldest entry with the new input
+    buffer[ptr] <= data_in;
+
+    // Advance pointer modulo 8
+    ptr <= ptr +% 1;
+  end seq
+
+  // Output: integer average = sum / 8 (right shift by 3). Truncate to 12 bits.
+  let data_out = (sum_r >> 3).trunc<12>();
+
+end module moving_average

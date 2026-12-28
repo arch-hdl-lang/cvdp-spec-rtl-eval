@@ -1,0 +1,180 @@
+//! ---
+//! spec_md: doc/specs/packet_controller.md
+//! tags: [packet_controller, fsm, checksum, serial]
+//! refs:
+//!   - "Spec: cvdp_copilot_packet_controller_0001"
+//! ---
+//!
+//! Packet controller: receives 8-byte request packets (header 0xBACD), validates
+//! a zero-sum (mod 256) checksum, computes a 16-bit result (add/sub) and emits a
+//! 5-byte response (header 0xABCD, result[15:0], checksum) when valid.
+
+/// Top-level packet controller FSM.
+/// Receives RX byte strobe, accumulates 8-byte requests, validates header and
+/// checksum, computes result, and transmits a 5-byte response synchronized to
+/// tx_done_tick_i.
+
+fsm packet_controller
+  port clk: in Clock<SysDomain>;                 // system clock (rising-edge sampled)
+  port rst: in Reset<Async>;                      // active-high asynchronous reset
+
+  port rx_valid_i: in Bool;          // incoming-byte strobe
+  port rx_data_8_i: in UInt<8>;
+
+  port tx_done_tick_i: in Bool;      // transmission-byte-complete strobe
+  port tx_start_o: out Bool;         // high while transmitting
+  port tx_data_8_o: out UInt<8>;
+
+  // Parameters and local widths
+  local param RX_LEN: const = 8;
+  local param RESP_LEN: const = 5;
+  local param COUNT_W: const = $clog2(RX_LEN);
+  local param RESP_COUNT_W: const = $clog2(RESP_LEN);
+
+  // Receive buffer and counters (explicit reset)
+  reg rx_buf: Vec<UInt<8>, RX_LEN> reset rst => 0;
+  reg rx_count: UInt<COUNT_W> reset rst => 0;
+  reg sum_r: UInt<12> reset rst => 0;               // wide enough to accumulate 8 bytes
+
+  // Response datapath
+  reg resp_bytes: Vec<UInt<8>, RESP_LEN> reset rst => 0;
+  reg resp_index: UInt<RESP_COUNT_W> reset rst => 0;
+  reg result_r: UInt<16> reset rst => 0;
+  reg transmitting: Bool reset rst => false;
+
+  // Typed local constants to avoid width-expansion warnings in SV
+  let RX_LAST: UInt<COUNT_W> = 7;    // RX_LEN - 1 == 7
+  let RESP_LAST: UInt<RESP_COUNT_W> = 4; // RESP_LEN - 1 == 4
+
+  // Helper combinational views
+  let header_ok: Bool = {rx_buf[0], rx_buf[1]} == 16'hBACD;
+  let checksum_ok: Bool = sum_r[7:0] == 0;
+
+  // Pre-computed response byte expressions (combinational)
+  let resp0: UInt<8> = 8'hAB;
+  let resp1: UInt<8> = 8'hCD;
+  let resp2: UInt<8> = result_r[15:8];
+  let resp3: UInt<8> = result_r[7:0];
+  let resp_sum_wide: UInt<12> = resp0.zext<12>() +% resp1.zext<12>() +% resp2.zext<12>() +% resp3.zext<12>();
+  let resp_sum8: UInt<8> = resp_sum_wide[7:0];
+  let zero8: UInt<8> = 0;
+  let resp_ck: UInt<8> = zero8 -% resp_sum8;   // wrapping subtraction yields two's complement
+
+  // FSM states
+  state [S_IDLE, S_GOT_8_BYTES, S_RECV_CHECKSUM, S_BUILD_RESPONSE, S_SEND_FIRST_BYTE, S_RESPONSE_READY]
+  default state S_IDLE;
+
+  // Default comb outputs
+  default
+    comb
+      tx_start_o = false;
+      tx_data_8_o = 0;
+    end comb
+  end default
+
+  state S_IDLE
+    comb
+      tx_start_o = false;
+    end comb
+
+    seq on clk rising
+      if rx_valid_i
+        rx_buf[rx_count] <= rx_data_8_i;
+        sum_r <= sum_r +% rx_data_8_i.zext<12>();
+        rx_count <= rx_count +% 1;
+      end if
+    end seq
+
+    // transition when buffer full (sampled either on this cycle or next)
+    -> S_GOT_8_BYTES when rx_count == RX_LAST and rx_valid_i;
+  end state S_IDLE
+
+  state S_GOT_8_BYTES
+    comb
+    end comb
+
+    // immediately evaluate checks
+    -> S_RECV_CHECKSUM when true;
+  end state S_GOT_8_BYTES
+
+  state S_RECV_CHECKSUM
+    comb
+      tx_start_o = false;
+    end comb
+
+    seq on clk rising
+      // keep housekeeping in registers; transitions below are separate
+      sum_r <= sum_r; // no-op preserve
+    end seq
+
+    -> S_BUILD_RESPONSE when header_ok and checksum_ok;
+    -> S_IDLE when not (header_ok and checksum_ok);
+  end state S_RECV_CHECKSUM
+
+  state S_BUILD_RESPONSE
+    comb
+      tx_start_o = false;
+    end comb
+
+    seq on clk rising
+      // compute result and register it
+      if rx_buf[6] == 8'h00
+        result_r <= {rx_buf[2], rx_buf[3]} +% {rx_buf[4], rx_buf[5]};
+      elsif rx_buf[6] == 8'h01
+        result_r <= {rx_buf[2], rx_buf[3]} -% {rx_buf[4], rx_buf[5]};
+      else
+        result_r <= 0;
+      end if
+
+      // assign response bytes (use registered copies)
+      resp_bytes[0] <= resp0;
+      resp_bytes[1] <= resp1;
+      resp_bytes[2] <= resp2;
+      resp_bytes[3] <= resp3;
+      resp_bytes[4] <= resp_ck;
+
+      resp_index <= 0;
+      transmitting <= true;
+    end seq
+
+    -> S_SEND_FIRST_BYTE when true;
+  end state S_BUILD_RESPONSE
+
+  state S_SEND_FIRST_BYTE
+    comb
+      tx_start_o = transmitting;
+      tx_data_8_o = resp_bytes[resp_index];
+    end comb
+
+    seq on clk rising
+      if tx_done_tick_i
+        resp_index <= resp_index +% 1;
+      end if
+    end seq
+
+    -> S_RESPONSE_READY when tx_done_tick_i;
+  end state S_SEND_FIRST_BYTE
+
+  state S_RESPONSE_READY
+    comb
+      tx_start_o = transmitting;
+      tx_data_8_o = resp_bytes[resp_index];
+    end comb
+
+    seq on clk rising
+      if tx_done_tick_i
+        if resp_index == RESP_LAST
+          transmitting <= false;
+          resp_index <= 0;
+          sum_r <= 0;
+          rx_count <= 0;
+        else
+          resp_index <= resp_index +% 1;
+        end if
+      end if
+    end seq
+
+    -> S_IDLE when tx_done_tick_i and resp_index == RESP_LAST;
+  end state S_RESPONSE_READY
+
+end fsm packet_controller

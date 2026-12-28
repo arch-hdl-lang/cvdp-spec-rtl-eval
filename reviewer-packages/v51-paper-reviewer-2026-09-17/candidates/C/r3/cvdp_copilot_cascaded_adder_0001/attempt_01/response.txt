@@ -1,0 +1,3 @@
+I've created cascaded_adder.arch, checked it with the ARCH compiler, built cascaded_adder.sv, and linted it with Verilator.
+
+Design decisions: two-stage registered pipeline to provide the required two-cycle latency (one cycle to register inputs, one cycle to register the computed sum). The flattened input is sliced per-element in a loop, each element zero-extended into an accumulator sized to avoid overflow (output width = IN_DATA_WIDTH + $clog2(IN_DATA_NS)). Asynchronous active-low reset (rst_n) clears internal registers and the registered outputs.

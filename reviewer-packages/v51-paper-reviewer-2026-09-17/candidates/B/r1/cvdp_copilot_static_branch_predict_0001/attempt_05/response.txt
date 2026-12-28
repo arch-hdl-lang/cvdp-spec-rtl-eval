@@ -1,0 +1,5 @@
+Hypothesis: the simulator error was an OverflowError assigning large testbench integers into a 5-bit port named register_addr_i. The harness drives a wider value; my previous candidate declared register_addr_i as 5 bits which caused the overflow. Fix: widen register_addr_i to 32 bits (ignored by the predictor) so the harness can safely drive it.
+
+Reset check: the design is purely combinational per spec and has no reset port — this matches the specification.
+
+What I changed: widened the optional input register_addr_i from 5 to 32 bits; otherwise logic unchanged. I verified the file lints with Verilator (--lint-only -Wall) and compiles with Icarus (iverilog -g2012).

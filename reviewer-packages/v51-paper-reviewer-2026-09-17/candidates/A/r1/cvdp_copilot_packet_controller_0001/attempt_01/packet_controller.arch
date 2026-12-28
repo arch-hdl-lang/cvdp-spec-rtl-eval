@@ -1,0 +1,177 @@
+//! ---
+//! spec_md: doc/specs/packet_controller.md
+//! tags: [packet, fsm, checksum, uart-like]
+//! refs: []
+//! ---
+//!
+//! Packet controller FSM: receives fixed 8-byte request packets, validates header and checksum,
+//! computes a 16-bit response (add/sub based on opcode), and sends a 5-byte response with checksum.
+
+/// Packet controller top-level FSM. Receives 8-byte request packets and transmits 5-byte responses.
+fsm packet_controller
+  //! Handles RX byte strobes, validates packets with header 0xBACD and zero-sum checksum,
+  //! computes result (add/sub) and emits response with header 0xABCD and corrective checksum.
+
+  port clk:            in Clock<SysDomain>;
+  port rst:            in Reset<Async>;
+  port rx_valid_i:     in Bool;
+  port rx_data_8_i:    in UInt<8>;
+  port tx_done_tick_i: in Bool;
+
+  port tx_start_o:     out Bool;
+  port tx_data_8_o:    out UInt<8>;
+
+  // capture buffer bytes (b0..b7)
+  reg cnt_r:    UInt<4> reset rst => 0;
+  reg b0:       UInt<8> reset rst => 0;
+  reg b1:       UInt<8> reset rst => 0;
+  reg b2:       UInt<8> reset rst => 0;
+  reg b3:       UInt<8> reset rst => 0;
+  reg b4:       UInt<8> reset rst => 0;
+  reg b5:       UInt<8> reset rst => 0;
+  reg b6:       UInt<8> reset rst => 0;
+  reg b7:       UInt<8> reset rst => 0;
+
+  // response registers
+  reg resp0_r:  UInt<8> reset rst => 0;
+  reg resp1_r:  UInt<8> reset rst => 0;
+  reg resp2_r:  UInt<8> reset rst => 0;
+  reg resp3_r:  UInt<8> reset rst => 0;
+  reg resp4_r:  UInt<8> reset rst => 0; // checksum
+  reg resp_idx_r: UInt<3> reset rst => 0;
+
+  // TX control regs
+  reg tx_active_r: Bool reset rst => false;
+  reg tx_data_r:   UInt<8> reset rst => 0;
+
+  // decoded/derived wires
+  let header16: UInt<16> = {b0, b1};
+  let num1: UInt<16>    = {b2, b3};
+  let num2: UInt<16>    = {b4, b5};
+  let opcode: UInt<8>   = b6;
+  let recv_sum8: UInt<8> = b0 +% b1 +% b2 +% b3 +% b4 +% b5 +% b6 +% b7;
+
+  // pre-declared combinational helpers (FSM scope)
+  let header_ok: Bool = header16 == 16'hBACD;
+  let checksum_ok: Bool = recv_sum8 == 8'h00;
+
+  let add_res: UInt<16> = num1 +% num2;
+  let sub_res: UInt<16> = num1 -% num2;
+  let result16: UInt<16> = (opcode == 8'h00) ? add_res : (opcode == 8'h01) ? sub_res : 16'h0000;
+
+  let resp_hdr_hi: UInt<8> = 16'hABCD[15:8];
+  let resp_hdr_lo: UInt<8> = 16'hABCD[7:0];
+  let resp_res_hi: UInt<8> = result16[15:8];
+  let resp_res_lo: UInt<8> = result16[7:0];
+  let resp_sum8: UInt<8> = resp_hdr_hi +% resp_hdr_lo +% resp_res_hi +% resp_res_lo;
+  let resp_checksum: UInt<8> = 0 -% resp_sum8; // makes overall sum == 0
+
+  let next_idx: UInt<3> = resp_idx_r +% 1;
+
+  // default outputs and defaults
+  default
+    comb
+      tx_start_o = tx_active_r;
+      tx_data_8_o = tx_data_r;
+    end comb
+  end default
+
+  state [S_IDLE, S_GOT_8_BYTES, S_RECV_CHECKSUM, S_BUILD_RESPONSE, S_SEND_FIRST_BYTE, S_RESPONSE_READY]
+  default state S_IDLE;
+
+  state S_IDLE
+    // collect bytes on rx_valid_i; when the 8th byte is received, go to S_GOT_8_BYTES
+    seq on clk rising
+      if rx_valid_i
+        unique match cnt_r
+          0 => b0 <= rx_data_8_i;
+          1 => b1 <= rx_data_8_i;
+          2 => b2 <= rx_data_8_i;
+          3 => b3 <= rx_data_8_i;
+          4 => b4 <= rx_data_8_i;
+          5 => b5 <= rx_data_8_i;
+          6 => b6 <= rx_data_8_i;
+          7 => b7 <= rx_data_8_i;
+        end match
+        cnt_r <= cnt_r +% 1;
+      end if
+    end seq
+
+    // transition when the 8th byte is being captured (cnt_r == 7 and rx_valid_i)
+    -> S_GOT_8_BYTES when (cnt_r == 7) && rx_valid_i;
+  end state S_IDLE
+
+  state S_GOT_8_BYTES
+    // proceed to explicit checksum validation state
+    -> S_RECV_CHECKSUM;
+  end state S_GOT_8_BYTES
+
+  state S_RECV_CHECKSUM
+    // If both header and checksum OK, build response; otherwise reset to S_IDLE
+    -> S_BUILD_RESPONSE when header_ok && checksum_ok;
+    -> S_IDLE when not (header_ok && checksum_ok);
+
+    // clear counter when returning to idle on invalid packet
+    seq on clk rising
+      if not (header_ok && checksum_ok)
+        cnt_r <= 0;
+      end if
+    end seq
+  end state S_RECV_CHECKSUM
+
+  state S_BUILD_RESPONSE
+    // latch response bytes into regs so the send states drive stable values
+    seq on clk rising
+      resp0_r <= resp_hdr_hi;
+      resp1_r <= resp_hdr_lo;
+      resp2_r <= resp_res_hi;
+      resp3_r <= resp_res_lo;
+      resp4_r <= resp_checksum;
+    end seq
+
+    -> S_SEND_FIRST_BYTE;
+  end state S_BUILD_RESPONSE
+
+  state S_SEND_FIRST_BYTE
+    // initialize transmit index and enable tx; set first byte
+    seq on clk rising
+      resp_idx_r <= 0;
+      tx_active_r <= true;
+      tx_data_r <= resp0_r;
+    end seq
+    -> S_RESPONSE_READY;
+  end state S_SEND_FIRST_BYTE
+
+  state S_RESPONSE_READY
+    // on each transmit-done tick, advance or finish
+    seq on clk rising
+      if tx_done_tick_i && tx_active_r
+        if resp_idx_r == 4
+          // completed last byte
+          tx_active_r <= false;
+          resp_idx_r <= 0;
+          // clear buffer count so new packet can start fresh
+          cnt_r <= 0;
+        else
+          // advance to next byte and present it
+          resp_idx_r <= resp_idx_r +% 1;
+          if next_idx == 1
+            tx_data_r <= resp1_r;
+          elsif next_idx == 2
+            tx_data_r <= resp2_r;
+          elsif next_idx == 3
+            tx_data_r <= resp3_r;
+          elsif next_idx == 4
+            tx_data_r <= resp4_r;
+          else
+            tx_data_r <= resp1_r;
+          end if
+        end if
+      end if
+    end seq
+
+    // once finished, return to idle
+    -> S_IDLE when not tx_active_r;
+  end state S_RESPONSE_READY
+
+end fsm packet_controller

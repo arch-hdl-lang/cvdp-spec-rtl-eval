@@ -1,0 +1,34 @@
+module sync_pos_neg_edge_detector (
+  input logic i_clk,
+  input logic i_rstb,
+  input logic i_detection_signal,
+  output logic o_positive_edge_detected,
+  output logic o_negative_edge_detected
+);
+
+  logic pos;
+  logic neg;
+  // Asynchronous active-low reset (i_rstb), clocked on i_clk rising edge.
+  // Outputs are one-cycle pulses when an edge is detected; registered (1-cycle latency)
+  // Internal register holds previous sampled input value
+  logic prev_r;
+  // Compute edges using the stored previous sample (combinational)
+  assign pos = i_detection_signal && !prev_r;
+  assign neg = !i_detection_signal && prev_r;
+  // Use the clock domain provided by i_clk
+  always_ff @(posedge i_clk or negedge i_rstb) begin
+    if ((!i_rstb)) begin
+      o_negative_edge_detected <= 0;
+      o_positive_edge_detected <= 0;
+      prev_r <= 0;
+    end else begin
+      // Drive one-cycle output pulses (assign to the 1-cycle pipe_reg taps)
+      o_positive_edge_detected <= pos;
+      o_negative_edge_detected <= neg;
+      // Update previous-sample register
+      prev_r <= i_detection_signal;
+    end
+  end
+
+endmodule
+

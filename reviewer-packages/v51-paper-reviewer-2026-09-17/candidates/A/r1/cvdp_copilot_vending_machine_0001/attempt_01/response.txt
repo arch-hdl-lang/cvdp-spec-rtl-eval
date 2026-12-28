@@ -1,0 +1,9 @@
+I've implemented the vending machine in ARCH and verified it builds and lints.
+
+Design choices (brief):
+- Implemented as a module named vending_machine with an internal clocked FSM (explicit seq/state register) to meet the required I/O timing and edge-detection behavior for item_button and cancel.
+- Used pipe_reg<...,1> outputs for one-cycle pulses (dispense, return_change, error, return_money, etc.) and sized internal counters conservatively (coins_accum 6 bits).
+- Valid item IDs 1..4 mapped to prices 5,10,15,20. Valid coins: 1,2,5,10. Invalid coin or selection triggers error+refund semantics per the public contract.
+- Asynchronous active-high reset clears all state and outputs.
+
+File saved: vending_machine.arch.

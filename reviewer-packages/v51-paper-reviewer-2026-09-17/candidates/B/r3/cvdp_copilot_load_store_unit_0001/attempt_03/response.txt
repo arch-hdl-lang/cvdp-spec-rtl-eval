@@ -1,0 +1,7 @@
+Hypothesis: the LSU accepted EX requests and asserted dmem_req_o / deasserted ex_if_ready_o in the same clock edge it sampled ex_if_req_i. The spec requires a one-cycle latency: the dmem request (and the deassertion of ex_if_ready_o) must be driven on the next rising edge after the EX request is seen. That timing mismatch could cause wrong/stale addresses and a stuck dmem_req_o (matches feedback_02 errors).
+
+Reset check: reset is asynchronous active-low in the candidate and I preserved that; reset initializes all state and outputs per spec.
+
+Fix applied: added a one-cycle start_req latch so an accepted EX request is sampled one cycle and the LSU issues dmem_req_o (capturing eff_addr, be, we, wdata) on the following clock edge and deasserts ex_if_ready_o at that time; grant/response handling and one-cycle-response-to-wb semantics retained. start_req is reset on rst_n.
+
+I updated load_store_unit.sv (saved) and repair_ledger.md. Verilator lint and Icarus compile both succeed locally.

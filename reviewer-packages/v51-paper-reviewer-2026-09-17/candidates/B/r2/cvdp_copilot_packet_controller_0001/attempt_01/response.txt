@@ -1,0 +1,3 @@
+I've added packet_controller.sv implementing the specified FSM and functionality, linted with Verilator (--lint-only -Wall) and compiled with Icarus (iverilog -g2012).
+
+Design notes: I collect 8 RX bytes into an internal buffer, verify header == 16'hBACD and that the byte-sum modulo 256 == 0. On valid packets I compute a 16-bit result (opcode 0: add, 1: subtract, else 0), build a 5-byte response [16'hABCD, result(16), checksum], and transmit the 5 bytes using tx_start_o held high while waiting for tx_done_tick_i for each byte. FSM uses explicit states (idle, got_8_bytes, recv_checksum, build_response, send_first_byte, response_ready) and an active-high asynchronous reset.

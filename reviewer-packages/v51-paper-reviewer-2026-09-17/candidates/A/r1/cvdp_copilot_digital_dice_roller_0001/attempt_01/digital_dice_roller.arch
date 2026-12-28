@@ -1,0 +1,48 @@
+//! ---
+//! spec_md: doc/specs/digital_dice_roller.md
+//! tags: [dice, fsm, counter]
+//! ---
+//!
+//! Digital Dice Roller: cycles through values 1..6 while `button` is HIGH; holds the last
+//! shown value when `button` is LOW. Asynchronous active-low reset forces output to 0.
+
+/// Digital Dice Roller top-level module.
+///
+/// FSM-like behavior between IDLE and ROLLING is implemented; counter updates occur on every
+/// rising clock edge when `button` is high. Use `rolling` as an internal state flag.
+module digital_dice_roller
+  port clk: in Clock<SysDomain>;
+  port reset_n: in Reset<Async, Low>;
+  port button: in Bool;
+  port dice_value: out UInt<3>;
+
+  //! Transition table (current, input) -> next / outputs
+  //! - IDLE, button==1 -> ROLLING, counter increments on clock edges
+  //! - ROLLING, button==0 -> IDLE, hold counter
+  //! Counter range: 0 (reset) -> 1..6 during rolling; wraps 6->1
+
+  // Registers
+  reg counter_r: UInt<3> reset reset_n => 0;   // holds 0..6 (3 bits)
+  reg rolling: Bool reset reset_n => false;    // state flag: true while button was high at last clock
+
+  // Combinational output mirrors counter (0 indicates reset state)
+  comb
+    dice_value = counter_r;
+  end comb
+
+  // Synchronous datapath: sample `button` at the rising edge and update counter accordingly.
+  // This ensures that a HIGH button sampled at a clock edge advances the counter on that same edge
+  // (no entry-state latency).
+  default seq on clk rising;
+
+  seq
+    if button
+      // Advance 0->1 on first press; cycle 1..6
+      counter_r <= (counter_r == 6) ? 1 : (counter_r +% 1);
+    end if
+
+    // Update rolling flag to reflect button sampled at the edge (keeps an FSM-like state)
+    rolling <= button;
+  end seq
+
+end module digital_dice_roller

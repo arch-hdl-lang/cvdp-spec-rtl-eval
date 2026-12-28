@@ -1,0 +1,8 @@
+{
+  "cases": 450,
+  "evaluated_attempts": 843,
+  "frozen_inputs_verified": 112,
+  "snapshot_boundaries_verified": true,
+  "advice_calls": 249,
+  "source": "/Users/shuqingzhao/github/cvdp-v51-codex/runs/2026-09/gpt5-mini-cumulative-v51"
+}

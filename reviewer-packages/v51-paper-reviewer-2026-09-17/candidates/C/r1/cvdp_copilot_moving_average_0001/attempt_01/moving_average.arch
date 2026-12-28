@@ -1,0 +1,47 @@
+/// moving_average.arch
+/// ARCH HDL implementation of a 12-bit, 8-sample moving average.
+/// Computes integer average = floor(sum(last 8 samples) / 8).
+module moving_average
+  port clk:  in Clock<SysDomain>;
+  port reset: in Reset<Sync>;
+  port data_in: in UInt<12>;
+  port data_out: out UInt<12>;
+
+  // Internal circular buffer of 8 12-bit samples
+  reg buffer: Vec<UInt<12>, 8> reset reset => 0;
+  // Write pointer into buffer (wraps mod 8)
+  reg ptr: UInt<3> reset reset => 0;
+  // Number of valid samples seen since reset (saturates at 8)
+  reg sample_cnt: UInt<4> reset reset => 0;
+  // Accumulator must hold up to 8 * 4095 = 32760 -> 16 bits
+  reg sum: UInt<16> reset reset => 0;
+
+  // Combinational access to the oldest value at the write pointer
+  let oldest: UInt<12> = buffer[ptr];
+
+  // Combinational helpers: compute next sum (combinationally derived from
+  // current sum, incoming sample, and the oldest buffered sample).
+  let sum_add: UInt<16> = sum +% data_in.zext<16>();
+  let sum_next_calc: UInt<16> = sum_add -% oldest.zext<16>();
+
+  // Output is integer average: sum / 8 == sum >> 3
+  let data_out = (sum >> 3).trunc<12>();
+
+  default seq on clk rising;
+
+  seq
+    // Update sum: add new sample, remove oldest (wrap arithmetic in 16 bits)
+    sum <= sum_next_calc;
+
+    // Write new sample into circular buffer
+    buffer[ptr] <= data_in;
+
+    // Advance pointer (wraps naturally with +%)
+    ptr <= ptr +% 1;
+
+    // Increment sample count until it saturates at 8
+    if sample_cnt < 8
+      sample_cnt <= sample_cnt +% 1;
+    end if
+  end seq
+end module moving_average

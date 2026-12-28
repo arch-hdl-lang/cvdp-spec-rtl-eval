@@ -1,0 +1,9 @@
+Repair hypothesis: the two-stage sel synchronizers delayed the domain that actually drives sel by one extra clock edge, so the design didn't disable the current clock on the "first positive edge after sel change" (sometimes the same edge), allowing a transient pulse on clkout. Fix: sample sel directly (single-cycle previous-sample) in each clock domain and use that direct sample to detect sel transitions and disable the currently-running clock on the same edge when sel is synchronous to that domain; keep the toggle + two-stage synchronizer handshake for safe cross-domain enabling. Also removed unused sync registers that caused lint warnings.
+
+What I changed
+- Added per-domain direct previous-sample registers sel1_prev_raw and sel2_prev_raw and used them to detect sel transitions for immediate disable actions.
+- Kept toggle request handshake (req_to_2_tgl / req_to_1_tgl) and two-stage synchronizers for cross-domain enables.
+- Ensured clkout is driven combinationally: clk1 when clk1_en, clk2 when clk2_en, else 0; rst_n drives clkout low.
+- Verified arch check/build succeeds and verilator lint passes.
+
+Files updated: ./glitch_free_mux.arch (built to ./glitch_free_mux.sv).

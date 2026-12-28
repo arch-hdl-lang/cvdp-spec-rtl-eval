@@ -1,0 +1,13 @@
+I implemented the design as an ARCH `fsm` named factorial (file: ./factorial.arch) and built it successfully.
+
+Design decisions (brief)
+- Top-level is an `fsm` with states IDLE, BUSY, DONE per spec.
+- Inputs: clk (Clock<SysDomain>), arst_n (Reset<Async, Low>), num_in (UInt<5>), start (Bool).
+- Outputs: busy (combational), fact and done are pipe_reg<...,1> so the final result and a one-cycle done pulse are visible together.
+- Datapath: regs prod_r (UInt<64>) and count_r (UInt<5>). On start we capture num_in; for n>0 we enter BUSY and perform one multiply per cycle (prod *= count; count--). On the final BUSY cycle we schedule fact and done into the 1-cycle pipe_regs so they appear together in the subsequent DONE cycle; n==0 skips BUSY and schedules fact=1+done similarly.
+- Used wrapping *% and -% operators and sized count_r to 5 bits.
+
+Tooling note
+- I called arch_advise with query "fsm factorial" (feature=true); it returned a prior similar candidate but did not materially change the implemented FSM approach.
+
+The file compiles: arch build produced factorial.sv without lint errors.

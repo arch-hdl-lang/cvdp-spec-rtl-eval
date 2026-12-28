@@ -1,0 +1,187 @@
+//! ---
+//! spec_md: doc/specs/axis_joiner.md
+//! tags: [axi_stream, axis_joiner, arbitration]
+//! ---
+//!
+//! 3-to-1 AXIS joiner. Merges three AXIS inputs into a single AXIS output
+//! using a simple prioritized (1 -> 2 -> 3) selection. Buffers one beat
+//! when downstream backpressure stalls the transfer.
+
+/// 3-to-1 AXIS joiner module.
+///
+/// Selects among three s_axis inputs and forwards to single m_axis output.
+module axis_joiner
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async>; // asynchronous active-high reset
+
+  // AXIS inputs
+  port s_axis_tdata_1: in UInt<8>;
+  port s_axis_tvalid_1: in Bool;
+  port s_axis_tready_1: out Bool;
+  port s_axis_tlast_1: in Bool;
+
+  port s_axis_tdata_2: in UInt<8>;
+  port s_axis_tvalid_2: in Bool;
+  port s_axis_tready_2: out Bool;
+  port s_axis_tlast_2: in Bool;
+
+  port s_axis_tdata_3: in UInt<8>;
+  port s_axis_tvalid_3: in Bool;
+  port s_axis_tready_3: out Bool;
+  port s_axis_tlast_3: in Bool;
+
+  // AXIS master output
+  port m_axis_tdata: out UInt<8>;
+  port m_axis_tvalid: out Bool;
+  port m_axis_tready: in Bool;
+  port m_axis_tlast: out Bool;
+  port m_axis_tuser: out UInt<2>;
+
+  // status
+  port busy: out Bool;
+
+  // state register (2-bit)
+  reg state_r: UInt<2> reset rst => 2'd0;
+
+  // single-beat buffer to hold data when downstream stalls
+  reg buf_valid: Bool reset rst => false;
+  reg buf_data: UInt<8> reset rst => 0;
+  reg buf_last: Bool reset rst => false;
+  reg buf_user: UInt<2> reset rst => 0;
+
+  // Priority selection when idle
+  let choose_1: Bool = s_axis_tvalid_1;
+  let choose_2: Bool = (!s_axis_tvalid_1) && s_axis_tvalid_2;
+  let choose_3: Bool = (!s_axis_tvalid_1) && (!s_axis_tvalid_2) && s_axis_tvalid_3;
+
+  // Output mux: prefer buffered data if present
+  let out_data: UInt<8> = buf_valid ? buf_data : ((state_r != 2'd0) ? ( (state_r == 2'd1) ? s_axis_tdata_1 : (state_r == 2'd2) ? s_axis_tdata_2 : s_axis_tdata_3 ) : 0);
+  let out_last: Bool = buf_valid ? buf_last : ((state_r != 2'd0) ? ( (state_r == 2'd1) ? s_axis_tlast_1 : (state_r == 2'd2) ? s_axis_tlast_2 : s_axis_tlast_3 ) : false);
+  let out_user: UInt<2> = buf_valid ? buf_user : ((state_r != 2'd0) ? ((state_r == 2'd1) ? 2'd1 : (state_r == 2'd2) ? 2'd2 : 2'd3) : 0);
+
+  // drive outputs combinationally
+  let m_axis_tdata = out_data;
+  let m_axis_tlast = out_last;
+  let m_axis_tuser = out_user;
+  let m_axis_tvalid = buf_valid ? true : (state_r != 2'd0) && ((state_r == 2'd1) ? s_axis_tvalid_1 : (state_r == 2'd2) ? s_axis_tvalid_2 : s_axis_tvalid_3);
+
+  // tready behavior: allow the chosen/active stream to present data when not already buffering
+  // In IDLE, present ready to the highest-priority valid stream so we can latch its first beat even if downstream is not ready
+  let s_axis_tready_1 = (state_r == 2'd0 && choose_1 && !buf_valid) || (state_r == 2'd1 && !buf_valid);
+  let s_axis_tready_2 = (state_r == 2'd0 && choose_2 && !buf_valid) || (state_r == 2'd2 && !buf_valid);
+  let s_axis_tready_3 = (state_r == 2'd0 && choose_3 && !buf_valid) || (state_r == 2'd3 && !buf_valid);
+
+  // busy when not idle or when buffer holds a beat
+  let busy = (state_r != 2'd0) || buf_valid;
+
+  // Sequential datapath handling transfers and buffering
+  default seq on clk rising;
+  seq
+    // Reset handled by resets on regs
+
+    // If idle, capture start of a packet based on priority and handshake
+    if (state_r == 2'd0)
+
+      if (choose_1 && s_axis_tready_1 && s_axis_tvalid_1)
+        // start stream 1
+        state_r <= 2'd1;
+        // If downstream not ready, capture this beat into buffer
+        if (!m_axis_tready)
+          buf_valid <= true;
+          buf_data <= s_axis_tdata_1;
+          buf_last <= s_axis_tlast_1;
+          buf_user <= 2'b01;
+        end if
+        // If this beat is last and downstream is ready (handshake completes), return to idle
+        if (s_axis_tlast_1 && m_axis_tready)
+          state_r <= 2'd0;
+        end if
+
+      elsif (choose_2 && s_axis_tready_2 && s_axis_tvalid_2)
+        state_r <= 2'd2;
+        if (!m_axis_tready)
+          buf_valid <= true;
+          buf_data <= s_axis_tdata_2;
+          buf_last <= s_axis_tlast_2;
+          buf_user <= 2'b10;
+        end if
+        if (s_axis_tlast_2 && m_axis_tready)
+          state_r <= 2'd0;
+        end if
+
+      elsif (choose_3 && s_axis_tready_3 && s_axis_tvalid_3)
+        state_r <= 2'd3;
+        if (!m_axis_tready)
+          buf_valid <= true;
+          buf_data <= s_axis_tdata_3;
+          buf_last <= s_axis_tlast_3;
+          buf_user <= 2'b11;
+        end if
+        if (s_axis_tlast_3 && m_axis_tready)
+          state_r <= 2'd0;
+        end if
+
+      end if
+
+    else
+      // Active stream: if buffer holds a beat waiting for downstream, wait for m_axis_tready
+      if (buf_valid)
+        if (m_axis_tready)
+          // complete downstream handshake: release buffer
+          buf_valid <= false;
+          // if buffered beat was last, end packet and return to idle
+          if (buf_last)
+            state_r <= 2'd0;
+          end if
+        end if
+
+      else
+        // No buffered beat: try to accept next beat from the active stream
+        if (state_r == 2'd1)
+          if (s_axis_tvalid_1 && s_axis_tready_1)
+            if (!m_axis_tready)
+              // downstream stalled: capture
+              buf_valid <= true;
+              buf_data <= s_axis_tdata_1;
+              buf_last <= s_axis_tlast_1;
+              buf_user <= 2'b01;
+            else
+              // forwarded directly (m_axis handshake completes this cycle)
+              if (s_axis_tlast_1)
+                state_r <= 2'd0;
+              end if
+            end if
+          end if
+
+        elsif (state_r == 2'd2)
+          if (s_axis_tvalid_2 && s_axis_tready_2)
+            if (!m_axis_tready)
+              buf_valid <= true;
+              buf_data <= s_axis_tdata_2;
+              buf_last <= s_axis_tlast_2;
+              buf_user <= 2'b10;
+            else
+              if (s_axis_tlast_2)
+                state_r <= 2'd0;
+              end if
+            end if
+          end if
+
+        else // state_r == 2'd3
+          if (s_axis_tvalid_3 && s_axis_tready_3)
+            if (!m_axis_tready)
+              buf_valid <= true;
+              buf_data <= s_axis_tdata_3;
+              buf_last <= s_axis_tlast_3;
+              buf_user <= 2'b11;
+            else
+              if (s_axis_tlast_3)
+                state_r <= 2'd0;
+              end if
+            end if
+          end if
+        end if
+      end if
+    end if
+  end seq
+end module axis_joiner

@@ -1,0 +1,5 @@
+Hypothesis: the previous design registered the run/stop input into a `running` register, introducing a one-clock startup delay so the divider didn't begin counting the very first clock when `start_stop` was already high; that prevented the expected sec tick inside the evaluator's short test window.
+
+Change made: removed the `running` register and gate the divider and sec-tick directly with the input `start_stop` (preserving paused divider state). I verified async active-high reset already matched the spec and rebuilt the ARCH → SV successfully.
+
+Files updated: ./dig_stopwatch.arch (top-level module dig_stopwatch) and repair_ledger.md (notes).

@@ -1,0 +1,34 @@
+module palindrome_detect
+  param N: const = 3;                    // palindrome width (3 for this task)
+
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Sync, High>;      // synchronous, active-high reset (spec)
+  port bit_stream: in Bool;
+  port palindrome_detected: out pipe_reg<Bool, 1> reset reset => 0;
+
+  // internal state: shift register holding the most-recent N-1 bits
+  // we only need N-1 stored bits (previous samples); the newest bit is
+  // concatenated each cycle with the incoming sample to form the N-bit window
+  reg default: reset reset => 0 sync high;
+  reg shift_r: UInt<N-1>;
+
+  // next shifted window (combinational view of the upcoming N-bit window)
+  let next_shift: UInt<N> = { shift_r, bit_stream };
+
+  // default clock for sequential blocks
+  default seq on clk rising;
+
+  seq
+    // update the shift register synchronously: store the top N-1 bits of the
+    // new N-bit window (drop the newest LSB which is the current sample)
+    // store the newest N-1 bits for the next cycle. For example when
+    // N==3 we want shift_r_next = next_shift[1:0] (the two most-recent
+    // samples), which is selected with [N-2 -: N-1]. The previous slice
+    // used N-1 -: N-1 and mistakenly reloaded the old register value.
+    shift_r <= next_shift[N-2 -: N-1];
+
+    // detect N-bit palindrome: for N==3 the condition is MSB == LSB
+    // drive the 1-cycle registered output (palindrome_detected has 1-cycle latency)
+    palindrome_detected@1 <= ( next_shift[N-1] == next_shift[0] );
+  end seq
+end module palindrome_detect

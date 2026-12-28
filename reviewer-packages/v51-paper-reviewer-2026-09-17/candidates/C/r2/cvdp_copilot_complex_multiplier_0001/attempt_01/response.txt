@@ -1,0 +1,3 @@
+I implemented the complex multiplier in ARCH with asynchronous active-low reset and one-cycle latency. The design samples 16-bit signed inputs on clk and produces 32-bit signed outputs next cycle. Multiplications use 32-bit products; results use wrapping arithmetic to fit 32 bits.
+
+I saved the file as complex_multiplier.arch and verified it with `arch check`, `arch build`, and `verilator --lint-only -Wall` (all clean).

@@ -1,0 +1,10 @@
+Done — I wrote ./axis_joiner.arch and verified it builds and lints (arch build + Verilator lint passed). Design highlights:
+
+- Top-level module axis_joiner with the exact AXIS ports requested, async active-high rst, clk.
+- Priority selection 1 → 2 → 3 implemented with a 2-bit state register (IDLE / STATE_1 / STATE_2 / STATE_3).
+- Single-beat internal buffer (buf_valid / buf_data / buf_last / buf_user) holds one word when m_axis_tready deasserts so transfers remain lossless; buffered data is preferred on the output mux.
+- s_axis_tready logic only acknowledges the chosen/active stream; in IDLE it offers ready to the highest-priority valid stream so the first beat can be captured even if downstream is stalled.
+- m_axis_tuser encodes source tags: 0x1, 0x2, 0x3 (2-bit), busy is asserted while transferring or when the buffer holds data.
+- I queried arch_advise with a feature search ("axi stream joiner axis joiner mux tuser tag"); it returned similar past candidates and that influenced using a simple priority joiner with a one-beat buffer.
+
+The ARCH source is saved at ./axis_joiner.arch and produced axis_joiner.sv successfully.

@@ -1,0 +1,46 @@
+//! ---
+//! spec_md: doc/specs/complex_multiplier.md
+//! tags: [complex, multiplier, signed]
+//! ---
+//!
+//! 1-cycle-latency complex multiplier. Multiplies two signed 16-bit complex
+//! inputs and presents 32-bit signed real/imag results one clock later.
+
+/// Complex multiplier (1-cycle latency, async active-low reset)
+module complex_multiplier
+  port clk: in Clock<SysDomain>;
+  port arst_n: in Reset<Async, Low>;
+
+  port a_real: in SInt<16>;
+  port a_imag: in SInt<16>;
+  port b_real: in SInt<16>;
+  port b_imag: in SInt<16>;
+
+  // 1-cycle registered outputs (visible one clock after sampling inputs)
+  port result_real: out pipe_reg<SInt<32>, 1> reset arst_n => 0;
+  port result_imag: out pipe_reg<SInt<32>, 1> reset arst_n => 0;
+
+  // Widen inputs to 32-bit signed for modular same-width arithmetic
+  let a32: SInt<32> = a_real.sext<32>();
+  let b32: SInt<32> = b_real.sext<32>();
+  let c32: SInt<32> = a_imag.sext<32>();
+  let d32: SInt<32> = b_imag.sext<32>();
+
+  // Use wrapping operators to keep intermediate results at 32 bits
+  let ac: SInt<32> = a32 *% b32;
+  let bd: SInt<32> = c32 *% d32;
+  let ad: SInt<32> = a32 *% d32;
+  let bc: SInt<32> = c32 *% b32;
+
+  let real_out: SInt<32> = ac -% bd;
+  let imag_out: SInt<32> = ad +% bc;
+
+  default seq on clk rising;
+
+  seq
+    // schedule outputs to appear one cycle later
+    result_real@1 <= real_out;
+    result_imag@1 <= imag_out;
+  end seq
+
+end module complex_multiplier

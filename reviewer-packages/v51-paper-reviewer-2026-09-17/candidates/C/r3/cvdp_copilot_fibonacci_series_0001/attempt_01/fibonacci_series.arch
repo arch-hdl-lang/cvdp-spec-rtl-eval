@@ -1,0 +1,52 @@
+/// Fibonacci series generator (32-bit) in ARCH HDL
+module fibonacci_series
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+  port fib_out: out UInt<32>;
+  port overflow_flag: out Bool;
+
+  // Internal registers: RegA = F(n-2), RegB = F(n-1)
+  reg reg_a: UInt<32> reset rst => 0;
+  reg reg_b: UInt<32> reset rst => 1;
+
+  // Registered output holding the visible fibonacci value (see spec)
+  reg fib_out_r: UInt<32> reset rst => 0;
+
+  // Overflow staging: detection sets pending; the next cycle asserts overflow_flag
+  reg overflow_pending: Bool reset rst => 0;
+  reg overflow_flag_r: Bool reset rst => 0;
+
+  // Compute next Fibonacci with one extra bit to detect 33-bit overflow
+  let next_fib: UInt<33> = reg_a + reg_b;
+
+  // Combinational output binds
+  comb
+    fib_out = fib_out_r;
+    overflow_flag = overflow_flag_r;
+  end comb
+
+  // Sequential behavior on rising clock
+  seq on clk rising
+    // Default: clear pending/flag on reset is handled by reg reset declarations
+
+    if overflow_pending
+      // One cycle after detection: assert overflow flag and restart sequence
+      overflow_flag_r <= true;
+      overflow_pending <= false;
+      reg_a <= 0;
+      reg_b <= 1;
+      fib_out_r <= 0; // output F(0) after restart
+    elsif next_fib[32]
+      // Overflow detected: hold state, present final value (RegB) on output
+      overflow_pending <= true;
+      // preserve reg_a, reg_b (no update)
+      fib_out_r <= reg_b;
+    else
+      // Normal update: advance the Fibonacci sequence
+      reg_a <= reg_b;
+      reg_b <= next_fib.trunc<32>();
+      // Present the newly produced Fibonacci number
+      fib_out_r <= next_fib.trunc<32>();
+    end if
+  end seq
+end module fibonacci_series

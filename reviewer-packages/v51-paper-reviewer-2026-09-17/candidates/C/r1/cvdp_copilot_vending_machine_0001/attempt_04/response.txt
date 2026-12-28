@@ -1,0 +1,5 @@
+Hypothesis: a DISPENSING transition was firing on the same cycle an invalid/non-valid coin made the numeric sum reach price because the guard used (coins_accum + coin_input) >= price without requiring coin_input to be a valid denomination. That allowed spurious one-cycle status pulses before the sequential invalid-coin handler could assert error/return_money. Reset behavior checked and OK: rst is asynchronous active-high and all state, registers, and pulse outputs are cleared by reset in the design.
+
+Change made: tightened the PAYMENT_VALIDATION -> DISPENSING_ITEM guard so dispensing requires either (a) coins_accum already >= price, or (b) a nonzero coin_input that is one of the valid denominations (1,2,5,10) and whose addition makes the total >= price. This prevents invalid coin values from triggering dispense/return pulses in the same cycle they are detected.
+
+I updated vending_machine.arch (and repair_ledger.md). arch check/build succeed; verilator issues an unrelated sync/async lint about rst in generated SVA (expected).

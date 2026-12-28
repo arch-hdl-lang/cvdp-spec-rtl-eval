@@ -1,0 +1,7 @@
+I inspected VerilogCodingStyle.md and the evaluator feedback (feedback_01.txt). I confirmed reset handling matched the spec (asynchronous active‑high, clears FSM, regs and outputs on posedge rst). Hypothesis: the failing test provided a rising item_button and a new item_selected in the same cycle; the previous implementation moved IDLE->ITEM_SELECTION on that edge but did not accept a selection that was present at the same time, so item_price remained 0. I therefore updated the FSM to accept a valid selection immediately when item_button_rise and a valid item_selected (1..4) are present, transitioning directly to PAYMENT_VALIDATION and setting item_price/item_id. I also fixed change computation and width/slicing issues (added a 5-bit temp and explicit truncation) to remove lint warnings.
+
+Files updated:
+- vending_machine.sv (complete module implementing the spec, with the immediate-selection fix and change arithmetic fix)
+- repair_ledger.md (notes: confirmed reset, hypothesis, changes made, verilator lint pass)
+
+Verilator lint: passed (verilator --lint-only -Wall ./vending_machine.sv).

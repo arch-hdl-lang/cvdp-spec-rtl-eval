@@ -1,0 +1,112 @@
+//! ---
+//! spec_md: doc/specs/cvdp_copilot_decode_firstbit.md
+//! tags: [firstbit, priority-encoder, pipeline]
+//! ---
+//!
+//! First-bit decoder: finds the index of the least-significant set bit in a
+//! parameterized input vector. Supports optional input/output registering and a
+//! configurable number of pipeline registers (PlRegs_g) to control latency.
+
+/// First-bit (LSB) decoder with optional input/output registers and pipeline
+/// depth control. Produces the index of the lowest set bit, a found flag, and
+/// a valid qualifier.
+module cvdp_copilot_decode_firstbit
+  param InWidth_g: const = 32;
+  param InReg_g: const = 1;
+  param OutReg_g: const = 1;
+  param PlRegs_g: const = 1;
+
+  // Derived sizes
+  local param BinBits_c: const = $clog2(InWidth_g);
+  local param P2Width: const = 1 << BinBits_c; // next power-of-two >= InWidth_g
+
+  // Ports
+  port Clk: in Clock<SysDomain>;
+  port Rst: in Reset<Async, High>;
+
+  port In_Data: in UInt<InWidth_g>;
+  port In_Valid: in Bool;
+
+  port Out_FirstBit: out UInt<BinBits_c>;
+  port Out_Found: out Bool;
+  port Out_Valid: out Bool;
+
+  // Optional input registers
+  reg in_data_r: UInt<InWidth_g> reset Rst => 0;
+  reg in_valid_r: Bool reset Rst => 0;
+
+  // Internal sampled input (either registered or direct)
+  let sample_data: UInt<InWidth_g> = (InReg_g == 1) ? in_data_r : In_Data;
+  let sample_valid: Bool = (InReg_g == 1) ? in_valid_r : In_Valid;
+
+  // Zero-extend to the next power-of-two width for uniform processing
+  let data_padded: UInt<P2Width> = sample_data.zext<P2Width>();
+
+  // Compute least-significant-one as one-hot: x & (-x)  (two's complement)
+  let neg_data: UInt<P2Width> = (~data_padded) +% 1;
+  let low_one_hot: UInt<P2Width> = data_padded & neg_data;
+  let found_w: Bool = low_one_hot != 0;
+
+  // Combinational priority-to-index: scan one-hot to produce binary index
+  wire first_idx_w: UInt<BinBits_c>;
+  comb
+    first_idx_w = 0;
+    for i in 0 .. P2Width - 1
+      if low_one_hot[i]
+        first_idx_w = i.trunc<BinBits_c>();
+      end if
+    end for
+  end comb
+
+  // Pipeline registers for index/found/valid (PlRegs_g stages)
+  reg idx_pipe: Vec<UInt<BinBits_c>, PlRegs_g> reset Rst => 0;
+  reg found_pipe: Vec<Bool, PlRegs_g> reset Rst => 0;
+  reg valid_pipe: Vec<Bool, PlRegs_g> reset Rst => 0;
+
+  // Stage-select wires: choose either last pipeline stage or combinational result
+  let stage_idx: UInt<BinBits_c> = (PlRegs_g > 0) ? idx_pipe[PlRegs_g - 1] : first_idx_w;
+  let stage_found: Bool = (PlRegs_g > 0) ? found_pipe[PlRegs_g - 1] : found_w;
+  let stage_valid: Bool = (PlRegs_g > 0) ? valid_pipe[PlRegs_g - 1] : sample_valid;
+
+  // Optional output registers
+  reg out_idx_r: UInt<BinBits_c> reset Rst => 0;
+  reg out_found_r: Bool reset Rst => 0;
+  reg out_valid_r: Bool reset Rst => 0;
+
+  // Drive outputs: either registered or combinational depending on OutReg_g
+  let Out_FirstBit = (OutReg_g == 1) ? out_idx_r : stage_idx;
+  let Out_Found = (OutReg_g == 1) ? out_found_r : stage_found;
+  let Out_Valid = (OutReg_g == 1) ? out_valid_r : stage_valid;
+
+  // Default clocked region
+  default seq on Clk rising;
+
+  seq
+    // Sample inputs if InReg enabled
+    if InReg_g == 1
+      in_data_r <= In_Data;
+      in_valid_r <= In_Valid;
+    end if
+
+    // Advance pipeline: stage 0 captures current comb result
+    if PlRegs_g > 0
+      idx_pipe[0] <= first_idx_w;
+      found_pipe[0] <= found_w;
+      valid_pipe[0] <= sample_valid;
+
+      for k in 1 .. PlRegs_g - 1
+        idx_pipe[k] <= idx_pipe[k - 1];
+        found_pipe[k] <= found_pipe[k - 1];
+        valid_pipe[k] <= valid_pipe[k - 1];
+      end for
+    end if
+
+    // Update registered outputs when OutReg enabled
+    if OutReg_g == 1
+      out_idx_r <= stage_idx;
+      out_found_r <= stage_found;
+      out_valid_r <= stage_valid;
+    end if
+  end seq
+
+end module cvdp_copilot_decode_firstbit

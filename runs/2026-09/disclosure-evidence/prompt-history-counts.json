@@ -1,0 +1,29 @@
+{
+  "experiment_snapshots": 63,
+  "document_observations": 524,
+  "unique_document_bytes": 47,
+  "unique_role_content_states": 57,
+  "role_states": {
+    "prompts/arch.jsonl": 5,
+    "prompts/direct-verilog.jsonl": 2,
+    "prompts/lane-A-arch-full.md": 7,
+    "prompts/lane-B-sv-symmetrized.md": 3,
+    "prompts/lane-C-arch-noretrieval.md": 6,
+    "skill/arch-programming/SKILL.md": 1,
+    "skill/arch-programming/agents/openai.yaml": 1,
+    "skill/arch-programming/references/ARCH_HDL_Specification.md": 5,
+    "skill/arch-programming/references/Arch_AI_Reference_Card.md": 6,
+    "skill/arch-programming/references/COMPILER_STATUS.md": 2,
+    "skill/arch-programming/references/README.md": 1,
+    "skill/arch-programming/references/SNAPSHOT.md": 1,
+    "skill/arch-programming/references/arch_sim_cocotb.md": 1,
+    "skill/arch-programming/references/mcp_README.md": 2,
+    "skill/arch-programming/references/mcp_instructions.md": 2,
+    "skill/arch-programming/references/plan_arch_doc_comments.md": 1,
+    "stack/VerilogCodingStyle.md": 1,
+    "stack/arch-v0.72.2/doc/ARCH_HDL_Specification.md": 4,
+    "stack/arch-v0.72.2/doc/Arch_AI_Reference_Card.md": 6
+  },
+  "exact_total_chronological_revisions": null,
+  "exact_problem_failure_triggered_revisions": null
+}

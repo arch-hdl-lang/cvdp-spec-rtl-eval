@@ -1,0 +1,3 @@
+Hypothesis: the previous attempt tried to do the first divide iteration in the same start clock using non-blocking assignments to temporaries; those non-blocking writes weren't visible within the same cycle so quotient bits never set (all zeros). Fix: simplify to latch inputs on start and perform exactly one restoring-division iteration per clock thereafter. Compute the shifted remainder and trial subtraction in an always_comb block so the sequential always_ff uses only non-blocking updates and no intra-cycle ordering assumptions. Also cleaned up width-expansion and blocking-assignment warnings.
+
+I updated restoring_division.sv (now compiles under Verilator lint) and recorded the diagnosis and change in repair_ledger.md.

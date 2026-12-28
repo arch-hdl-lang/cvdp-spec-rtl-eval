@@ -1,0 +1,85 @@
+/// ---
+/// module: axis_upscale
+/// Simple AXI-stream upsizer: 24-bit input -> 32-bit output with optional
+/// data-formatting (invert MSB, sign/zero extension) and a single registered
+/// output stage. Active-low synchronous reset `resetn` clears output valid/data.
+/// ---
+module axis_upscale
+  port clk: in Clock<SysDomain>;
+  port resetn: in Reset<Sync, Low>;
+
+  // Data-format controls
+  port dfmt_enable: in Bool;
+  port dfmt_type:   in Bool;   // 1 -> invert input MSB when forwarding, 0 -> forward as-is
+  port dfmt_se:     in Bool;   // 1 -> replicate forwarded MSB into bits[31:24], 0 -> zero-extend
+
+  // Slave interface (input)
+  port s_axis_valid: in Bool;
+  port s_axis_data:  in UInt<24>;
+
+  // Master interface (downstream)
+  port m_axis_ready: in Bool;
+
+  // Handshake outputs
+  port s_axis_ready: out Bool;
+
+  // Registered master outputs (single-cycle pipeline stage)
+  port m_axis_valid: out pipe_reg<Bool, 1> reset resetn => false;
+  port m_axis_data:  out pipe_reg<UInt<32>, 1> reset resetn => 0;
+
+  // Internal stored output (one logical slot) — reset via resetn (sync, low)
+  reg valid_r: Bool reset resetn => false;
+  reg data_r:  UInt<32> reset resetn => 0;
+
+  // Combinational formatting of an accepted input beat
+  wire msb: Bool;
+  wire forwarded_msb: Bool;
+  wire upper: UInt<8>;
+  wire next_data: UInt<32>;
+  wire accept_in: Bool;
+
+  comb
+    // compute upper byte depending on data-format controls
+    msb = s_axis_data[23];
+    forwarded_msb = dfmt_type ? not msb : msb;
+
+    // upper byte is either replicated forwarded_msb when dfmt_enable & dfmt_se,
+    // or zero otherwise (including dfmt_enable == false)
+    if dfmt_enable
+      if dfmt_se
+        upper = {8{forwarded_msb}};
+      else
+        upper = 8'h00;
+      end if
+    else
+      upper = 8'h00;
+    end if
+
+    next_data = {upper, s_axis_data};
+
+    // ready to accept when the output slot is free, or when downstream will
+    // accept the current output this cycle (allow same-cycle handoff)
+    s_axis_ready = (not valid_r) or m_axis_ready;
+
+    accept_in = s_axis_valid and s_axis_ready;
+  end comb
+
+  default seq on clk rising;
+
+  seq
+    // expose the current stored outputs to the pipe_reg ports (they sample
+    // pre-update values and present them to the outside world)
+    m_axis_valid@1 <= valid_r;
+    m_axis_data@1  <= data_r;
+
+    // update the stored slot: capture new input when accepted; clear the
+    // slot when downstream accepted it and no new input was captured
+    if accept_in
+      data_r <= next_data;
+      valid_r <= true;
+    elsif (valid_r and m_axis_ready)
+      // master accepted the current output and no new input was accepted
+      valid_r <= false;
+    end if
+  end seq
+end module axis_upscale

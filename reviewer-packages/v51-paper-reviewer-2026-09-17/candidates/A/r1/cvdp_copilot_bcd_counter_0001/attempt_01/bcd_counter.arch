@@ -1,0 +1,106 @@
+//! ---
+//! spec_md: doc/specs/bcd_counter.md
+//! tags: [bcd, clock, rtc]
+//! refs:
+//!   - "CVDP: bcd_counter spec"
+//! ---
+//!
+//! 24-hour BCD clock top-level. Presents hours, minutes, and seconds as six
+//! 4-bit BCD digits (ms_hr, ls_hr, ms_min, ls_min, ms_sec, ls_sec).
+
+/// 24-hour BCD clock. Counts from 00:00:00 to 23:59:59 and rolls to 00:00:00.
+module bcd_counter
+  //! Simple synchronous digit counters using BCD ranges. Reset is active-high.
+
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+
+  // Outputs: each BCD digit is a 4-bit unsigned value (0..9 for units, 0..5 for tens of min/sec, 0..2 for tens of hour)
+  port ms_hr: out pipe_reg<UInt<4>, 1> reset rst => 0;
+  port ls_hr: out pipe_reg<UInt<4>, 1> reset rst => 0;
+  port ms_min: out pipe_reg<UInt<4>, 1> reset rst => 0;
+  port ls_min: out pipe_reg<UInt<4>, 1> reset rst => 0;
+  port ms_sec: out pipe_reg<UInt<4>, 1> reset rst => 0;
+  port ls_sec: out pipe_reg<UInt<4>, 1> reset rst => 0;
+
+  // Internal registers mirror the visible digits; keep explicit regs so internal logic is clear.
+  reg ms_hr_r: UInt<4> reset rst => 0;
+  reg ls_hr_r: UInt<4> reset rst => 0;
+  reg ms_min_r: UInt<4> reset rst => 0;
+  reg ls_min_r: UInt<4> reset rst => 0;
+  reg ms_sec_r: UInt<4> reset rst => 0;
+  reg ls_sec_r: UInt<4> reset rst => 0;
+
+  // Drive output ports from the registers (pipe_reg ports capture assigned values).
+  default seq on clk rising;
+
+  seq
+    // standard asynchronous reset handled by register declarations; still present explicit guard for clarity
+    if rst
+      ms_hr_r <= 0;
+      ls_hr_r <= 0;
+      ms_min_r <= 0;
+      ls_min_r <= 0;
+      ms_sec_r <= 0;
+      ls_sec_r <= 0;
+
+      ms_hr <= 0;
+      ls_hr <= 0;
+      ms_min <= 0;
+      ls_min <= 0;
+      ms_sec <= 0;
+      ls_sec <= 0;
+
+    else
+      // Increment seconds (ls_sec is units 0..9, ms_sec is tens 0..5)
+      if ls_sec_r != 9
+        ls_sec_r <= ls_sec_r +% 1;
+      else
+        ls_sec_r <= 0;
+        if ms_sec_r != 5
+          ms_sec_r <= ms_sec_r +% 1;
+        else
+          ms_sec_r <= 0;
+
+          // Increment minutes (ls_min: 0..9, ms_min: 0..5)
+          if ls_min_r != 9
+            ls_min_r <= ls_min_r +% 1;
+          else
+            ls_min_r <= 0;
+            if ms_min_r != 5
+              ms_min_r <= ms_min_r +% 1;
+            else
+              ms_min_r <= 0;
+
+              // Increment hours (ls_hr: 0..9 normally, ms_hr: 0..2 with ms_hr==2 limiting ls_hr to 0..3)
+              if ms_hr_r == 2 && ls_hr_r == 3
+                // roll-over from 23 -> 00
+                ms_hr_r <= 0;
+                ls_hr_r <= 0;
+              else
+                if ls_hr_r != 9
+                  ls_hr_r <= ls_hr_r +% 1;
+                else
+                  ls_hr_r <= 0;
+                  if ms_hr_r == 2
+                    ms_hr_r <= 0;
+                  else
+                    ms_hr_r <= ms_hr_r +% 1;
+                  end if
+                end if
+              end if
+            end if
+          end if
+        end if
+      end if
+
+      // update outputs to reflect registers (pipe_reg ports take the assigned values)
+      ms_hr <= ms_hr_r;
+      ls_hr <= ls_hr_r;
+      ms_min <= ms_min_r;
+      ls_min <= ls_min_r;
+      ms_sec <= ms_sec_r;
+      ls_sec <= ls_sec_r;
+    end if
+  end seq
+end module bcd_counter

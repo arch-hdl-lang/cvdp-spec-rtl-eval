@@ -1,0 +1,104 @@
+//! ---
+//! spec_md: doc/specs/restoring_division.md
+//! tags: [division, restoring]
+//! ---
+//!
+//! Restoring-division unit (parametric WIDTH).  Implements unsigned division
+//! using the classic restoring division algorithm.  Inputs are sampled on
+//! start; outputs (quotient, remainder) become valid for one cycle when done.
+
+/// Restoring division module using a small datapath + control state machine.
+module restoring_division
+  param WIDTH: const = 6;
+
+  // Ports
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, Low>;
+  port start: in Bool;
+  port dividend: in UInt<WIDTH>;
+  port divisor: in UInt<WIDTH>;
+  port quotient: out UInt<WIDTH>;
+  port remainder: out UInt<WIDTH>;
+  port valid: out Bool;
+
+  // Local sizes
+  local param EXT: const = WIDTH + 1;                 // remainder width during trial
+  local param IDX_W: const = $clog2(WIDTH);           // index width: enough to index WIDTH bits
+
+  // State encoding
+  local param S_IDLE: const = 0;
+  local param S_DIV: const  = 1;
+  local param S_DONE: const = 2;
+  local param S_WAIT: const = 3; // extra idle cycle when WIDTH not power-of-two
+
+  // Registers (all reset by active-low async rst -> 0)
+  reg default: reset rst => 0;
+  reg dividend_r: UInt<WIDTH>;
+  reg divisor_r: UInt<WIDTH>;
+  reg quot_r: UInt<WIDTH>;
+  reg rem_r: UInt<EXT>;
+  reg bit_idx: UInt<IDX_W>;
+  reg state_r: UInt<32>;
+
+  // Combinational helpers (scope-level lets)
+  let rem_shift: UInt<EXT> = { rem_r[WIDTH-1:0], dividend_r[bit_idx] };
+  let divisor_ext: UInt<EXT> = divisor_r.zext<EXT>();
+  let trial: UInt<EXT> = rem_shift -% divisor_ext;
+  let mask: UInt<WIDTH> = 1.resize<WIDTH>() << bit_idx;
+
+  // Combinational outputs
+  let quotient = quot_r;
+  let remainder = rem_r[WIDTH-1:0];
+  let valid = state_r == S_DONE;
+
+  // Sequential control and datapath
+  default seq on clk rising;
+
+  seq
+    // Default: hold values (regs already default-reset to 0)
+    if state_r == S_IDLE
+      // Start sampling inputs on the cycle start==1 while in IDLE.
+      if start
+        dividend_r <= dividend;
+        divisor_r  <= divisor;
+        rem_r      <= 0;
+        quot_r     <= 0;
+        // initial bit index = WIDTH-1
+        bit_idx    <= (WIDTH - 1).trunc<IDX_W>();
+        state_r    <= S_DIV;
+      end if
+
+    elsif state_r == S_DIV
+      // If trial MSB is 0 then subtraction was non-negative: accept and set
+      // quotient bit; otherwise restore (keep rem_shift) and leave quotient bit 0.
+      if trial[EXT-1] == 0
+        rem_r <= trial;
+        quot_r <= quot_r | mask;
+      else
+        rem_r <= rem_shift;
+      end if
+
+      // Decrement index; if this iteration processed bit 0, move to either
+      // DONE (if WIDTH is a power-of-two) or a WAIT cycle then DONE.
+      if bit_idx == 0
+        if ((1 << IDX_W) != WIDTH)
+          state_r <= S_WAIT;
+        else
+          state_r <= S_DONE;
+        end if
+      else
+        bit_idx <= bit_idx -% 1;
+      end if
+
+    elsif state_r == S_WAIT
+      // Extra cycle requested by the spec for non-power-of-two WIDTHs; hold
+      // outputs steady and move to DONE next cycle.
+      state_r <= S_DONE;
+
+    elsif state_r == S_DONE
+      // Present outputs for one cycle, then return to IDLE
+      state_r <= S_IDLE;
+    end if
+  end seq
+
+end module restoring_division

@@ -1,0 +1,50 @@
+module data_width_converter
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port data_in: in UInt<32>;
+  port data_valid: in Bool;
+  port o_data_out: out pipe_reg<UInt<128>, 1> reset reset => 0;
+  port o_data_out_valid: out pipe_reg<Bool, 1> reset reset => 0;
+
+  // Internal buffer for the first three 32-bit words. The fourth word
+  // is provided directly as the incoming data_in when the quartet completes.
+  reg b0: UInt<32> reset reset => 0;
+  reg b1: UInt<32> reset reset => 0;
+  reg b2: UInt<32> reset reset => 0;
+  // Count of stored samples (0..3). Use 2 bits (0..3) to represent collected words.
+  local param COUNT_W: const = $clog2(4); // = 2
+  reg count_r: UInt<COUNT_W> reset reset => 0;
+
+  default seq on clk rising;
+
+  seq on clk rising
+    // Default: clear next-cycle output valid unless we explicitly set it
+    o_data_out_valid@1 <= false;
+
+    if data_valid
+      // If we've already collected three words (count_r == 3), the
+      // current data_in completes the quartet — produce output.
+      if count_r == 3
+        // Fourth sample received — produce concatenated 128-bit word
+        // Order: buffer[0] (first) becomes MSB chunk, buffer[3]/data_in is LSB
+        o_data_out@1 <= { b0, b1, b2, data_in };
+        o_data_out_valid@1 <= true;
+
+        // Clear buffers and counter to prepare for next quartet
+        b0 <= 0;
+        b1 <= 0;
+        b2 <= 0;
+        count_r <= 0;
+      else
+        // Store incoming word into the next slot (order-preserving)
+        unique match count_r
+          0 => b0 <= data_in;
+          1 => b1 <= data_in;
+          2 => b2 <= data_in;
+        end match
+        // Not yet collected four samples: advance counter
+        count_r <= count_r +% 1;
+      end if
+    end if
+  end seq
+end module data_width_converter

@@ -1,0 +1,14 @@
+I wrote ./cvdp_prbs_gen.arch and built/linted it successfully.
+
+Design decisions (brief):
+- Single-module ARCH implementation `cvdp_prbs_gen` with params CHECK_MODE, POLY_LENGTH, POLY_TAP, WIDTH.
+- Synchronous active-high reset; LFSR state initialized to all ones on reset.
+- One-cycle output latency: data_out is port out pipe_reg<UInt<WIDTH>,1>.
+- Per-cycle parallel WIDTH-bit output produced by combinationally advancing the POLY_LENGTH LFSR WIDTH steps (implemented in a small helper function that returns {next_lfsr, gen_out}).
+- Generator mode (CHECK_MODE==0) drives data_out with generated PRBS; checker mode XORs data_in with generated PRBS and presents the result on data_out (non-zero indicates error).
+- Used POLY_TAP as 1-based position (index POLY_TAP-1 internally), matching the x^N + x^k + 1 convention.
+
+arch_advise call:
+- Query: "prbs lfsr" (feature=true). Result: no matches; this did not influence the implementation.
+
+The ARCH source is saved at ./cvdp_prbs_gen.arch and compiles/builds cleanly (sv + verilator lint passed).

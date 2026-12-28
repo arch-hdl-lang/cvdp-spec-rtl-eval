@@ -1,0 +1,56 @@
+//! ---
+//! spec_md: doc/specs/cvdp_copilot_perf_counters.md
+//! tags: [perf-counter, cpu, software-read]
+//! refs: []
+//! ---
+//!
+//! Performance counter: counts cpu_trig_i events and exposes the stored
+//! count combinationally on p_count_o while sw_req_i is asserted. A rising
+//! clock edge sampled with sw_req_i high clears the stored count and starts a
+//! new counting window; if cpu_trig_i is concurrently high the new window
+//! retains that single event.
+
+/// Top-level performance counter.
+///
+/// Accumulates cpu_trig_i events modulo 2**CNT_W. Software reads with
+/// sw_req_i: while asserted, p_count_o presents the stored count; on each
+/// rising edge where sw_req_i is high the stored count is cleared (next
+/// window starts), preserving a simultaneous cpu_trig_i as the first event.
+module cvdp_copilot_perf_counters
+  param CNT_W: const = 8;
+
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port sw_req_i: in Bool;
+  port cpu_trig_i: in Bool;
+  port p_count_o: out UInt<CNT_W>;
+
+  //! Implementation notes:
+  //! - count_r is an async-reset register that holds the accumulated count.
+  //! - p_count_o is combinationally driven by count_r when sw_req_i is asserted;
+  //!   otherwise p_count_o is zero.
+  reg count_r: UInt<CNT_W> reset reset => 0;
+
+  let p_count_o = sw_req_i ? count_r : 0;
+
+  seq on clk rising
+    if sw_req_i
+      // software read: present current count (combinational); at the clock
+      // edge clear the stored count, but keep a simultaneous cpu_trig_i as
+      // the first event in the new window.
+      if cpu_trig_i
+        count_r <= 1;
+      else
+        count_r <= 0;
+      end if
+    else
+      // normal counting window: increment modulo width when trigger asserted
+      if cpu_trig_i
+        count_r <= count_r +% 1;
+      else
+        count_r <= count_r;
+      end if
+    end if
+  end seq
+
+end module cvdp_copilot_perf_counters

@@ -1,0 +1,5 @@
+Hypothesis: the previous design emitted PRBS bits LSB-first (local_expected[j] = local_tmp[0]) while the evaluator expects MSB-first (first generated bit mapped to data_out[WIDTH-1]); this caused the first-cycle mismatches (outputs stayed as reset pattern). Reset behavior was already synchronous active-high and matched the spec, so I did not change it.
+
+Change made: generate PRBS bits from the LFSR MSB, place the first generated bit into data_out[WIDTH-1] (MSB-first), keep feedback = MSB xor tap (tap counted from LSB) and shift right inserting feedback at MSB. Updated file: ./cvdp_prbs_gen.sv (single-module implementation). I also added/updated repair_ledger.md recording the diagnosis and fix.
+
+I verified the file compiles with Verilator lint and with Icarus-style iverilog invocation locally.

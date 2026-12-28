@@ -1,0 +1,14 @@
+Repair hypothesis: the dispense pulse was stretched/delayed because I wrote the pipe_reg pulse inside the DISPENSING_ITEM state (combined with pipe_reg<...,1> latency this produced an off-by-one / multi-cycle effect). Fix: schedule the pipe_reg write when transitioning into DISPENSING_ITEM (from PAYMENT_VALIDATION) and remove the extra write inside DISPENSING_ITEM; added a last_coin register so DISPENSING_ITEM can compute change correctly one cycle later. I also moved change calculation into the DISPENSING_ITEM cycle so return_change appears the cycle after dispensing.
+
+What I changed
+- Added reg last_coin to remember the accepted coin for change calc.
+- In PAYMENT_VALIDATION, when a coin makes total >= price: set dispense_item <= 1 and dispense_item_id <= selected_item and state <= DISPENSING_ITEM (schedules a single-cycle pulse visible at the expected cycle).
+- Removed dispense_item writes from the DISPENSING_ITEM state.
+- Compute change in DISPENSING_ITEM using total_paid = coins_accum + last_coin and assign change_amount so it is visible when RETURN_CHANGE pulses next cycle.
+- Preserved async active-high reset and cleared internal state on reset.
+
+Verification
+- arch check vending_machine.arch → OK
+- arch build -o vending_machine.sv vending_machine.arch → succeeded (vending_machine.sv written)
+
+The updated candidate is saved as ./vending_machine.arch and ready for the next black-box run.

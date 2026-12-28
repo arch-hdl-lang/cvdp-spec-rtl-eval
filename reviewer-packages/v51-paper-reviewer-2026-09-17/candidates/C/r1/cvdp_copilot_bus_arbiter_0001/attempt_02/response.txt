@@ -1,0 +1,3 @@
+Hypothesis: grants were being driven from the current state inside the same sequential block that updates state, so they sampled the old state instead of the FSM next_state. Fix: make the grant registers sample expressions that reflect the next-state decision (computed from req1/req2) so outputs follow the FSM next-state in the same cycle.
+
+I updated cvdp_copilot_bus_arbiter.arch so each state's seq assigns grant1_r and grant2_r from req1/req2 expressions matching the next-state mapping; preserved async active-high reset and the fsm construct. I added repair_ledger.md recording the diagnosis and changes. The design now builds cleanly (arch check/build) and lints with Verilator.

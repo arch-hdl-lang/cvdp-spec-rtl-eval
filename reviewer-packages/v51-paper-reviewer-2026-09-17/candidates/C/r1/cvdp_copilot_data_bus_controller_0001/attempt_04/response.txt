@@ -1,0 +1,13 @@
+Repair hypothesis: the design lacked arrival-order tracking. Tests hold master valid until accepted; when two masters become valid across different cycles the arbiter must prefer the earlier arrival, but the previous candidate only inspected current-cycle valids (using AFINITY only for simultaneous ties). I confirmed reset handling already matched the spec (asynchronous active-low rst_n; all regs reset accordingly), so I did not change reset semantics.
+
+What I changed
+- Added pending-request latches with rising-edge detection of m0_valid/m1_valid and latched pending data.
+- Timestamped each arrival with a small arrival counter and used timestamps to implement true FCFS arbitration; when timestamps tie the AFINITY parameter breaks the tie.
+- Arbiter now prefers pending requests first, then live valids; master ready remains dependent on slave ready and buffer availability; one-cycle latency preserved (outputs are staged).
+- Kept all interface names and reset semantics unchanged.
+
+Status
+- Updated file: ./data_bus_controller.arch
+- arch check and arch build succeeded; generated data_bus_controller.sv linted with Verilator without errors.
+
+I saved the changes and updated repair_ledger.md describing the hypothesis and the fix.

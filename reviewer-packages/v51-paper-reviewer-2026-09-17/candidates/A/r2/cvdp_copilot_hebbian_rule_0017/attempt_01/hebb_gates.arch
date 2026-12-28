@@ -1,0 +1,147 @@
+//! ---
+//! spec_md: doc/specs/hebb_gates.md
+//! tags: [hebbian, fsm, training]
+//! ---
+//!
+//! Moore-style training FSM that implements a simple Hebbian update rule for two bipolar
+//! 4-bit inputs. The design latches inputs, selects a target (±1) using a gate function,
+//! computes deltas, applies per-sample updates for four samples, and exposes trained
+//! weights/bias along with present/next state numbers.
+
+/// Top-level Hebbian training controller (Moore FSM implemented as a registered-state
+/// module so numeric present_state/next_state outputs are explicit).
+module hebb_gates
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, Low>;
+  port start: in Bool;
+  port a: in SInt<4>;
+  port b: in SInt<4>;
+  port gate_select: in UInt<2>;
+
+  port w1: out SInt<4>;
+  port w2: out SInt<4>;
+  port bias: out SInt<4>;
+  port present_state: out UInt<4>;
+  port next_state: out UInt<4>;
+
+  // Local state encoding (numeric 4-bit states 0..10)
+  local param ST_0: UInt<4> = 0;
+  local param ST_1: UInt<4> = 1;
+  local param ST_2: UInt<4> = 2;
+  local param ST_3: UInt<4> = 3;
+  local param ST_4: UInt<4> = 4;
+  local param ST_5: UInt<4> = 5;
+  local param ST_6: UInt<4> = 6;
+  local param ST_7: UInt<4> = 7;
+  local param ST_8: UInt<4> = 8;
+  local param ST_9: UInt<4> = 9;
+  local param ST_10: UInt<4> = 10;
+
+  // Registers and datapath
+  reg state_r: UInt<4> reset rst => ST_0;
+  reg count_r: UInt<3> reset rst => 0;      // counts completed updates (0..4)
+
+  reg x1_r: SInt<4> reset rst => 0;
+  reg x2_r: SInt<4> reset rst => 0;
+  reg gate_sel_r: UInt<2> reset rst => 0;
+
+  reg w1_r: SInt<4> reset rst => 0;
+  reg w2_r: SInt<4> reset rst => 0;
+  reg bias_r: SInt<4> reset rst => 0;
+
+  // Deltas are computed in ST_7 and registered there, then applied in ST_8.
+  reg delta_w1_r: SInt<4> reset rst => 0;
+  reg delta_w2_r: SInt<4> reset rst => 0;
+  reg delta_b_r: SInt<4> reset rst => 0;
+
+  // Combinational wires
+  wire a_pos: Bool;
+  wire b_pos: Bool;
+  wire gate_out: Bool;
+  wire target_val: SInt<4>;
+  wire next_state_w: UInt<4>;
+
+  let a_pos = x1_r == 1;
+  let b_pos = x2_r == 1;
+
+  comb
+    // Default next state: hold (unless overridden)
+    next_state_w = state_r;
+    gate_out = false;
+
+    // gate boolean output
+    match gate_sel_r
+      0 => gate_out = a_pos && b_pos;
+      1 => gate_out = a_pos || b_pos;
+      2 => gate_out = not (a_pos && b_pos); // NAND
+      3 => gate_out = not (a_pos || b_pos); // NOR
+      _ => gate_out = false;
+    end match
+
+    // target is ±1 encoded in 4-bit signed (1 or -1)
+    target_val = gate_out ? 1 : -1;
+
+    // Simple Moore next-state logic (numeric states):
+    match state_r
+      ST_0 => next_state_w = start ? ST_1 : ST_0;
+      ST_1 => next_state_w = ST_2;
+      ST_2 => next_state_w = ST_3;
+      ST_3 => next_state_w = ST_4;
+      ST_4 => next_state_w = ST_5;
+      ST_5 => next_state_w = ST_6;
+      ST_6 => next_state_w = ST_7; // after walking the selection path, compute deltas
+      ST_7 => next_state_w = ST_8;
+      ST_8 => next_state_w = ST_9;
+      ST_9 => next_state_w = (count_r == 3) ? ST_10 : ST_1;
+      ST_10 => next_state_w = ST_0;
+      _ => next_state_w = state_r;
+    end match
+
+  end comb
+
+  // Default sequential clock domain
+  default seq on clk rising;
+
+  seq
+    // state register update
+    state_r <= next_state_w;
+
+    // Capture inputs in ST_1 (sample happens on rising edge whose previous present_state is 1)
+    if state_r == ST_1
+      x1_r <= a;
+      x2_r <= b;
+      gate_sel_r <= gate_select;
+    end if
+
+    // In ST_7 compute deltas and store them into delta registers.
+    if state_r == ST_7
+      // delta_w = x * target  (both ±1) — use wrapping multiply to keep 4-bit signed modular arithmetic
+      delta_w1_r <= x1_r *% target_val;
+      delta_w2_r <= x2_r *% target_val;
+      delta_b_r  <= target_val;
+    end if
+
+    // In ST_8 apply updates to weights and bias (update occurs on rising edge whose previous state is 8)
+    if state_r == ST_8
+      w1_r <= w1_r +% delta_w1_r;
+      w2_r <= w2_r +% delta_w2_r;
+      bias_r <= bias_r +% delta_b_r;
+    end if
+
+    // In ST_9 increment the sample counter
+    if state_r == ST_9
+      count_r <= count_r +% 1;
+    end if
+
+  end seq
+
+  // Drive outputs combinationally from registers
+  comb
+    w1 = w1_r;
+    w2 = w2_r;
+    bias = bias_r;
+    present_state = state_r;
+    next_state = next_state_w;
+  end comb
+
+end module hebb_gates

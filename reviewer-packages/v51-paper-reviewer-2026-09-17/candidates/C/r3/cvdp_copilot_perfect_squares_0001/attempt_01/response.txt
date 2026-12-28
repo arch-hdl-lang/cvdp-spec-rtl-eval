@@ -1,0 +1,9 @@
+I've implemented perfect_squares_generator.arch, checked it with arch check, built the SystemVerilog output, and linted it with Verilator.
+
+Design choices:
+- Uses the odd-difference method: next = current + (2*n + 1), with n stored in a 16-bit register (enough up to sqrt(2^32-1) < 65536).
+- Asynchronous active-high reset initializes sqr_o = 1 and n = 1.
+- Detects overflow by performing a 32-bit wrapping add and checking if the wrapped sum is less than the prior value; on overflow the output saturates at 32'hFFFFFFFF and stops incrementing.
+- sqr_o is a combinational view of the internal register (registered state updated on clk rising).
+
+File: perfect_squares_generator.arch (saved and compiled).

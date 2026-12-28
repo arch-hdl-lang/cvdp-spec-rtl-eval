@@ -1,0 +1,87 @@
+//! ---
+//! spec_md: doc/specs/nbit_swizzling.md
+//! tags: [swizzle, bit-reverse, combinational]
+//! ---
+//!
+//! Combinational selectable n-bit swizzling unit. Reverses bits across the whole word
+//! or within sub-sections according to `sel` (0: full, 1: halves, 2: quarters, 3: eighths).
+
+/// Combinational unit that selectively reverses bits within the input word according to `sel`.
+module nbit_swizzling
+  param DATA_WIDTH: const = 64;
+
+  // Ports
+  port data_in: in UInt<DATA_WIDTH>;
+  port sel: in UInt<2>;
+  port data_out: out UInt<DATA_WIDTH>;
+
+  //! Inner notes: DATA_WIDTH must be >=16 and a multiple of 8. The module is purely combinational.
+
+  // Local params
+  local param BYTES: const = (DATA_WIDTH / 8);
+  local param BYTES2: const = BYTES / 2;
+  local param BYTES4: const = BYTES / 4;
+  local param BYTES8: const = BYTES / 8;
+
+  // Helper: reverse bits in a single byte
+  function reverse8(b: UInt<8>) -> UInt<8>
+    return { b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7] };
+  end function reverse8
+
+  // Wires for byte decomposition and recomposition
+  wire in_bytes: Vec<UInt<8>, BYTES>;
+  wire out_bytes: Vec<UInt<8>, BYTES>;
+  wire out_w: UInt<DATA_WIDTH>;
+
+  comb
+    // Decompose input into bytes
+    for i in 0..(BYTES - 1)
+      in_bytes[i] = data_in[i*8 +: 8];
+    end for
+
+    // Default passthrough
+    for i in 0..(BYTES - 1)
+      out_bytes[i] = in_bytes[i];
+    end for
+
+    // Apply selected swizzle
+    unique match sel
+      0 =>
+        // Full-word reverse: reverse byte order and bits within each byte
+        for i in 0..(BYTES - 1)
+          out_bytes[i] = reverse8(in_bytes[BYTES - 1 - i]);
+        end for
+      1 =>
+        // Two segments (halves)
+        for s in 0..1
+          for j in 0..(BYTES2 - 1)
+            out_bytes[s*BYTES2 + j] = reverse8(in_bytes[s*BYTES2 + (BYTES2 - 1 - j)]);
+          end for
+        end for
+      2 =>
+        // Four segments (quarters)
+        for s in 0..3
+          for j in 0..(BYTES4 - 1)
+            out_bytes[s*BYTES4 + j] = reverse8(in_bytes[s*BYTES4 + (BYTES4 - 1 - j)]);
+          end for
+        end for
+      3 =>
+        // Eight segments (eighths)
+        for s in 0..7
+          for j in 0..(BYTES8 - 1)
+            out_bytes[s*BYTES8 + j] = reverse8(in_bytes[s*BYTES8 + (BYTES8 - 1 - j)]);
+          end for
+        end for
+    end match
+
+    // Recompose bytes into output word
+    // Assign using part-selects
+    for i in 0..(BYTES - 1)
+      out_w[i*8 +: 8] = out_bytes[i];
+    end for
+  end comb
+
+  // Drive output
+  let data_out = out_w;
+
+end module nbit_swizzling

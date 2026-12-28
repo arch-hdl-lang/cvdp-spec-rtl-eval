@@ -1,0 +1,15 @@
+Hypothesis: the black-box failed because the DUT's top-level reset port was named rst in my ARCH (so the generated SV had rst, not reset) while the cocotb harness expects a port named reset. I changed only the reset port name and reset guards to match the spec.
+
+What I changed
+- Renamed the top-level port rst -> reset and updated all reg reset clauses to use that identifier.
+- Kept all other behavior (register map, counter, interval mode, interrupt clear-on-status-write) unchanged.
+- Updated repair_ledger.md with the diagnosis and evidence.
+
+Checks
+- Called arch get_construct_syntax for module/seq as needed, wrote the corrected ttc_counter_lite.arch with write_and_check (no type errors).
+- arch build succeeds and writes ttc_counter_lite.sv. arch_build_and_lint produced a Verilator SYMRSVDWORD warning on the name `interrupt` (treated as lint error), but canonical arch build completed successfully.
+
+arch_advise (required retrieval)
+- Queried arch_advise feature=true with query "reset reserved". Results were not relevant to the reserved-word question and did not change the implemented fix.
+
+Files updated: ttc_counter_lite.arch (fixed), repair_ledger.md (notes).

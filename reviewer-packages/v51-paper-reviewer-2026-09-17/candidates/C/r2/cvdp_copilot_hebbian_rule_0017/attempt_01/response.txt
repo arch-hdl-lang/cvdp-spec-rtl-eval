@@ -1,0 +1,5 @@
+I implemented hebb_gates.arch as a single ARCH module (hebb_gates) and verified arch check/build + Verilator lint.
+
+Design notes: I used a module-style FSM with an explicit 11-state encoding (ST0..ST10) and an async active-LOW reset port (Reset<Async, Low>) so reset behavior is explicit and the register-reset semantics match the specification (reset -> ST0 and zeroed weights/bias). Inputs a/b and outputs w1/w2/bias are SInt<4>; all learning arithmetic uses ARCH wrapping ops (+% and *%) to produce 4-bit modular signed results. Target selection follows the required gate mapping (AND/OR/NAND/NOR) across states ST2..ST6; capture happens in ST1 and the Hebbian update (delta = x * target; bias += target) is applied in ST8. present_state and next_state are exported as 4-bit outputs and reflect the registered current state and the combinational next state prediction.
+
+The source hebb_gates.arch was compiled to hebb_gates.sv and linted with Verilator successfully.

@@ -1,0 +1,3 @@
+Wrote and built ./glitch_free_mux.arch — it type-checks and arch build passes.
+
+Design decisions: I implemented a clock-gate mux with per-clock enable registers (clk1_en/clk2_en) and a two-step edge-aligned protocol: a sel change sets a local request sampled in the source clock domain; the source disables itself on its next rising edge, and the target enables itself on its next rising edge after observing the source disabled. clkout is the gated OR of the two clocks; asynchronous active-low reset (rst_n) clears enables so clkout is low during reset.

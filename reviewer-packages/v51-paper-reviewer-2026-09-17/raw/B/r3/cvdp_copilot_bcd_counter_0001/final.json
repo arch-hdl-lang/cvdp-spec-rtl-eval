@@ -1,0 +1,114 @@
+{
+  "problem": "cvdp_copilot_bcd_counter_0001",
+  "top_module": "bcd_counter",
+  "passed": true,
+  "row": {
+    "problem": "cvdp_copilot_bcd_counter_0001",
+    "top_module": "bcd_counter",
+    "candidate": "runs/2026-09/gpt5-mini-cumulative-v51/runs/sv-symmetrized/run3/cvdp_copilot_bcd_counter_0001/attempt_01/bcd_counter.sv",
+    "archived_first_pass": "pass",
+    "archived_final": "pass",
+    "archived_passing_attempt": "0",
+    "arch_build_ok": "True",
+    "sim_result": "pass",
+    "wall_time_s": "26.0",
+    "sv_identical": "False",
+    "outcome_changed": "False",
+    "runtime": "osvb-docker",
+    "lane": "direct-verilog",
+    "seeds": "1,2,3,4,5",
+    "seed_results": "pass,pass,pass,pass,pass",
+    "draw_dependent": "False",
+    "first_pass_multiseed": "pass,pass,pass,pass,pass",
+    "final_multiseed": "pass,pass,pass,pass,pass",
+    "passing_attempt": 0,
+    "attempts": 0,
+    "artifact_followups": 1,
+    "initial_raw_artifact": "missing",
+    "initial_final_artifact": "pass",
+    "tokens_in": 6735,
+    "tokens_out": 4023,
+    "cache_write": null,
+    "cache_read": 44800,
+    "wall_s": 72.2
+  },
+  "attempts": [
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 1,
+        "raw_check": "missing",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "missing",
+              "feedback": "Required file ./bcd_counter.sv is missing. Save the complete implementation to that file.",
+              "wall_s": 0.0
+            },
+            "cumulative_usage": {
+              "totalTokens": 10950,
+              "inputTokens": 8575,
+              "cachedInputTokens": 4608,
+              "outputTokens": 2375,
+              "reasoningOutputTokens": 1536
+            }
+          },
+          {
+            "turn": 1,
+            "check": {
+              "status": "pass",
+              "sha256": "77bc1354cf27c83380ac0385465ef2d1a99e125e067927e6f978295da7ca0ae0",
+              "wall_s": 0.015034666983410716
+            },
+            "cumulative_usage": {
+              "totalTokens": 55558,
+              "inputTokens": 51535,
+              "cachedInputTokens": 44800,
+              "outputTokens": 4023,
+              "reasoningOutputTokens": 2112
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_bcd_counter_0001",
+      "top_module": "bcd_counter",
+      "attempt": 1,
+      "kind": "first_pass",
+      "prompt_sha256": "e1aa9cd86e4b2e574ec85c9b2236a89880ed30fcda36a7661a26972304e0e9d8",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0af93-64ab-79f0-aa0a-21b14541b924"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 45.7,
+      "usage": {
+        "input_tokens": 6735,
+        "output_tokens": 4023,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 44800
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "command_execution",
+        "command_execution",
+        "command_execution"
+      ],
+      "n_tool_calls": 3,
+      "arch_advise_calls": 0,
+      "candidate_present": true,
+      "candidate_sha256": "77bc1354cf27c83380ac0385465ef2d1a99e125e067927e6f978295da7ca0ae0",
+      "gate": {
+        "status": "pass",
+        "seed_results": "pass,pass,pass,pass,pass",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 26.5
+      }
+    }
+  ]
+}

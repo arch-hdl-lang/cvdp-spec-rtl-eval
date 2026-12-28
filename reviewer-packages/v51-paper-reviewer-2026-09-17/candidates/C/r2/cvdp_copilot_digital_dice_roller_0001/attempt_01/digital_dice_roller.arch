@@ -1,0 +1,43 @@
+/// Digital Dice Roller
+/// 3-bit dice_value output, cycles 1..6 while button is pressed.
+/// Asynchronous active-low reset `reset_n` forces dice_value to 0 immediately.
+fsm digital_dice_roller
+  port clk:     in Clock<SysDomain>;
+  port reset_n: in Reset<Async, Low>;
+  port button:  in Bool;
+  port dice_value: out UInt<3>;
+
+  // Stored counter (0 on reset, 1..6 while rolling)
+  reg counter_r: UInt<3> reset reset_n => 0;
+
+  // Default behaviors applied in every state: drive output and update counter on clock
+  default
+    comb
+      // output follows the stored counter (0 during reset, 1..6 after rolling)
+      dice_value = counter_r;
+    end comb
+
+    seq on clk rising
+      if button
+        // Advance: 0 -> 1 after reset, then 1->2->...->6->1
+        if counter_r == 6
+          counter_r <= 1;
+        else
+          counter_r <= counter_r +% 1;
+        end if
+      end if
+    end seq
+  end default
+
+  // FSM states
+  state [IDLE, ROLLING]
+  default state IDLE;
+
+  state IDLE
+    -> ROLLING when button;
+  end state IDLE
+
+  state ROLLING
+    -> IDLE when not button;
+  end state ROLLING
+end fsm digital_dice_roller

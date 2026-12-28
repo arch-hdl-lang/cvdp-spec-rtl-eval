@@ -1,0 +1,111 @@
+//! ---
+//! spec_md: doc/specs/ttc_counter_lite.md
+//! tags: [ttc, timer, axi-lite, interrupt]
+//! ---
+//!
+//! Lightweight TTC (timer/counter) with a simple AXI-Lite register interface.
+//! Provides a 32-bit count register, match/reload registers, control bits
+//! (enable, interval mode, interrupt enable), and a writable status register
+//! to clear interrupts.
+
+/// Lightweight TTC counter with AXI-Lite register-based control and status.
+module ttc_counter_lite
+  // Clock and reset
+  port clk: in Clock<SysDomain>;
+  // Use 'rst' internally because plain `reset` is a reserved token in ARCH.
+  port rst: in Reset<Async, High>;
+
+  // AXI-lite style simple register interface
+  port axi_addr: in UInt<4>;
+  port axi_wdata: in UInt<32>;
+  port axi_write_en: in Bool;
+  port axi_read_en: in Bool;
+
+  port axi_rdata: out UInt<32>;
+  port interrupt: out Bool;
+
+  // -- Registers (all reset to zero) --
+  reg count_r: UInt<32> reset rst => 0;
+  reg match_value_r: UInt<32> reset rst => 0;
+  reg reload_value_r: UInt<32> reset rst => 0;
+  reg control_r: UInt<32> reset rst => 0; // bit0: enable, bit1: interval_mode, bit2: interrupt_enable
+  reg interrupt_r: Bool reset rst => false;
+
+  // Convenience views of control bits (combinational)
+  let enable: Bool = control_r[0];
+  let interval_mode: Bool = control_r[1];
+  let interrupt_enable: Bool = control_r[2];
+
+  // Default clock domain for sequential logic in this module
+  default seq on clk rising;
+
+  seq
+    // Synchronous behavior sampled on rising edge of clk
+    if axi_write_en
+      // Special-case status write (addr 4) to clear interrupt
+      if axi_addr == 4 && axi_wdata[0] == 1
+        interrupt_r <= false;
+      else
+        // Register writes (write-side has priority; writes take effect same cycle)
+        if axi_addr == 1
+          match_value_r <= axi_wdata;
+        elsif axi_addr == 2
+          reload_value_r <= axi_wdata;
+        elsif axi_addr == 3
+          control_r <= axi_wdata;
+        end if
+      end if
+    end if
+
+    // Counter update
+    if enable
+      if count_r == match_value_r
+        // Match occurred
+        if interval_mode
+          // reload in interval mode
+          count_r <= reload_value_r;
+        else
+          // hold at match value in non-interval mode
+          count_r <= count_r;
+        end if
+      else
+        // increment (wrapping arithmetic)
+        count_r <= count_r +% 1;
+      end if
+
+      // Interrupt set on match when enabled
+      if count_r == match_value_r && interrupt_enable
+        interrupt_r <= true;
+      end if
+    end if
+
+    // Note: When timer is disabled (enable==0) counter holds its value.
+  end seq
+
+  // Read logic (combinational). When axi_read_en is low, return 0.
+  wire read_data: UInt<32>;
+  comb
+    if axi_read_en
+      if axi_addr == 0
+        read_data = count_r;
+      elsif axi_addr == 1
+        read_data = match_value_r;
+      elsif axi_addr == 2
+        read_data = reload_value_r;
+      elsif axi_addr == 3
+        read_data = control_r;
+      elsif axi_addr == 4
+        read_data = (interrupt_r ? 1 : 0);
+      else
+        read_data = 0;
+      end if
+    else
+      read_data = 0;
+    end if
+  end comb
+
+  // Drive outputs
+  let axi_rdata = read_data;
+  let interrupt = interrupt_r;
+
+end module ttc_counter_lite

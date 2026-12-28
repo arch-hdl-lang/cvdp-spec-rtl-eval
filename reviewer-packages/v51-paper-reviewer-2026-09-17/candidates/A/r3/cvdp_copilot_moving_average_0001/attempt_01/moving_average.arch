@@ -1,0 +1,58 @@
+//! ---
+//! spec_md: doc/specs/moving_average.md
+//! tags: [moving_average, sliding_window, average]
+//! ---
+//!
+//! 8-sample moving average for a 12-bit unsigned input stream.
+//!
+/// Computes the integer average (sum / 8) of the most recent 8 samples.
+/// Maintains an 8-deep circular buffer and a 16-bit running sum.
+module moving_average
+  //! Circular 8-sample moving average; synchronous reset; output is registered (1-cycle latency).
+
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Sync>;
+  port data_in: in UInt<12>;
+  port data_out: out pipe_reg<UInt<12>, 1>;
+
+  // storage
+  reg samples: Vec<UInt<12>, 8>;
+  reg ptr: UInt<3>;
+  reg count: UInt<4>; // counts received samples up to 8
+  reg sum_r: UInt<16>;
+
+  // combinational helpers
+  let oldest: UInt<12> = samples[ptr];
+  let in_ext: UInt<16> = data_in.zext<16>();
+  let oldest_ext: UInt<16> = oldest.zext<16>();
+  let new_sum: UInt<16> = (count < 8) ? (sum_r +% in_ext) : (sum_r -% oldest_ext +% in_ext);
+  let avg: UInt<12> = (new_sum >> 3).trunc<12>();
+
+  default seq on clk rising;
+
+  seq
+    if reset
+      sum_r <= 0;
+      samples[0] <= 0;
+      samples[1] <= 0;
+      samples[2] <= 0;
+      samples[3] <= 0;
+      samples[4] <= 0;
+      samples[5] <= 0;
+      samples[6] <= 0;
+      samples[7] <= 0;
+      ptr <= 0;
+      count <= 0;
+      data_out <= 0;
+    else
+      sum_r <= new_sum;
+      samples[ptr] <= data_in;
+      ptr <= ptr +% 1;
+      if count < 8
+        count <= count +% 1;
+      end if
+
+      data_out <= avg;
+    end if
+  end seq
+end module moving_average

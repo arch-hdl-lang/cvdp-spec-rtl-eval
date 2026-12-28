@@ -1,0 +1,5 @@
+Hypothesis: the module was asserting valid in the same clock that the final subtraction completed, but the tests expect valid to pulse one cycle later (so intermediate cycles show valid==0). Reset behavior matched the spec (active-low asynchronous reset, negedge rst used, registers cleared). 
+
+Change made: added a done_reg flag and defer the valid pulse by one clock — on finishing the last iteration the design goes idle and sets done_reg; the next rising clock presents valid for one cycle and clears done_reg. Kept first-iteration-on-start behavior so power-of-two WIDTH cases still complete within WIDTH cycles. Updated repair_ledger.md.
+
+I verified the edited ./restoring_division.sv compiles cleanly with verilator --lint-only -Wall and iverilog -g2012.

@@ -1,0 +1,3 @@
+Repair hypothesis: the PRBS bits were emitted LSB-first (gen_out[i] = s[i][0]) while the spec/tests expect MSB-first with feedback inserted at the MSB; that bit-ordering caused the mismatches seen in feedback_02. I ran an advice query for the constant-select/Icarus warning (arch_advise feature=true) — it returned example modules but did not change the fix.
+
+Change made: emit the MSB of each intermediate stage (gen_out[i] = s[i][POLY_LENGTH - 1]) and keep feedback inserted at MSB (shift-right with MSB = MSB ^ tap). Preserved synchronous active-high reset (lfsr and data_out = all ones) and one-cycle output latency via pipe_reg. Rebuilt and type-checked (arch check / arch build succeeded and wrote cvdp_prbs_gen.sv). The updated candidate is saved at ./cvdp_prbs_gen.arch.

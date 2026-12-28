@@ -1,0 +1,18 @@
+Compiler 165841f187ae6c26349ee59b23b4b63bc8ecf60d src/parser.rs
+1190:                     match pragma_name.name.as_str() {
+1191:                         "cdc_safe" => cdc_safe = true,
+1192:                         "rdc_safe" => rdc_safe = true,
+1193:                         "comb_loops_allowed" => comb_loops_allowed = true,
+1194:                         "allow_dead_skid_feedback" => allow_dead_skid_feedback = true,
+1195:                         _ => {
+1196:                             return Err(CompileError::general(
+1197:                                 &format!("unknown pragma `{}`", pragma_name.name),
+1198:                                 pragma_name.span,
+1199:                             ));
+1200:                         }
+1201:                     }
+1202:                     self.expect(TokenKind::Semi)?;
+1203:                     continue;
+1204:                 }
+1205:                 _ if self.check_param() => params.push(self.parse_param_decl()?),
+1206:                 Some(TokenKind::Port) => ports.push(self.parse_port_decl()?),

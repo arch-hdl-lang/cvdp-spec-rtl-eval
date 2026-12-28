@@ -1,0 +1,9 @@
+Done — I wrote and type-checked cvdp_prbs_gen.arch and built the SystemVerilog.
+
+Design decisions (brief):
+- Parallel PRBS: the module advances an LFSR POLY_LENGTH bits by WIDTH steps each clock to produce WIDTH output bits per cycle.
+- Modes: CHECK_MODE=0 emits the generated PRBS word; CHECK_MODE=1 XORs data_in with the expected PRBS word (non-zero indicates error).
+- Reset: synchronous active-high reset; PRBS state and data_out are driven to all-ones on reset per spec.
+- Implementation: two helper functions inside the module compute the WIDTH-bit output (prbs_word) and the LFSR state after WIDTH steps (prbs_advance). This keeps cycle timing clear and preserves a single-cycle register update.
+
+I also ran arch_advise("prbs lfsr parallel generation", feature=true) to confirm parallel-generation guidance; it returned prior similar module examples which influenced using a WIDTH-step advance per cycle. The ARCH build completed and Verilator lint passed.

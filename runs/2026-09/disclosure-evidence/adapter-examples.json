@@ -1,0 +1,42 @@
+[
+  {
+    "function": "strip_translate_off_regions",
+    "before": "module m;\n// synopsys translate_off\na: assert property (@(posedge clk) ok);\n// synopsys translate_on\nendmodule\n",
+    "after": "module m;\nendmodule\n",
+    "kwargs": {}
+  },
+  {
+    "function": "strip_unsupported_if_qualifiers",
+    "before": "unique if (a) q = b;\nunique0 if (c) q = d;\npriority if (e) q = f;\n",
+    "after": "       if (a) q = b;\n        if (c) q = d;\n         if (e) q = f;\n",
+    "kwargs": {}
+  },
+  {
+    "function": "adapt_packed_array_reads",
+    "before": "module m(input logic [1:0] idx, output logic q);\nlogic [3:0][7:0] a;\nassign q = a[idx][0];\nendmodule\n",
+    "after": "module m(input logic [1:0] idx, output logic q);\nlogic [3:0][7:0] a;\nassign q = cvdp_packed_read_0(a[idx]);\n\n  function automatic logic [(1)-1:0] cvdp_packed_read_0(input logic [7:0] word);\n    cvdp_packed_read_0 = word[0];\n  endfunction\nendmodule\n",
+    "kwargs": {}
+  },
+  {
+    "function": "adapt_packed_array_reads",
+    "before": "module m(input logic [1:0] idx, input logic en, output logic q);\nlogic [3:0][7:0] a;\nassign q = en ^ a[idx][0];\nendmodule\n",
+    "after": "module m(input logic [1:0] idx, input logic en, output logic q);\nlogic [3:0][7:0] a;\nassign q = en ^ cvdp_packed_read_0(a[idx]);\n\n  function automatic logic [(1)-1:0] cvdp_packed_read_0(input logic [7:0] word);\n    cvdp_packed_read_0 = word[0];\n  endfunction\nendmodule\n",
+    "kwargs": {}
+  },
+  {
+    "function": "adapt_packed_array_reads",
+    "before": "module m(input logic [1:0] idx, output logic q);\nlogic [3:0][7:0] a;\nfunction automatic logic f(input logic x); f = x; endfunction\nassign q = f(a[idx][0]);\nendmodule\n",
+    "after": "module m(input logic [1:0] idx, output logic q);\nlogic [3:0][7:0] a;\nfunction automatic logic f(input logic x); f = x; endfunction\nassign q = f(cvdp_packed_read_0(a[idx]));\n\n  function automatic logic [(1)-1:0] cvdp_packed_read_0(input logic [7:0] word);\n    cvdp_packed_read_0 = word[0];\n  endfunction\nendmodule\n",
+    "kwargs": {}
+  },
+  {
+    "function": "apply_sv_compatibility_shims",
+    "before": "module digital_dice_roller; logic [2:0] shown_value; endmodule\n",
+    "after": "module digital_dice_roller; logic [2:0] counter; endmodule\n",
+    "kwargs": {
+      "lane": "arch",
+      "problem_id": "cvdp_copilot_digital_dice_roller_0001",
+      "top": "digital_dice_roller"
+    }
+  }
+]

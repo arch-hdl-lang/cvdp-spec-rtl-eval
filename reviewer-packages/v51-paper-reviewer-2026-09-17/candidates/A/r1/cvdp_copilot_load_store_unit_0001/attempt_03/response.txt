@@ -1,0 +1,13 @@
+I inspected the previous candidate and feedback_02.txt (address-mismatch failures). Reset behavior matches the spec (rst_n is asynchronous active-low and all regs/reset values follow the spec).
+
+Repair hypothesis: the dmem request address/data were observed unstable or transformed because they depended combinationally on EX inputs at the same time the LSU asserted dmem_req. To make the sampled request values stable and avoid timing/race effects that the evaluator observed, capture the effective address and shifted write-data into registers when a request is accepted, then drive the dmem_* outputs from those captured registers. Also reorder grant handling so we check the sampled write-enable before clearing the request registers.
+
+What I changed
+- Added cap_addr_r and cap_wdata_r (captured at request acceptance).
+- Drive dmem_req_addr_r / dmem_req_wdata_r from the captured registers while a request is outstanding.
+- Reordered grant handling to use the sampled write-enable before clearing request fields.
+- Kept the one-cycle accept/response latencies and asynchronous active-low reset semantics.
+
+I ran arch check/build locally; the file written is ./load_store_unit.arch (and updated load_store_unit.sv). I also queried arch_advise ("dmem address mismatch", feature=true) to confirm guidance — it returned the local module docs but no external prior-fix lesson that changed the approach.
+
+The updated file is saved as ./load_store_unit.arch.

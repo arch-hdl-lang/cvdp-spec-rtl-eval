@@ -1,0 +1,39 @@
+//! ---
+//! spec_md: doc/specs/caesar_cipher.md
+//! tags: [cipher, ascii, caesar]
+//! refs: []
+//! ---
+//!
+//! Combinational Caesar cipher: shift ASCII letters by a 4-bit key, preserve case,
+//! leave non-alphabetic characters unchanged.
+
+/// 8-bit ASCII Caesar cipher (combinational).
+///
+/// Shifts letters within A-Z or a-z by key modulo 26; non-letters pass through.
+module caesar_cipher
+  //! Implements ((c - base + key) % 26) + base for letters; combinational outputs.
+
+  port input_char: in UInt<8>;
+  port key: in UInt<4>;
+  port output_char: out UInt<8>;
+
+  // Detect ranges
+  let is_upper: Bool = (input_char >= 8'h41) && (input_char <= 8'h5A);
+  let is_lower: Bool = (input_char >= 8'h61) && (input_char <= 8'h7A);
+
+  // Uppercase path
+  let upper_pos6: UInt<6> = (input_char - 8'h41).resize<6>();
+  let key6: UInt<6> = key.resize<6>();
+  let upper_sum6: UInt<6> = upper_pos6 +% key6;
+  let upper_wrapped6: UInt<6> = (upper_sum6 >= 26) ? (upper_sum6 - 26).resize<6>() : upper_sum6.resize<6>();
+  let upper_out: UInt<8> = upper_wrapped6.resize<8>() +% 8'h41;
+
+  // Lowercase path
+  let lower_pos6: UInt<6> = (input_char - 8'h61).resize<6>();
+  let lower_sum6: UInt<6> = lower_pos6 +% key6;
+  let lower_wrapped6: UInt<6> = (lower_sum6 >= 26) ? (lower_sum6 - 26).resize<6>() : lower_sum6.resize<6>();
+  let lower_out: UInt<8> = lower_wrapped6.resize<8>() +% 8'h61;
+
+  // Final combinational output
+  let output_char = is_upper ? upper_out : (is_lower ? lower_out : input_char);
+end module caesar_cipher

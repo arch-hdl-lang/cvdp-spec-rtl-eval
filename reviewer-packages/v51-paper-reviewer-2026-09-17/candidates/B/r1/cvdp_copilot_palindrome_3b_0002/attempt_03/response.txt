@@ -1,0 +1,5 @@
+Repair hypothesis: reset was already synchronous active-high (matches the spec). The failing behavior came from prev_bits being updated with window[N-1:1], which — since window is {prev_bits, bit_stream} — merely echoed prev_bits and never shifted in the new bit_stream, producing stale N-bit windows and incorrect detections.
+
+Fix applied: update prev_bits to shift in the newest bit: prev_bits <= { prev_bits[N-3:0], bit_stream }; detection remains combinational over the current window ({prev_bits, bit_stream}) and palindrome_detected is driven combinationally. Synchronous active-high reset for prev_bits is preserved.
+
+Checks: Verilator linted cleanly; iverilog -g2012 ./palindrome_detect.sv ran locally without errors. The corrected file is saved as ./palindrome_detect.sv.

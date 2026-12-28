@@ -1,0 +1,1 @@
+Done — I wrote GP.arch, ran arch check/build, and linted the generated SystemVerilog. Design decisions: combinational module with UInt<1> ports; o_generate = A & B, o_propagate = A | B, and o_Cout = o_generate | (o_propagate & i_Cin), matching the CLA truth table.

@@ -1,0 +1,8 @@
+I queried arch_advise with "edge detector" (feature=true); it returned related module examples but did not change the design.
+
+Design decisions:
+- A single history flip-flop (prev_sample) samples i_detection_signal on the rising clock edge; comparing current input vs prev_sample detects rising and falling edges.
+- Outputs are declared as out pipe_reg<Bool,1> and are driven in the same clocked seq block so each detection asserts its output for exactly one clock cycle.
+- i_rstb is an asynchronous active-low reset; prev_sample and the pipeline outputs follow reset semantics.
+
+Saved file: ./sync_pos_neg_edge_detector.arch

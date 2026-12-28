@@ -1,0 +1,89 @@
+module morse_encoder
+  // Combinational ASCII-to-Morse encoder (uppercase A-Z, digits 0-9).
+  // Dot = 0, Dash = 1. Right-aligned within 10-bit morse_out; morse_length gives valid bit count.
+  port ascii_in: in UInt<8>;
+  port morse_out: out UInt<10>;
+  port morse_length: out UInt<4>;
+
+  comb
+    // default: no match → zero outputs
+    morse_out = 10'b0;
+    morse_length = 0;
+
+    if ascii_in == 8'h41
+      morse_out = 10'b01;       morse_length = 2;   // A .-
+    elsif ascii_in == 8'h42
+      morse_out = 10'b1000;     morse_length = 4;   // B -...
+    elsif ascii_in == 8'h43
+      morse_out = 10'b1010;     morse_length = 4;   // C -.-.
+    elsif ascii_in == 8'h44
+      morse_out = 10'b100;      morse_length = 3;   // D -..
+    elsif ascii_in == 8'h45
+      morse_out = 10'b0;        morse_length = 1;   // E .
+    elsif ascii_in == 8'h46
+      morse_out = 10'b0010;     morse_length = 4;   // F ..-.
+    elsif ascii_in == 8'h47
+      morse_out = 10'b110;      morse_length = 3;   // G --.
+    elsif ascii_in == 8'h48
+      morse_out = 10'b0000;     morse_length = 4;   // H ....
+    elsif ascii_in == 8'h49
+      morse_out = 10'b00;       morse_length = 2;   // I ..
+    elsif ascii_in == 8'h4A
+      morse_out = 10'b0111;     morse_length = 4;   // J .---
+    elsif ascii_in == 8'h4B
+      morse_out = 10'b101;      morse_length = 3;   // K -.-
+    elsif ascii_in == 8'h4C
+      morse_out = 10'b0100;     morse_length = 4;   // L .-..
+    elsif ascii_in == 8'h4D
+      morse_out = 10'b11;       morse_length = 2;   // M --
+    elsif ascii_in == 8'h4E
+      morse_out = 10'b10;       morse_length = 2;   // N -.
+    elsif ascii_in == 8'h4F
+      morse_out = 10'b111;      morse_length = 3;   // O ---
+    elsif ascii_in == 8'h50
+      morse_out = 10'b0110;     morse_length = 4;   // P .--.
+    elsif ascii_in == 8'h51
+      morse_out = 10'b1101;     morse_length = 4;   // Q --.-
+    elsif ascii_in == 8'h52
+      morse_out = 10'b010;      morse_length = 3;   // R .-.
+    elsif ascii_in == 8'h53
+      morse_out = 10'b000;      morse_length = 3;   // S ...
+    elsif ascii_in == 8'h54
+      morse_out = 10'b1;        morse_length = 1;   // T -
+    elsif ascii_in == 8'h55
+      morse_out = 10'b001;      morse_length = 3;   // U ..-
+    elsif ascii_in == 8'h56
+      morse_out = 10'b0001;     morse_length = 4;   // V ...-
+    elsif ascii_in == 8'h57
+      morse_out = 10'b011;      morse_length = 3;   // W .--
+    elsif ascii_in == 8'h58
+      morse_out = 10'b1001;     morse_length = 4;   // X -..-
+    elsif ascii_in == 8'h59
+      morse_out = 10'b1011;     morse_length = 4;   // Y -.--
+    elsif ascii_in == 8'h5A
+      morse_out = 10'b1100;     morse_length = 4;   // Z --..
+
+    // Digits 0-9
+    elsif ascii_in == 8'h30
+      morse_out = 10'b11111;    morse_length = 5;   // 0 -----
+    elsif ascii_in == 8'h31
+      morse_out = 10'b01111;    morse_length = 5;   // 1 .----
+    elsif ascii_in == 8'h32
+      morse_out = 10'b00111;    morse_length = 5;   // 2 ..---
+    elsif ascii_in == 8'h33
+      morse_out = 10'b00011;    morse_length = 5;   // 3 ...--
+    elsif ascii_in == 8'h34
+      morse_out = 10'b00001;    morse_length = 5;   // 4 ....-
+    elsif ascii_in == 8'h35
+      morse_out = 10'b00000;    morse_length = 5;   // 5 .....
+    elsif ascii_in == 8'h36
+      morse_out = 10'b10000;    morse_length = 5;   // 6 -....
+    elsif ascii_in == 8'h37
+      morse_out = 10'b11000;    morse_length = 5;   // 7 --...
+    elsif ascii_in == 8'h38
+      morse_out = 10'b11100;    morse_length = 5;   // 8 ---..
+    elsif ascii_in == 8'h39
+      morse_out = 10'b11110;    morse_length = 5;   // 9 ----.
+    end if
+  end comb
+end module morse_encoder

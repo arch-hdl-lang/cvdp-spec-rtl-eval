@@ -1,0 +1,65 @@
+//! ---
+//! spec_md: doc/specs/glitch_free_mux.md
+//! tags: [clocking, glitch-free, mux]
+//! ---
+//!
+//! Glitch-free clock multiplexer switching between clk1 and clk2 per sel.
+
+/// Glitch-free clock switch between clk1 and clk2.
+///
+/// Follows the protocol: when sel toggles, the currently-active clock is disabled
+/// on its next rising edge; the target clock is enabled on its subsequent rising edge.
+module glitch_free_mux
+  port clk1: in Clock<SysDomain>;
+  port clk2: in Clock<SysDomain>;
+  // asynchronous active-low reset
+  port rst_n: in Reset<Async, Low>;
+  // select: 0 -> clk1, 1 -> clk2 (assumed synchronous to one of the clocks)
+  port sel: in UInt<1>;
+  // output clock; driven low during reset
+  port clkout: out Bool;
+
+  // Enables for each source clock. Reset clears both (clkout will be low).
+  reg clk1_en: Bool reset rst_n => 0;
+  reg clk2_en: Bool reset rst_n => 0;
+
+  // Per-domain sampled previous sel value to detect sel edges in that domain.
+  reg prev_sel1: UInt<1> reset rst_n => 0;
+  reg prev_sel2: UInt<1> reset rst_n => 0;
+
+  // Combinationally drive clkout from gated clocks; with the handshake above
+  // this ensures the gates never overlap and transitions occur only on clock edges.
+  let clkout = (clk1 & clk1_en) || (clk2 & clk2_en);
+
+  // Logic clocked by clk1: detect sel changes sampled by clk1, disable/enable as needed.
+  seq on clk1 rising
+    // detect sel edge sampled in clk1 domain and disable clk1 on this first rising
+    if prev_sel1 == 0 && sel == 1 && clk1_en
+      clk1_en <= false;
+    end if
+
+    // clear and prepare next-value of prev_sel1
+    prev_sel1 <= sel;
+
+    // If both enables are clear and sel==0, enable clk1 on this rising edge.
+    if !clk1_en && !clk2_en && sel == 0
+      clk1_en <= true;
+    end if
+  end seq
+
+  // Symmetric logic clocked by clk2
+  seq on clk2 rising
+    // detect sel edge sampled in clk2 domain and disable clk2 on this first rising
+    if prev_sel2 == 1 && sel == 0 && clk2_en
+      clk2_en <= false;
+    end if
+
+    prev_sel2 <= sel;
+
+    // To enable clk2: wait until clk1_en has been cleared (disabled) and sel==1.
+    if !clk2_en && !clk1_en && sel == 1
+      clk2_en <= true;
+    end if
+  end seq
+
+end module glitch_free_mux

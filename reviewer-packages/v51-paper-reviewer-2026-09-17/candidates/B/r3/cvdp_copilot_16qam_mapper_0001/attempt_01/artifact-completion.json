@@ -1,0 +1,38 @@
+{
+  "max_followups": 2,
+  "followups_used": 1,
+  "raw_check": "missing",
+  "final_check": "pass",
+  "turns": [
+    {
+      "turn": 0,
+      "check": {
+        "status": "missing",
+        "feedback": "Required file ./qam16_mapper_interpolated.sv is missing. Save the complete implementation to that file.",
+        "wall_s": 0.0
+      },
+      "cumulative_usage": {
+        "totalTokens": 12709,
+        "inputTokens": 9034,
+        "cachedInputTokens": 4608,
+        "outputTokens": 3675,
+        "reasoningOutputTokens": 2432
+      }
+    },
+    {
+      "turn": 1,
+      "check": {
+        "status": "pass",
+        "sha256": "af0160db49d9310cd7ceac54dfb1e9724bfa1daa878bcdd7b4d1bf48ec3cbd4b",
+        "wall_s": 0.028546250192448497
+      },
+      "cumulative_usage": {
+        "totalTokens": 199762,
+        "inputTokens": 187354,
+        "cachedInputTokens": 172928,
+        "outputTokens": 12408,
+        "reasoningOutputTokens": 5760
+      }
+    }
+  ]
+}

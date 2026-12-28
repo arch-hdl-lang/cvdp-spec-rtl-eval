@@ -1,0 +1,8 @@
+Done — I implemented a parameterized combinational matrix multiplier in ./matrix_multiplier.arch, type-checked and linted with ARCH + Verilator.
+
+Design notes:
+- Combinational module matrix_multiplier with params ROW_A, COL_A, ROW_B, COL_B, INPUT_DATA_WIDTH, OUTPUT_DATA_WIDTH.
+- Inputs/outputs are flattened row-major vectors; element (r,c) sits at index (r*COL + c).
+- compute_cell(r,c) is a pure function that accumulates the dot-product using full-width products (2*INPUT_DATA_WIDTH) zero-extended to OUTPUT_DATA_WIDTH before summing to avoid overflow.
+- Outputs are assembled into a temporary packed wire and driven combinationally (no extra pipeline stages).
+- I followed ARCH guidance (used function, generate/for constructs appropriately) and ensured Icarus/Verilator compatibility (explicit .zext/.resize, avoided .reverse/inside).

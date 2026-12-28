@@ -1,0 +1,3 @@
+Done — I generated and type-checked binary_to_one_hot_decoder.arch and built/verilator-linted the emitted SV successfully.
+
+Design notes: combinational module, params BINARY_WIDTH=5 and OUTPUT_WIDTH=32 (defaults preserved). The output is onehot(binary_in) when binary_in < OUTPUT_WIDTH, otherwise all zeros. I queried arch_advise for "onehot decoder" (feature=true); it returned no matches and did not change the implementation. The source is saved as ./binary_to_one_hot_decoder.arch.

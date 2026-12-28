@@ -1,0 +1,38 @@
+{
+  "max_followups": 2,
+  "followups_used": 1,
+  "raw_check": "missing",
+  "final_check": "pass",
+  "turns": [
+    {
+      "turn": 0,
+      "check": {
+        "status": "missing",
+        "feedback": "Required file ./morse_encoder.sv is missing. Save the complete implementation to that file.",
+        "wall_s": 0.0
+      },
+      "cumulative_usage": {
+        "totalTokens": 14725,
+        "inputTokens": 9395,
+        "cachedInputTokens": 0,
+        "outputTokens": 5330,
+        "reasoningOutputTokens": 3776
+      }
+    },
+    {
+      "turn": 1,
+      "check": {
+        "status": "pass",
+        "sha256": "8e4bfbdd3543c85210e4a30ca3698ff37cbdafbba1f0f6541b854ccbe6226c0f",
+        "wall_s": 0.019591334043070674
+      },
+      "cumulative_usage": {
+        "totalTokens": 59256,
+        "inputTokens": 50011,
+        "cachedInputTokens": 35968,
+        "outputTokens": 9245,
+        "reasoningOutputTokens": 5888
+      }
+    }
+  ]
+}

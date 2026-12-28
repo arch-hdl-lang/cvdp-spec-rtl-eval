@@ -1,0 +1,38 @@
+{
+  "max_followups": 2,
+  "followups_used": 1,
+  "raw_check": "missing",
+  "final_check": "pass",
+  "turns": [
+    {
+      "turn": 0,
+      "check": {
+        "status": "missing",
+        "feedback": "Required file ./morse_encoder.arch is missing. Save the complete implementation to that file.",
+        "wall_s": 0.0
+      },
+      "cumulative_usage": {
+        "totalTokens": 30519,
+        "inputTokens": 26821,
+        "cachedInputTokens": 16896,
+        "outputTokens": 3698,
+        "reasoningOutputTokens": 2240
+      }
+    },
+    {
+      "turn": 1,
+      "check": {
+        "status": "pass",
+        "sha256": "9bb4998dee738d0834eaf1971b1ad94b902d7f5605f227ef990fce8e432234cd",
+        "wall_s": 0.02439650008454919
+      },
+      "cumulative_usage": {
+        "totalTokens": 86353,
+        "inputTokens": 79882,
+        "cachedInputTokens": 63104,
+        "outputTokens": 6471,
+        "reasoningOutputTokens": 3392
+      }
+    }
+  ]
+}

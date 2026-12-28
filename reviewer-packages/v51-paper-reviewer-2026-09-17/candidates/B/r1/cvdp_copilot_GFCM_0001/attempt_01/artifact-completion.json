@@ -1,0 +1,38 @@
+{
+  "max_followups": 2,
+  "followups_used": 1,
+  "raw_check": "missing",
+  "final_check": "pass",
+  "turns": [
+    {
+      "turn": 0,
+      "check": {
+        "status": "missing",
+        "feedback": "Required file ./glitch_free_mux.sv is missing. Save the complete implementation to that file.",
+        "wall_s": 0.0
+      },
+      "cumulative_usage": {
+        "totalTokens": 14364,
+        "inputTokens": 8979,
+        "cachedInputTokens": 0,
+        "outputTokens": 5385,
+        "reasoningOutputTokens": 4736
+      }
+    },
+    {
+      "turn": 1,
+      "check": {
+        "status": "pass",
+        "sha256": "ef4a061fcfe176c33d7777bb0b941bc7afbfb5c270d916ad14b634220f96afc0",
+        "wall_s": 0.02016929187811911
+      },
+      "cumulative_usage": {
+        "totalTokens": 82626,
+        "inputTokens": 75321,
+        "cachedInputTokens": 63360,
+        "outputTokens": 7305,
+        "reasoningOutputTokens": 5504
+      }
+    }
+  ]
+}

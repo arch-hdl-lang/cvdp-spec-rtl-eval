@@ -1,0 +1,13 @@
+Repair hypothesis: the simulator read X because the internal 2-bit shift register (sr) lacked an explicit reset, so outputs could be X at time 0. The original code also had a redundant `if rst` inside the seq while outputs used `reset rst => 0`, producing a dead-branch warning.
+
+Fix applied:
+- Made sr resettable: `reg sr: UInt<2> reset rst => 0;`
+- Removed the redundant `if rst` branch from the seq body (seq now directly updates outputs and sr).
+- Kept outputs as 1-cycle `pipe_reg<UInt<1>,1> reset rst => 0;`.
+
+Verification:
+- Queried arch_advise("convolutional encoder", feature=true) — returned prior similar module matches but did not change the fix.
+- Ran write_and_check and arch_build_and_lint; build and Verilator lint passed and the generated SV was written.
+- Added repair_ledger.md documenting the hypothesis, change, and evidence.
+
+Files updated: ./convolutional_encoder.arch (fixed) and ./repair_ledger.md.

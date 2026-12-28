@@ -1,0 +1,74 @@
+//! ---
+//! spec_md: doc/specs/fibonacci_series.md
+//! tags: [fibonacci, sequence, overflow]
+//! refs:
+//!   - "cvdp-copilot-fibonacci-series-0001"
+//! ---
+//!
+//! 32-bit Fibonacci series generator with one-cycle-delayed overflow flag.
+/// Generates a 32-bit Fibonacci sequence (F(0)=0, F(1)=1). Detects 33-bit overflow
+/// on the next sum; when overflow is detected the design asserts an overflow flag
+/// one cycle later to expose the last valid 32-bit Fibonacci value, then restarts
+/// the sequence automatically.
+module fibonacci_series
+  //! Produces the Fibonacci numbers on fib_out and raises overflow_flag for one cycle
+  //! after a detected 33-bit carry; uses asynchronous active-high reset.
+
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+
+  port fib_out: out UInt<32>;
+  port overflow_flag: out Bool;
+
+  // Registers holding F(n-2) and F(n-1)
+  reg regA: UInt<32> reset rst => 0; // holds current output F(n)
+  reg regB: UInt<32> reset rst => 1; // holds next value F(n+1) candidate
+
+  // Pending propagation/restart state: 0=normal, 1=propagate overflow, 2=restart
+  reg phase: UInt<2> reset rst => 0;
+
+  // Internal flag driven by the state machine (registered)
+  reg overflow_flag_reg: Bool reset rst => false;
+
+  // Prepare extended-width sum to detect carry beyond 32 bits
+  let a33: UInt<33> = regA.resize<33>();
+  let b33: UInt<33> = regB.resize<33>();
+  let next34: UInt<34> = a33 + b33;
+  let overflow_now: Bool = next34[32] == 1;
+
+  default seq on clk rising;
+
+  seq
+    if phase == 0
+      // Normal operation
+      overflow_flag_reg <= false;
+      if overflow_now
+        // schedule propagation next cycle
+        phase <= 1;
+      else
+        // advance Fibonacci: regA <- regB, regB <- sum.trunc<32>()
+        regA <= regB;
+        regB <= next34.trunc<32>();
+      end if
+
+    elsif phase == 1
+      // Propagate the last valid Fibonacci value and assert the overflow flag
+      overflow_flag_reg <= true;
+      // keep regA/regB stable so the last value remains visible this cycle
+      phase <= 2; // schedule restart next cycle
+
+    else // phase == 2
+      // Restart sequence after propagation cycle
+      overflow_flag_reg <= false;
+      regA <= 0;
+      regB <= 1;
+      phase <= 0;
+    end if
+  end seq
+
+  // Output: normally present current Fibonacci number (regA). During the propagation
+  // cycle (phase==1) present regB so the last valid Fibonacci value is visible while
+  // overflow_flag is asserted.
+  let fib_out = (phase == 1) ? regB : regA;
+  let overflow_flag = overflow_flag_reg;
+end module fibonacci_series

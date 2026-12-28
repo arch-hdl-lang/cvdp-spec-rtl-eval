@@ -1,0 +1,8 @@
+I ran arch_advise (query: "axis upscale dfmt sign extension 24 to 32", feature=true) — it returned prior similar module examples and confirmed the expected formatting controls; that informed the naming and behavior but did not change the core design.
+
+I implemented axis_upscale.arch as a single ARCH module with a one-cycle registered output stage, a one-element internal buffer, synchronous active-low reset, and the dfmt logic described. Key decisions:
+- Single-element buffer + registered outputs: s_axis_ready = !buf_valid || (buf_valid && m_axis_ready) so the module can accept when empty or when the current buffered word is being accepted (read-then-write).
+- Formatting: when dfmt_enable==0, zero-extend upper 8 bits; otherwise compute fbit = dfmt_type ? !s_axis_data[23] : s_axis_data[23], place fbit at bit 23 and replicate into bits 31:24 when dfmt_se==1 (zero when dfmt_se==0).
+- Outputs m_axis_valid and m_axis_data are driven as pipe_reg<...,1> (registered next-cycle outputs). Synchronous active-low reset clears buffer and output registers.
+
+The file axis_upscale.arch was written and verified (arch check/build + Verilator lint passed).

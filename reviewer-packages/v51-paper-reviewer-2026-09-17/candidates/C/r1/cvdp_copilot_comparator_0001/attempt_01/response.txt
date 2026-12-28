@@ -1,0 +1,3 @@
+I implemented a purely combinational, parameterized ARCH module named signed_unsigned_comparator (WIDTH default 5). It supports signed-mode (i_mode=1) comparing two's‑complement values via signed(i_A)/signed(i_B), and magnitude-mode (i_mode=0) by masking off the MSB and comparing the lower bits as unsigned magnitudes. All outputs are driven low when i_enable is low. The ARCH source passes arch check/build and the generated SV lints cleanly with Verilator.
+
+Design decisions: combinational module (no registers) per spec; signed comparison uses SInt reinterpretation; magnitude comparison masks off MSB so comparisons ignore sign bit while preserving parameterized WIDTH handling. File saved as ./signed_unsigned_comparator.arch.

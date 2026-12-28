@@ -1,0 +1,32 @@
+// Convolutional encoder, constraint length K=3, generators g1=111, g2=101
+// Encodes one serial input bit per clock into two output bits.
+module convolutional_encoder
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+  port data_in: in Bool;
+  port encoded_bit1: out pipe_reg<Bool, 1> reset rst => 0;
+  port encoded_bit2: out pipe_reg<Bool, 1> reset rst => 0;
+
+  // 2-bit shift register holding previous two input bits:
+  // sr[0] = bit at t-1 (most recent previous), sr[1] = bit at t-2 (older)
+  reg sr: UInt<2> reset rst => 0;
+
+  // Compute outputs from current input and previous bits using generator polynomials:
+  // g1 = 111 -> encoded_bit1 = data_in ^ sr[0] ^ sr[1]
+  // g2 = 101 -> encoded_bit2 = data_in ^ sr[1]
+
+  // combinational encoded-bit expressions derived from current input and
+  // the pre-update shift-register state. These are visible to the seq
+  // block and assigned into registered outputs with one-cycle latency.
+  let eb1: Bool = data_in ^ sr[0] ^ sr[1]; // g1 = 111
+  let eb2: Bool = data_in ^ sr[1];         // g2 = 101
+
+  seq on clk rising
+    // register outputs with 1-cycle latency (q@1 <= expr)
+    encoded_bit1@1 <= eb1;
+    encoded_bit2@1 <= eb2;
+
+    // update shift register: shift in current data_in
+    sr <= { sr[0], data_in };
+  end seq
+end module convolutional_encoder

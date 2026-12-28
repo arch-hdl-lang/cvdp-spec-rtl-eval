@@ -1,0 +1,7 @@
+Hypothesis: DONE was reached in the same cycle as the final iteration because the RUN->DONE transition used the pre-update counter (cnt == 1), so valid pulsed one cycle early. Fix: transition to DONE only when cnt == 0 (i.e. after the final iteration completes). I also left reset as the specified asynchronous active-low and added a Verilator lint pragma to silence a sync/async net warning.
+
+What I changed
+- restoring_division.arch: changed RUN transitions to -> DONE when cnt == 0; added top-line `/* verilator lint_off SYNCASYNCNET */`.
+- Added repair_ledger.md recording the hypothesis, fix, and evidence.
+
+I rebuilt the design (arch build) and linted with Verilator; the generated restoring_division.sv compiles. The updated ARCH file is saved as ./restoring_division.arch.

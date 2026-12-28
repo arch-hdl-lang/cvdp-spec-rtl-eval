@@ -1,0 +1,73 @@
+module cvdp_prbs_gen
+  param CHECK_MODE: const = 0;
+  param POLY_LENGTH: const = 31;
+  param POLY_TAP: const = 3;
+  param WIDTH: const = 16;
+
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Sync>;
+  port data_in: in UInt<WIDTH>;
+  port data_out: out pipe_reg<UInt<WIDTH>, 1>;
+
+  // helpers: all-ones constants sized to parameters
+  let ONES_PL: UInt<POLY_LENGTH> = ~0.resize<POLY_LENGTH>();
+  let ONES_W: UInt<WIDTH> = ~0.resize<WIDTH>();
+
+  // PRBS shift register state
+  reg lfsr_r: UInt<POLY_LENGTH>;
+
+  // Intermediate combinational vectors used to produce WIDTH serial bits in one cycle
+  wire gen_states: Vec<UInt<POLY_LENGTH>, WIDTH + 1>;
+  wire load_states: Vec<UInt<POLY_LENGTH>, WIDTH + 1>;
+  wire gen_out: UInt<WIDTH>;
+  wire err_vec: UInt<WIDTH>;
+
+  // Default clock domain for sequential blocks
+  default seq on clk rising;
+
+  // Combinational expansion: simulate WIDTH LFSR steps to produce parallel outputs
+  comb
+    // seed the state arrays with the current register
+    gen_states[0] = lfsr_r;
+    load_states[0] = lfsr_r;
+
+    // default outputs to zero to ensure full assignment in all paths
+    gen_out = 0;
+    err_vec = 0;
+
+    for i in 0..WIDTH-1
+      // next state after shifting right and inserting feedback at MSB
+      gen_states[i + 1] = {gen_states[i][POLY_LENGTH - 1] ^ gen_states[i][POLY_TAP - 1], gen_states[i][POLY_LENGTH - 1:1]};
+
+      // serial output bit for this step is the LSB shifted out
+      gen_out[i] = gen_states[i][0];
+
+      // load path: shift in incoming data_in bit as MSB for checker mode
+      load_states[i + 1] = {data_in[i], load_states[i][POLY_LENGTH - 1:1]};
+
+      // error bit: XOR of incoming bit and expected PRBS bit
+      err_vec[i] = data_in[i] ^ gen_states[i][0];
+    end for
+  end comb
+
+  // Sequential update: synchronous reset, then mode-dependent update
+  seq
+    if rst
+      // synchronous reset: initialize registers and output to all ones
+      lfsr_r <= ONES_PL;
+      data_out@1 <= ONES_W;
+    else
+      unique if CHECK_MODE == 0
+        // Generator mode: advance local LFSR by WIDTH steps and emit generated bits
+        lfsr_r <= gen_states[WIDTH];
+        data_out@1 <= gen_out;
+      else
+        // Checker mode: load incoming bits into LFSR (so receiver follows stream)
+        // and emit per-bit XOR (non-zero indicates error)
+        lfsr_r <= load_states[WIDTH];
+        data_out@1 <= err_vec;
+      end if
+    end if
+  end seq
+
+end module cvdp_prbs_gen

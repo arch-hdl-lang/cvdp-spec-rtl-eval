@@ -1,0 +1,3 @@
+Repair hypothesis: the harness expects the serial PRBS bit to be the current LSB (the bit shifted out) for each generated step, but mapped MSB-first on the WIDTH bus. My previous candidate used the next state's MSB, causing bit-order/phase mismatches.
+
+Fix applied: in the combinational stepping I now take tmp_reg[0] as the generated bit for each step, place generated bits MSB-first into data_out (first-generated -> data_out[WIDTH-1]), then advance tmp_reg by shifting in the feedback (feedback = tmp_reg[POLY_LENGTH-1] ^ tmp_reg[POLY_TAP-1]). Reset remains synchronous active-high and initializes prbs_reg and data_out to all ones. The file ./cvdp_prbs_gen.sv was updated and compiles locally (verilator lint + iverilog).

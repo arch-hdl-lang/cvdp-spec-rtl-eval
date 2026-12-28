@@ -1,0 +1,88 @@
+module clock_jitter_detection_module
+  param JITTER_THRESHOLD: const = 5;
+
+  port clk: in Clock<SysDomain>;
+  port system_clk: in Bool;
+  port rst: in Reset<Sync>;
+  // single-cycle pulse output when jitter is detected (1-cycle registered output)
+  port reg jitter_detected: out Bool reset rst => 0;
+
+  // default reset for regs in this module
+  reg default: reset rst => 0;
+
+  // counter width: 16 bits (sufficient for typical inter-edge counts)
+  local param COUNT_W: const = 16;
+
+  // internal registers
+  reg prev_system_clk: Bool;
+  reg edge_count: UInt<COUNT_W>;
+  reg edge_count_r: UInt<COUNT_W>;
+  reg last_edge_valid: Bool;
+  // internal pulse register (drives output); kept separate for clarity
+  reg jitter_pulse: Bool;
+
+  // precompute allowable bounds (const-int arithmetic)
+  local param ALLOW_MIN_C: const = (JITTER_THRESHOLD > 1) ? (JITTER_THRESHOLD - 1) : 0;
+  local param ALLOW_MAX_C: const = JITTER_THRESHOLD + 1;
+  // (Comparisons below widen the runtime counter to 32 bits to match the
+  // compile-time const bounds and avoid width-expansion/truncation warnings.)
+
+  // sequential logic synchronized to clk
+  seq on clk rising
+      if rst
+      prev_system_clk <= false;
+      edge_count <= 0;
+      edge_count_r <= 0;
+      last_edge_valid <= false;
+      jitter_pulse <= false;
+      jitter_detected <= false;
+    else
+      // sample the system clock for next-edge detection
+      prev_system_clk <= system_clk;
+
+      // detect rising edge of system_clk as sampled on clk
+      if (not prev_system_clk) and system_clk
+        // On a sampled rising edge: use the previously-stored interval (edge_count_r)
+        // for comparison. The first rising stores a baseline and does not trigger.
+        if last_edge_valid
+          // compare the stored previous interval against the allowed window
+          if (edge_count_r.zext<32>() < ALLOW_MIN_C) or (edge_count_r.zext<32>() > ALLOW_MAX_C)
+            jitter_pulse <= true;
+          else
+            jitter_pulse <= false;
+          end if
+
+          // update stored previous interval with the newly completed one
+          edge_count_r <= edge_count;
+        else
+          // first observed rising edge: establish baseline
+          edge_count_r <= edge_count;
+          last_edge_valid <= true;
+          jitter_pulse <= false;
+        end if
+
+        // reset counter to begin measuring next interval
+        edge_count <= 0;
+      else
+        // no edge: continue counting
+        edge_count <= edge_count +% 1;
+        // ensure pulse cleared while counting
+        jitter_pulse <= false;
+      end if
+    end if
+  end seq
+
+  // drive the exported output synchronously: present the pulse for one clk
+  seq on clk rising
+    if rst
+      jitter_detected <= false;
+    else
+      jitter_detected <= jitter_pulse;
+      // clear internal pulse after it has been sampled to guarantee single-cycle width
+      if jitter_pulse
+        jitter_pulse <= false;
+      end if
+    end if
+  end seq
+
+end module clock_jitter_detection_module

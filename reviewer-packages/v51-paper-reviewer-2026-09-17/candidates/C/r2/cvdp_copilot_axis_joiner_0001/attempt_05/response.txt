@@ -1,0 +1,11 @@
+Repair hypothesis: the evaluator was seeing a stale/misaligned m_axis output at its sample point (a combinational/registration timing mismatch). I experimented with registering m_axis outputs to stabilize the sampled value, but that broke the required zero-cycle forwarding and created mixed blocking/nonblocking writes. I reverted that change and kept the prior fixes (IDLE->STATE_N combinational "active_state" forwarding, immediate STATE_N->IDLE transitions on last-beat accept, and a one-beat internal buffer).
+
+What I changed in this attempt
+- Tried adding registered q-storage for m_axis signals (to make outputs stable at the clock), discovered simulator/lint conflicts and that it broke immediate forwarding semantics.
+- Reverted to combinational m_axis outputs driven from the buffer when present, otherwise directly from the selected input (preserves zero-cycle forwarding).
+- Kept the earlier fixes: active_state for IDLE zero-cycle forwarding, priority transitions, and explicit STATE_N -> STATE_IDLE transitions when the last beat is accepted and the output is ready.
+- Preserved asynchronous active-high reset; all state and regs are reset accordingly.
+
+Status
+- arch check/build succeed locally and verilator --lint-only -Wall passes.
+- axis_joiner.arch overwritten with the updated candidate.

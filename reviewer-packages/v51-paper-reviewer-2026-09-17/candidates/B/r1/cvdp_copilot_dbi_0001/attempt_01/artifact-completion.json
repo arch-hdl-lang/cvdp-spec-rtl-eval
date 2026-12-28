@@ -1,0 +1,38 @@
+{
+  "max_followups": 2,
+  "followups_used": 1,
+  "raw_check": "missing",
+  "final_check": "pass",
+  "turns": [
+    {
+      "turn": 0,
+      "check": {
+        "status": "missing",
+        "feedback": "Required file ./dbi_enc.sv is missing. Save the complete implementation to that file.",
+        "wall_s": 0.0
+      },
+      "cumulative_usage": {
+        "totalTokens": 12384,
+        "inputTokens": 8942,
+        "cachedInputTokens": 0,
+        "outputTokens": 3442,
+        "reasoningOutputTokens": 2816
+      }
+    },
+    {
+      "turn": 1,
+      "check": {
+        "status": "pass",
+        "sha256": "b44ae8397c1015cc1cb25260c919466503b755e62dcbd93ec77198cebaf3ba62",
+        "wall_s": 0.03188062505796552
+      },
+      "cumulative_usage": {
+        "totalTokens": 102277,
+        "inputTokens": 95773,
+        "cachedInputTokens": 82944,
+        "outputTokens": 6504,
+        "reasoningOutputTokens": 4224
+      }
+    }
+  ]
+}

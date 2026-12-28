@@ -1,0 +1,7 @@
+I inspected feedback_02.txt and the current candidate, ran arch checks, and implemented a targeted repair.
+
+Hypothesis: the write-to-status clear happened earlier in the same clock than the interrupt-set logic, so when the counter still equalled the match and interrupts were enabled the later set reasserted interrupt; additionally the clear required axi_wdata[0]==1 while the test writes any value. Fix: moved AXI write handling to occur after the counter/update (so a software write overrides a concurrent set) and made any write to addr 4 clear the interrupt (no data mask). I ran arch_advise with query "status write clear interrupt" (feature=true); it returned matches to the existing module doc but gave no change-prescriptive lesson and did not alter the repair choice.
+
+Reset check: reset is active-high asynchronous and all regs initialize to zero/false as required.
+
+Files updated: ./ttc_counter_lite.arch (rewritten with the fixes). Build: arch check/build succeed (arch_build_and_lint produced a Verilator SYMRSVDWORD lint warning on the symbol name `interrupt`, but canonical `arch build` completed and emitted ttc_counter_lite.sv).

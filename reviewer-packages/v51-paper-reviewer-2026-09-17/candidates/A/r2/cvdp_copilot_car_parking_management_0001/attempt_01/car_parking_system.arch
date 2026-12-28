@@ -1,0 +1,126 @@
+//! ---
+//! spec_md: doc/specs/car_parking_system.md
+//! tags: [parking, fsm, display, seven_seg]
+//! ---
+//!
+//! Car Parking Management System: FSM-driven parking manager that tracks available spaces and cars,
+//! drives an availability LED and two 2-digit 7-segment displays (tens+units) for available spaces
+//! and current car count. Seven-seg bit ordering: MSB=A .. LSB=G.
+
+/// 7-segment mapper: top-level pure function used by the FSM below.
+function seg7(d: UInt<4>) -> UInt<7>
+  if d == 0
+    return 7'h7E; // 0: 0b1111110
+  elsif d == 1
+    return 7'h30; // 1: 0b0110000
+  elsif d == 2
+    return 7'h6D; // 2: 0b1101101
+  elsif d == 3
+    return 7'h79; // 3: 0b1111001
+  elsif d == 4
+    return 7'h33; // 4: 0b0110011
+  elsif d == 5
+    return 7'h5B; // 5: 0b1011011
+  elsif d == 6
+    return 7'h5F; // 6: 0b1011111
+  elsif d == 7
+    return 7'h70; // 7: 0b1110000
+  elsif d == 8
+    return 7'h7F; // 8: 0b1111111
+  elsif d == 9
+    return 7'h7B; // 9: 0b1111011
+  else
+    return 7'h00;
+  end if
+end function seg7
+
+/// Top-level FSM for the car parking management system.
+/// Manages entry/exit, counts, LED status, and 7-segment digit encoding.
+fsm car_parking_system
+  param TOTAL_SPACES: const = 12;
+  local param COUNT_W: const = $clog2(TOTAL_SPACES + 1);
+
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port vehicle_entry_sensor: in Bool;
+  port vehicle_exit_sensor: in Bool;
+
+  // expose counts combinationally (reflect internal registers)
+  port available_spaces: out UInt<COUNT_W>;
+  port count_car: out UInt<COUNT_W>;
+  port led_status: out Bool;
+
+  port seven_seg_display_available_tens: out UInt<7>;
+  port seven_seg_display_available_units: out UInt<7>;
+  port seven_seg_display_count_tens: out UInt<7>;
+  port seven_seg_display_count_units: out UInt<7>;
+
+  /// Internal state: number of free spaces and number of cars present.
+  reg avail_r: UInt<COUNT_W> reset reset => TOTAL_SPACES.resize<COUNT_W>();
+  reg count_r: UInt<COUNT_W> reset reset => 0;
+
+  // combinational views and display encodings (scope-level lets)
+  let avail_val: UInt<COUNT_W> = avail_r;
+  let count_val: UInt<COUNT_W> = count_r;
+  let avail_tens: UInt<4>  = avail_val / 10;
+  let avail_units: UInt<4> = avail_val % 10;
+  let count_tens: UInt<4>  = count_val / 10;
+  let count_units: UInt<4> = count_val % 10;
+
+  let seven_seg_display_available_tens  = seg7(avail_tens);
+  let seven_seg_display_available_units = seg7(avail_units);
+  let seven_seg_display_count_tens      = seg7(count_tens);
+  let seven_seg_display_count_units     = seg7(count_units);
+
+  // expose register values as combinational outputs
+  let available_spaces = avail_r;
+  let count_car = count_r;
+
+  default
+    comb
+      // default combinational outputs (overridden per-state as needed)
+      led_status = (avail_r != 0);
+    end comb
+  end default
+
+  default seq on clk rising;
+
+  state [Idle, EntryProcessing, ExitProcessing, Full]
+  default state Idle;
+
+  state Idle
+    // transitions: entry -> process or full; exit -> process
+    -> EntryProcessing when vehicle_entry_sensor && (avail_r != 0);
+    -> Full when vehicle_entry_sensor && (avail_r == 0);
+    -> ExitProcessing when vehicle_exit_sensor && (count_r != 0);
+  end state Idle
+
+  state EntryProcessing
+    // One-clock processing: update counters on clock edge then return to Idle
+    seq
+      avail_r <= avail_r -% 1;
+      count_r <= count_r +% 1;
+    end seq
+    -> Idle;
+  end state EntryProcessing
+
+  state ExitProcessing
+    seq
+      // avoid underflow by relying on transition guards
+      avail_r <= avail_r +% 1;
+      count_r <= count_r -% 1;
+    end seq
+    -> Idle;
+  end state ExitProcessing
+
+  state Full
+    comb
+      // in Full state LED indicates full (0 = full per spec)
+      led_status = false;
+    end comb
+
+    // allow exit processing from full if a car leaves
+    -> ExitProcessing when vehicle_exit_sensor && (count_r != 0);
+  end state Full
+
+end fsm car_parking_system

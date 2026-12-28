@@ -1,0 +1,5 @@
+I wrote ./complex_multiplier.arch and built it.
+
+Design notes: inputs treated as signed SInt<16>, outputs are 32-bit signed pipe_reg (pipe_reg<SInt<32>,1>) so results appear one clock later (1-cycle latency). Async active-low reset is modeled as Reset<Async, Low> and registers reset to 0. I sign-extended inputs to 32 bits and used wrapping ops (*%, -%, +%) so intermediate arithmetic stays 32-bit, then scheduled result_real@1 and result_imag@1 in a seq block.
+
+I also ran arch_advise("complex multiplier signed multiply", feature=true) beforehand; it returned a prior complex_multiplier example and helped confirm the one-cycle registered-output pattern used here.

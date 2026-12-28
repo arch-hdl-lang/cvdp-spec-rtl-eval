@@ -1,0 +1,62 @@
+//! ---
+//! spec_md: doc/specs/sync_lifo.md
+//! tags: [lifo, stack, sync]
+//! ---
+//!
+//! Synchronous parameterizable LIFO (stack). Push (write_en) and pop (read_en)
+//! are sampled on the rising edge of clock. Memory cleared on synchronous reset.
+
+/// Synchronous LIFO (stack). Push to top when write_en asserted (if not full);
+/// pop from top when read_en asserted (if not empty). Reset clears stack and
+/// output.
+module sync_lifo
+  param DATA_WIDTH: const = 8;
+  param ADDR_WIDTH: const = 3;
+  local param DEPTH: const = (1 << ADDR_WIDTH);
+  local param PTR_W: const = ADDR_WIDTH + 1;
+
+  port clock: in Clock<SysDomain>;
+  port reset: in Reset<Sync>;
+  port write_en: in Bool;
+  port read_en: in Bool;
+  port data_in: in UInt<DATA_WIDTH>;
+
+  port empty: out Bool;
+  port full: out Bool;
+  port data_out: out pipe_reg<UInt<DATA_WIDTH>, 1> reset reset => 0;
+
+  // make regs reset to zero by default on the synchronous reset
+  reg default: reset reset => 0;
+
+  // storage and pointer
+  reg sp: UInt<PTR_W>;
+  reg mem: Vec<UInt<DATA_WIDTH>, DEPTH>;
+
+  // combinational helpers (typed)
+  let depth_u: UInt<PTR_W> = DEPTH.zext<PTR_W>();
+  let is_empty: Bool = sp == 0;
+  let is_full: Bool = sp == depth_u;
+  let do_read: Bool = read_en && !is_empty;
+  let do_write: Bool = write_en && !is_full;
+  // index calculations (trusted safe when do_read/do_write guards hold)
+  let read_idx: UInt<ADDR_WIDTH> = (sp - 1).trunc<ADDR_WIDTH>();
+  let write_idx: UInt<ADDR_WIDTH> = sp.trunc<ADDR_WIDTH>();
+  let sp_next: UInt<PTR_W> = (do_read && !do_write) ? ((sp - 1).trunc<PTR_W>()) : ((do_write && !do_read) ? ((sp + 1).trunc<PTR_W>()) : sp);
+
+  let empty = is_empty;
+  let full = is_full;
+
+  default seq on clock rising;
+  seq
+    // update pointer
+    sp <= sp_next;
+    // write uses old sp (push to next free slot)
+    if do_write
+      mem[write_idx] <= data_in;
+    end if
+    // read returns top element (old sp - 1)
+    if do_read
+      data_out@1 <= mem[read_idx];
+    end if
+  end seq
+end module sync_lifo

@@ -1,0 +1,10 @@
+I implemented cvdp_copilot_decode_firstbit.arch (top-level module cvdp_copilot_decode_firstbit).
+
+Design summary:
+- Parameterized InWidth_g, InReg_g, OutReg_g, PlRegs_g (defaults match the evaluator: InWidth_g=32, InReg_g=1, OutReg_g=1, PlRegs_g=1).
+- Pads the input to the next power-of-two (PadWidth_c = 1 << $clog2(InWidth_g)) via resize() so non-power-of-two widths are handled efficiently.
+- Finds the least-significant set bit with an LSB→MSB combinational scan (returns index and found flag). If input is zero, Out_Found=0 and Out_FirstBit=0.
+- Optional input registering (InReg_g) samples In_Data/In_Valid on Clk rising. Pipeline depth PlRegs_g is implemented as a vector of stage registers; results propagate through PlRegs_g stages (PlRegs_g=0 would be zero-latency if used), and optional output registering (OutReg_g) latches outputs before release.
+- All registers use an asynchronous active-high reset (Rst) and the design uses default seq on Clk rising.
+
+The ARCH source was type-checked and built (generated SystemVerilog passed verilator lint). The file saved is ./cvdp_copilot_decode_firstbit.arch.

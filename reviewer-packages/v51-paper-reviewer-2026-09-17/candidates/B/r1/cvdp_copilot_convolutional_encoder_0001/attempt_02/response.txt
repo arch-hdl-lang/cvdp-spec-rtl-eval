@@ -1,0 +1,3 @@
+Repair hypothesis: the test expected encoded outputs to be presented combinationally from the current input and stored history (and forced low during reset), while my previous candidate registered the outputs on the clock edge, producing a timing/history mismatch.
+
+Change made: preserved asynchronous active-high reset and registered only the 2-bit shift register state (m). Made encoded_bit1/encoded_bit2 combinational assignments (g1=111 -> u[n]^u[n-1]^u[n-2], g2=101 -> u[n]^u[n-2]) and forced them to 0 during reset. Added repair_ledger.md recording the diagnosis and fix. The file compiles with verilator and iverilog.

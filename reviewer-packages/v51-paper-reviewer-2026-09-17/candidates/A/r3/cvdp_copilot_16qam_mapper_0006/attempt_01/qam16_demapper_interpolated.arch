@@ -1,0 +1,110 @@
+//! ---
+//! spec_md: doc/specs/qam16_demapper_interpolated.md
+//! tags: [qam16, demapper, interpolated, error-detect]
+//! ---
+//!
+//! Combinational QAM16 demapper that decodes packed signed I/Q inputs and
+//! detects errors in interpolated samples by comparing them to the average of
+//! their neighboring mapped samples. Emits N 4-bit symbols and a single
+//! error_flag when any interpolated deviation exceeds ERROR_THRESHOLD.
+
+/// QAM16 demapper (combinational).
+///
+/// Decodes packed I/Q samples (signed IN_WIDTH-bit segments) into N OUT_WIDTH-bit
+/// symbols and raises an error flag when interpolated samples differ from the
+/// average of their surrounding mapped samples by more than a threshold.
+module qam16_demapper_interpolated
+  param N: const = 4;
+  param OUT_WIDTH: const = 4;
+  param IN_WIDTH: const = 3;
+
+  // ERROR_THRESHOLD operates on absolute deviation in the same signed range
+  // extended to IN_WIDTH+1 bits. Default 1 (tunable by evaluator if desired).
+  local param ERROR_THRESHOLD: const = 1;
+
+  // Total number of 3/2*N entries (mapped, interp, mapped repeating). N is even.
+  local param TOTAL_SAMPLES: const = N + (N / 2);
+
+  port I: in UInt<(TOTAL_SAMPLES * IN_WIDTH)>;
+  port Q: in UInt<(TOTAL_SAMPLES * IN_WIDTH)>;
+
+  port bits: out UInt<(N * OUT_WIDTH)>;
+  port error_flag: out Bool;
+
+  function iq_level_to_2b(val: SInt<IN_WIDTH>) -> UInt<2>
+    if val == -3
+      return 0b00;
+    elsif val == -1
+      return 0b01;
+    elsif val == 1
+      return 0b10;
+    else
+      return 0b11;
+    end if
+  end function iq_level_to_2b
+
+  // helper: check whether interp differs from average(left,right) by > threshold
+  function interp_error(left: SInt<IN_WIDTH>, right: SInt<IN_WIDTH>, interp: SInt<IN_WIDTH>) -> Bool
+    let left_ext: SInt<(IN_WIDTH + 1)> = left.sext<(IN_WIDTH + 1)>();
+    let right_ext: SInt<(IN_WIDTH + 1)> = right.sext<(IN_WIDTH + 1)>();
+    let expected: SInt<(IN_WIDTH + 1)> = (left_ext + right_ext) / 2;
+    let interp_ext: SInt<(IN_WIDTH + 1)> = interp.sext<(IN_WIDTH + 1)>();
+    let diff: SInt<(IN_WIDTH + 1)> = interp_ext - expected;
+    let absd: UInt<(IN_WIDTH + 1)> = diff < 0 ? unsigned(-diff) : unsigned(diff);
+    let thr: UInt<(IN_WIDTH + 1)> = ERROR_THRESHOLD.resize<(IN_WIDTH + 1)>();
+    return absd > thr;
+  end function interp_error
+
+  // wires / temps
+  wire i_samples: Vec<SInt<IN_WIDTH>, TOTAL_SAMPLES>;
+  wire q_samples: Vec<SInt<IN_WIDTH>, TOTAL_SAMPLES>;
+  wire decoded_words: Vec<UInt<OUT_WIDTH>, N>;
+  wire is_mapped: Vec<Bool, TOTAL_SAMPLES>;
+  wire cat: UInt<(N * OUT_WIDTH)>;
+  wire any_error: Bool;
+
+  comb
+    // fill i_samples and q_samples by slicing packed inputs MSB..LSB using variable part-select
+    for idx in 0..(TOTAL_SAMPLES - 1)
+      i_samples[idx] = signed(I[(TOTAL_SAMPLES * IN_WIDTH - 1 - idx * IN_WIDTH) -: IN_WIDTH]) as SInt<IN_WIDTH>;
+      q_samples[idx] = signed(Q[(TOTAL_SAMPLES * IN_WIDTH - 1 - idx * IN_WIDTH) -: IN_WIDTH]) as SInt<IN_WIDTH>;
+    end for
+
+    // mark mapped positions and decode per pair
+    // For pair p in 0..(N/2-1): positions are [mapped_left = 3*p, interp = 3*p+1, mapped_right = 3*p+2]
+    for s in 0..(TOTAL_SAMPLES - 1)
+      is_mapped[s] = false;
+    end for
+
+    for p in 0..((N / 2) - 1)
+      is_mapped[3 * p] = true;
+      is_mapped[3 * p + 2] = true;
+
+      // decode left mapped symbol -> placed at decoded_words[2*p]
+      decoded_words[2 * p] = { iq_level_to_2b(i_samples[3 * p]), iq_level_to_2b(q_samples[3 * p]) };
+      // decode right mapped symbol -> decoded_words[2*p+1]
+      decoded_words[2 * p + 1] = { iq_level_to_2b(i_samples[3 * p + 2]), iq_level_to_2b(q_samples[3 * p + 2]) };
+    end for
+
+    // assemble bits packed MSB-first: decoded_words[0] at top
+    cat = 0;
+    for k in 0..(N - 1)
+      cat[((N - 1 - k) * OUT_WIDTH + (OUT_WIDTH - 1)) : ((N - 1 - k) * OUT_WIDTH)] = decoded_words[k];
+    end for
+    bits = cat;
+
+    // error detection over all interp positions
+    any_error = false;
+    for p in 0..((N / 2) - 1)
+      if interp_error(i_samples[3 * p], i_samples[3 * p + 2], i_samples[3 * p + 1])
+        any_error = true;
+      end if
+      if interp_error(q_samples[3 * p], q_samples[3 * p + 2], q_samples[3 * p + 1])
+        any_error = true;
+      end if
+    end for
+
+    error_flag = any_error;
+  end comb
+
+end module qam16_demapper_interpolated

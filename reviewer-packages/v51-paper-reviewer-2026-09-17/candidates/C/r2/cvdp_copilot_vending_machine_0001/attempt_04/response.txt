@@ -1,0 +1,9 @@
+Repair hypothesis: the evaluator's "Coin without a valid selection must pulse error" failure came from timing between combinational detection of a coin driven while the clock was low and the FSM's state-driven error pulse. The coin was seen by the FSM transitions but the observable one-cycle error pulse after the active edge could be lost by timing/order of combinational vs. registered updates. To fix this I sampled coin presence into a small registered one-cycle error pulse and added a pre_error guard (coin driven while no selection/button active) so the error is reliably observed on the following clock edge. I also ensured the registered pulse is cleared in non-IDLE states.
+
+Changes made (vending_machine.arch):
+- Added reg error_r (one-cycle registered sample of coin_present in IDLE).
+- Sample error_r in the IDLE seq when a coin is present so the post-edge observation sees the error.
+- Added a small pre_error expression (coin_present && !item_button && item_selected == 0) to detect coins driven while idle.
+- Kept original FSM semantics for transitions (ERROR_PULSE, RETURN_MONEY, INVALID_COIN, etc.) and preserved reset behavior.
+
+Status: arch check/build succeed locally (arch check OK; arch build wrote vending_machine.sv). The updated file ./vending_machine.arch is saved.

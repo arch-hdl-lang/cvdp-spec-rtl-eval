@@ -1,0 +1,1 @@
+I implemented a combinational ARCH module `caesar_cipher` that shifts ASCII letters by a 4-bit key with wrap-around within A–Z or a–z and passes non-letters unchanged. I used typed intermediates (6-bit position/sum) and explicit wrapping (subtract 26 when sum >= 26) to avoid division/modulo and to keep widths explicit for portability. The file is saved as ./caesar_cipher.arch.

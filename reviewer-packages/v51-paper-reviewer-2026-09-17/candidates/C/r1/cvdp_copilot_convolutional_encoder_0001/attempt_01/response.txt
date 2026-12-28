@@ -1,0 +1,1 @@
+I've implemented convolutional_encoder.arch (K=3, g1=111, g2=101). Design decisions: combinational outputs (encoded from current input and previous 2 bits) and a 2-bit shift register updated on the rising clock with asynchronous active-high reset. I ran arch check, arch build (produced convolutional_encoder.sv), and Verilator lint — all clean.

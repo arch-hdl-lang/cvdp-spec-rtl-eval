@@ -1,0 +1,5 @@
+Hypothesis: the DUT never began transmission because the sequential code only set sending when the current state equaled S_BUILD_RESPONSE (old-state) while checking next_state; that condition never became true on the transition, so tx_start_o/tx_data_8_o stayed zero. I changed the start condition to assert sending when next_state == S_SEND_FIRST_BYTE so transmission begins on the transition cycle.
+
+I verified reset matches the spec (active-high asynchronous reset via posedge rst in always_ff) and ran lint/compile: verilator --lint-only passed and iverilog -g2012 ./packet_controller.sv compiles.
+
+Design decisions: synchronous FSM with async active-high reset, 8-byte RX buffer, checksum as sum of bytes modulo 256 == 0, build 5-byte response (0xABCD + 16-bit result + checksum), start transmission on the send-state transition and advance bytes on tx_done_tick_i rising edge.

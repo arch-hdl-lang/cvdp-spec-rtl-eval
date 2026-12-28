@@ -1,0 +1,1 @@
+I created car_parking_system.sv implementing the specified FSM, counters, LED, and 7-seg encoders (MSB->A ... LSB->G). I used edge-detection on sensors, prevent entry when full, and reset to all spaces available. Verilator lint passes; Icarus reports a non-fatal message about 'unique' case qualities but otherwise compiles.

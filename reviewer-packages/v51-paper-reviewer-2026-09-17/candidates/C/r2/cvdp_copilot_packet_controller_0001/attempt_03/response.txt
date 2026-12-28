@@ -1,0 +1,5 @@
+Hypothesis: the previous FSM introduced extra cycles and non-blocking-update sequencing that delayed or missed the one-cycle tx_start pulse the tester expects immediately after the final RX byte; reset behavior already matched the spec (async, active-high) so I did not change reset.
+
+What I changed: compacted the FSM to S_IDLE -> S_CHECK -> S_WAIT/SEND so the controller builds the response and asserts a one-cycle tx_start as soon as the buffer is stable (one cycle after the 8th byte write). Subsequent bytes are preloaded in WAIT on tx_done_tick and sent by pulsing tx_start in SEND. I also preload tx_data_reg directly to avoid reading freshly-written resp_buf in the same cycle.
+
+Files updated: packet_controller.arch (complete ARCH implementation) and repair_ledger.md (diagnosis and actions). The design compiles: arch check/build succeeded and packet_controller.sv was regenerated.

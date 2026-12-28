@@ -1,0 +1,17 @@
+Repair hypothesis: the failure was caused by the FSM-driven ready/selection logic that prevented accepting (and forwarding) an input in the same cycle the test asserted tvalid while idle. The evaluator expected immediate acceptance/forwarding; my previous design required a state_r update before s_axis_tready became true.
+
+What I changed
+- Implemented a combinational active_sel that is state_r when active, or (when idle) picks the first available valid input (1 then 2 then 3).
+- Drive m_axis outputs from either the one-deep buffer or the selected input (via active_sel) so m_axis_tvalid/data reflect the chosen input in the same cycle.
+- Make s_axis_tready true for the active_sel (or when idle and selected) while buffer is free; only buffer a beat when downstream is not ready.
+- Preserved asynchronous active-high reset and one-deep buffering semantics.
+
+Diagnostics & verification
+- Called arch_advise (feature=true) with protocol/construct keywords; it returned local matches (no external recipe changed the approach).
+- Rewrote ./axis_joiner.arch and ran arch check / arch build_and_lint; build succeeded and Verilator lint passed.
+
+Files updated
+- axis_joiner.arch (complete candidate)
+- repair_ledger.md (notes, hypothesis, evidence)
+
+If the test still fails, next step is to inspect the failing timestamp waveform to see which stream and handshake signals the test expected and refine capture/advance semantics for tlast-boundary beats.

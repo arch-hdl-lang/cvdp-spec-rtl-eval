@@ -1,0 +1,5 @@
+Done — I wrote and compiled ./digital_dice_roller.arch.
+
+Design summary: a simple module-style implementation with a 3-bit internal counter (0..6). The counter is asynchronously reset to 0 by the active-low reset_n (Reset<Async, Low>), increments on each rising clk when button==1 (0→1→2→3→4→5→6→1), and holds its value when button==0; dice_value outputs the counter (3 bits). No extra pipeline latency; reset forces dice_value=0 immediately.
+
+Note on process: I queried arch_advise("fsm dice rolling", feature=true) for guidance; the results showed prior module/fsm variants and helped shape the approach. I initially tried ARCH's fsm construct, but the generated RTL referenced an implicit reset port name that would have required adding or renaming ports (which would violate the required external interface), so I implemented the behavior directly in a module to preserve the exact public ports and timing.

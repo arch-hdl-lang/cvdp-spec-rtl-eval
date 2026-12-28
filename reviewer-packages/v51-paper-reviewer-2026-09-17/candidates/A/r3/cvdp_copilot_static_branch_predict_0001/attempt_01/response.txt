@@ -1,0 +1,6 @@
+I wrote and type-checked static_branch_predict.arch and built/verilator-linted the emitted static_branch_predict.sv successfully.
+
+Design notes:
+- Combinational module that decodes JAL, JALR, and B-type instructions from fetch_rdata_i (assumes decompressed RV32C inputs are provided as 32-bit equivalents).
+- Jumps (JAL, JALR, C.J, C.JAL) are always predicted taken; branches are predicted taken if their sign-extended offset is negative.
+- Target computed as fetch_pc_i + sign-extended immediate; predict_branch_pc_o is driven only when predict_branch_taken_o is asserted.

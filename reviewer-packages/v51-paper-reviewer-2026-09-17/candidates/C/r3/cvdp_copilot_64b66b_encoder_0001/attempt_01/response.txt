@@ -1,0 +1,1 @@
+I implemented encoder_64b66b.arch (pure-data 64b/66b). Design: one-cycle registered output (pipe_reg<UInt<66>,1>) with asynchronous active-high reset; when encoder_control_in == 8'b00000000 the output is {2'b01, encoder_data_in}, otherwise {2'b10, 64'b0}. The file compiles and the generated SV linted cleanly.

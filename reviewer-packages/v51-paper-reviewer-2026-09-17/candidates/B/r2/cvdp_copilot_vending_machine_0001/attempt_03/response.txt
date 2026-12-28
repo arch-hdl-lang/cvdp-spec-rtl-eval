@@ -1,0 +1,12 @@
+Repair hypothesis: the edge-detection helpers (item_button_rise, cancel_rise, coin_inserted) were declared with initializer expressions, which only set an initial value at time-0 and did not update thereafter. That left the rise signals X/stuck and prevented accepting a simultaneous item selection on the item_button rising edge (hence item_price stayed 0). 
+
+Fix applied: replaced the initializer-style helper signals with continuous assigns so the rise detectors update combinationally:
+- item_button_rise, cancel_rise, coin_inserted are now assigned with assign statements.
+- Kept the FSM and asynchronous active-high rst behavior intact; outputs are registered and pulse for one cycle as required.
+- Updated repair_ledger.md with diagnosis and evidence.
+
+Local checks:
+- verilator --lint-only -Wall ./vending_machine.sv passes.
+- iverilog -o sim.vvp -g2012 ./vending_machine.sv compiles (warnings only).
+
+Design decisions: registers hold FSM state and outputs; edge-detection uses stored previous-input registers plus continuous combinational detects so simultaneous selection+button is accepted on the same rising edge; asynchronous reset clears all state immediately.

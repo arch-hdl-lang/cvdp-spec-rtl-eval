@@ -1,0 +1,8 @@
+Done — I ran arch_advise (feature=true), read the arch-programming guidance, fetched module syntax, wrote GP.arch, fixed a small port-block parse issue (use repeated `port` lines), and built/linted successfully.
+
+Design decisions: combinational single-bit GP cell; outputs are same-cycle combinational ports driven by let assignments:
+- o_generate = i_A && i_B
+- o_propagate = i_A || i_B
+- o_Cout = o_generate || (o_propagate && i_Cin)
+
+File: ./GP.arch (top-level module GP).

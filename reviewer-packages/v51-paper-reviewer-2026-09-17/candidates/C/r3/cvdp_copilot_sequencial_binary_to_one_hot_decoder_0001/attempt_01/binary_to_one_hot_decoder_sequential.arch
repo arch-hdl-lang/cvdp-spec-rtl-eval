@@ -1,0 +1,20 @@
+module binary_to_one_hot_decoder_sequential
+  // Parameterized sequential binary-to-one-hot decoder.
+  // Samples i_binary_in on the rising edge of i_clk and updates a registered
+  // one-hot output. Asynchronous active-low reset i_rstb clears the output.
+  param BINARY_WIDTH: const = 5;
+  param OUTPUT_WIDTH: const = 32;
+
+  port i_binary_in: in UInt<BINARY_WIDTH>;
+  port i_clk: in Clock<SysDomain>;
+  port i_rstb: in Reset<Async, Low>;
+  // Registered output (1-cycle pipe) holding the one-hot state. Reset value = 0.
+  port o_one_hot_out: out pipe_reg<UInt<OUTPUT_WIDTH>, 1> reset i_rstb => 0;
+  // Sequential logic: on rising edge sample input and write decoded one-hot into the output register.
+  seq on i_clk rising
+    // Compute a one-hot of the sampled input, but guard against out-of-range indices.
+    // Zero-extend the index to a safe literal width for the comparison to avoid
+    // cross-width warnings from downstream SV tools.
+    o_one_hot_out@1 <= (i_binary_in.zext<32>() < OUTPUT_WIDTH) ? onehot(i_binary_in) : 0;
+  end seq
+end module binary_to_one_hot_decoder_sequential

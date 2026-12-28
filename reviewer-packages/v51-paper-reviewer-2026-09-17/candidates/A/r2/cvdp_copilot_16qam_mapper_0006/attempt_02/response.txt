@@ -1,0 +1,9 @@
+Repair hypothesis: the candidate packed symbols MSB-first so mapped symbols ended up in the high-order bits; the test harness expects lane 0 at the LSB. Also some comparisons/ORs caused width-expansion warnings. Reset/timing check: module is combinational (no clock/reset) and matches the spec.
+
+Fixes applied (in qam16_demapper_interpolated.arch):
+- Reordered bit placement so group 0 maps to the lowest OUT_WIDTH bits (lane 0 → LSB).
+- Built 4-bit symbol as [I_code(2) << 2 | Q_code(2)] with explicit resize on the Q side to avoid width-mismatch.
+- Compared absolute interpolation error against ERROR_THRESHOLD using an explicit resize to IN_WIDTH+1 to avoid widen/Verilator warnings.
+- Updated repair_ledger.md with the hypothesis and evidence.
+
+I built and linted the ARCH file; arch build/arch_build_and_lint pass (Verilator lint: PASS).

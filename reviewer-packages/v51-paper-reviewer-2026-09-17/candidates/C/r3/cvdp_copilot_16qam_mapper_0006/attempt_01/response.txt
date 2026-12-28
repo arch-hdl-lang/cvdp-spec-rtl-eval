@@ -1,0 +1,8 @@
+I've implemented qam16_demapper_interpolated.arch, tested it with arch check/build, and linted the generated SV with Verilator. Design decisions:
+- Combinational ARCH module with params N (even, >=2), OUT_WIDTH=4, IN_WIDTH=3, ERROR_THRESHOLD (default 1).
+- Inputs I/Q are Vec<SInt<IN_WIDTH>, N + N/2> (mapped/interpolated/mapped repeating).
+- Interpolated expected = arithmetic average of the surrounding mapped samples using one extra bit of width; absolute deviation compared against ERROR_THRESHOLD (resized to IN_WIDTH+1).
+- Constellation mapping implemented in a small module-local function map_level_to_bits; each mapped symbol produces 4 bits: [I(2 bits) | Q(2 bits)] and the N symbols are concatenated MSB-first into bits.
+- The module is purely combinational (comb block); no clocks or registers.
+
+Files produced: ./qam16_demapper_interpolated.arch (source), ./qam16_demapper_interpolated.sv (generated).

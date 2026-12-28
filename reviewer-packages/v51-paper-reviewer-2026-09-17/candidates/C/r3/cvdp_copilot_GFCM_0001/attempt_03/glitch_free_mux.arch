@@ -1,0 +1,104 @@
+// Glitch-free clock multiplexer
+// Switches between clk1 and clk2 on sel without producing glitches.
+module glitch_free_mux
+  port clk1: in Clock<SysDomain>;
+  port clk2: in Clock<SysDomain>;
+  port sel:  in Bool;                 // select: 0->clk1, 1->clk2 (synchronous to one of the clocks)
+  port rst_n: in Reset<Async, Low>;   // active-low asynchronous reset
+  port clkout: out Clock<SysDomain>;
+
+  // Internal state: one source enabled at a time; handshake flags for safe switch.
+  reg clk1_en: Bool reset rst_n => 0;
+  reg clk2_en: Bool reset rst_n => 0;
+  // Cross-domain request toggles: source domain toggles a bit, destination domain
+  // detects the edge through a two-stage synchronizer and performs the enable.
+  reg req_to_2_tgl: Bool reset rst_n => 0; // toggled by clk1 domain when requesting clk2
+  reg req_to_1_tgl: Bool reset rst_n => 0; // toggled by clk2 domain when requesting clk1
+
+  // Synchronizers and detectors in destination domains (clk2-side and clk1-side).
+  reg req2_s1: Bool reset rst_n => 0; // clk2 domain stage1
+  reg req2_s2: Bool reset rst_n => 0; // clk2 domain stage2 (stable sample)
+  reg req2_prev: Bool reset rst_n => 0; // previous value to detect edge
+
+  // Synchronizers for sel into each clock domain to avoid unsafe cross-domain sampling.
+  reg sel1_s1: Bool reset rst_n => 0; // sel sampled in clk1 domain
+  reg sel1_s2: Bool reset rst_n => 0;
+  reg sel2_s1: Bool reset rst_n => 0; // sel sampled in clk2 domain
+  reg sel2_s2: Bool reset rst_n => 0;
+
+  reg req1_s1: Bool reset rst_n => 0; // clk1 domain stage1
+  reg req1_s2: Bool reset rst_n => 0; // clk1 domain stage2
+  reg req1_prev: Bool reset rst_n => 0; // previous value to detect edge
+
+  // Choose output clock combinationally from the enabled source; drive low during reset.
+  comb
+    if not rst_n
+      clkout = 0;
+    elsif clk1_en
+      clkout = clk1;
+    elsif clk2_en
+      clkout = clk2;
+    else
+      // both disabled: drive low to avoid glitches
+      clkout = 0;
+    end if
+  end comb
+
+  // clk1 domain: sample sel and perform disable/enable actions on clk1 rising edge.
+  seq on clk1 rising
+    // Synchronize sel into clk1 domain.
+    sel1_s1 <= sel;
+    sel1_s2 <= sel1_s1;
+
+    // If both enables are clear (post-reset), enable the selected source on its first edge.
+    if not clk1_en and not clk2_en and sel1_s2 == 0
+      clk1_en <= 1;
+    end if
+
+    // If currently using clk1 and sel requests clk2, disable clk1 on this clk1 edge and toggle request to clk2.
+    if clk1_en and sel1_s2 == 1
+      clk1_en <= 0;
+      req_to_2_tgl <= not req_to_2_tgl;
+    end if
+
+    // Synchronize requests from clk2 domain requesting a switch to clk1.
+    req1_s1 <= req_to_1_tgl;    // stage1 sample of async toggle
+    req1_s2 <= req1_s1;         // stage2
+    if req1_s2 != req1_prev and req1_s2 == 1 and clk2_en == 0
+      // edge detected: enable clk1 now
+      clk1_en <= 1;
+      req1_prev <= req1_s2;
+    else
+      // update previous sample when no action
+      req1_prev <= req1_s2;
+    end if
+  end seq
+
+  // clk2 domain: symmetric actions on clk2 rising edge.
+  seq on clk2 rising
+    // Synchronize sel into clk2 domain.
+    sel2_s1 <= sel;
+    sel2_s2 <= sel2_s1;
+
+    if not clk1_en and not clk2_en and sel2_s2 == 1
+      clk2_en <= 1;
+    end if
+
+    // If currently using clk2 and sel requests clk1, disable clk2 and toggle request to clk1.
+    if clk2_en and sel2_s2 == 0
+      clk2_en <= 0;
+      req_to_1_tgl <= not req_to_1_tgl;
+    end if
+
+    // Synchronize requests from clk1 domain requesting a switch to clk2.
+    req2_s1 <= req_to_2_tgl;    // stage1 sample of async toggle
+    req2_s2 <= req2_s1;         // stage2
+    if req2_s2 != req2_prev and req2_s2 == 1 and clk1_en == 0
+      // edge detected: enable clk2 now
+      clk2_en <= 1;
+      req2_prev <= req2_s2;
+    else
+      req2_prev <= req2_s2;
+    end if
+  end seq
+end module glitch_free_mux

@@ -1,0 +1,7 @@
+from configure import d,BASE
+import sys,json,hashlib
+cfg=json.loads((BASE/'experiment.json').read_text())
+assert hashlib.sha256(d.EVALUATOR_JSONL.read_bytes()).hexdigest()==cfg['dataset_sha256']
+if '--preflight' in sys.argv:
+ sys.argv.remove('--preflight');d.RUNS=BASE/'preflight';d.SANDBOX_ROOT=d.SANDBOX_ROOT/'preflight'
+raise SystemExit(d.main())

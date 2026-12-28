@@ -1,0 +1,11 @@
+I implemented the pipelined first-bit (LSB) decoder as cvdp_copilot_decode_firstbit.arch and built it successfully.
+
+Design notes (brief)
+- Parameterized: InWidth_g, InReg_g, OutReg_g, PlRegs_g with BinBits_c = $clog2(InWidth_g).
+- Pads input to next power-of-two internally, performs a combinational LSB priority decode (functions decode_found/decode_idx), then shifts results through PlRegs_g pipeline stages implemented with Vec registers.
+- InReg_g samples inputs on Clk when set; OutReg_g optionally registers final outputs. Out_Found=0 and Out_FirstBit=0 when no bit set. As PlRegs_g increases latency increases by those stages.
+
+Tooling / learning
+- I ran arch_advise with query "first-bit decoder priority encoder pipeline PlRegs_g InReg_g OutReg_g"; it returned related priority-encoder examples and a prior cvdp_copilot_decode_firstbit module — that confirmed the combinational-then-pipeline approach used here.
+
+The file cvdp_copilot_decode_firstbit.arch is saved and passes arch build/lint.

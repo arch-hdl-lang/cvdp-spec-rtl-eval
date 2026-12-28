@@ -1,0 +1,63 @@
+module signed_unsigned_comparator
+  param WIDTH: const = 5;
+
+  port i_A: in UInt<WIDTH>;
+  port i_B: in UInt<WIDTH>;
+  port i_enable: in Bool;
+  port i_mode: in Bool; // 1 = signed mode, 0 = magnitude mode (ignore sign bit)
+
+  port o_greater: out Bool;
+  port o_less: out Bool;
+  port o_equal: out Bool;
+
+  // Magnitude (unsigned) view: ignore MSB (sign bit) and compare the remaining bits.
+  // Build a mask with the lower WIDTH-1 bits set. For WIDTH==1 the mask becomes 0.
+  // Build mask with lower WIDTH-1 bits set. Use typed arithmetic then resize to WIDTH
+  let one_w: UInt<WIDTH> = 1.resize<WIDTH>();
+  let mask: UInt<WIDTH> = ((one_w << (WIDTH - 1)) - one_w).resize<WIDTH>();
+  let mag_a: UInt<WIDTH> = i_A & mask;
+  let mag_b: UInt<WIDTH> = i_B & mask;
+
+  // Signed reinterpretation (two's complement) for signed-mode comparisons
+  let sA: SInt<WIDTH> = signed(i_A);
+  let sB: SInt<WIDTH> = signed(i_B);
+
+  comb
+    // Default inactive outputs when not enabled
+    if not i_enable
+      o_greater = 0;
+      o_less = 0;
+      o_equal = 0;
+    else
+      if i_mode // signed mode
+        if sA > sB
+          o_greater = 1;
+          o_less = 0;
+          o_equal = 0;
+        elsif sA < sB
+          o_greater = 0;
+          o_less = 1;
+          o_equal = 0;
+        else
+          o_greater = 0;
+          o_less = 0;
+          o_equal = 1;
+        end if
+      else // magnitude mode: compare unsigned magnitudes (lower bits only)
+        if mag_a > mag_b
+          o_greater = 1;
+          o_less = 0;
+          o_equal = 0;
+        elsif mag_a < mag_b
+          o_greater = 0;
+          o_less = 1;
+          o_equal = 0;
+        else
+          o_greater = 0;
+          o_less = 0;
+          o_equal = 1;
+        end if
+      end if
+    end if
+  end comb
+end module signed_unsigned_comparator

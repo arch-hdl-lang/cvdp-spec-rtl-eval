@@ -1,0 +1,1 @@
+I implemented a purely combinational, synthesizable bit-reversal using a small generate loop that assigns num_out[31-i] = num_in[i] for i=0..31. The file compiled with Icarus (iverilog) and linted with Verilator.

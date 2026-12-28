@@ -1,0 +1,5 @@
+Repair hypothesis: the tests failed because fib_out was 1 at reset — I/O/reset mapping mismatch (fib_out was driven from regB instead of showing F(0)=0). Fixes applied: fib_out now presents regA normally and presents regB only during the one-cycle overflow-propagation phase; overflow handling is implemented as a 3-phase registered state (0=normal, 1=propagate, 2=restart) so overflow_flag is asserted one cycle after detection while the last valid 32-bit Fibonacci value is visible, then the sequence restarts the following cycle. I also fixed the carry detection width (extended sum) and preserved asynchronous active-high reset semantics.
+
+arch_advise("fibonacci overflow", feature=true) returned prior similar candidates and influenced the choice to use a small phase state for correct one-cycle-delayed propagation.
+
+Status: wrote ./fibonacci_series.arch and built with arch; arch build + Verilator lint passed.

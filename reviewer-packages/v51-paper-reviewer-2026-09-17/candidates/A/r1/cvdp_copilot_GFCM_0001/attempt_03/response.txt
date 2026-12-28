@@ -1,0 +1,15 @@
+Repair hypothesis: the two-stage sel synchronizers delayed the origin clock domain's reaction, so the source clock was not disabled on the first rising edge after sel changed — allowing clkout to remain 1 when the protocol requires a low interval.
+
+What I changed
+- Confirmed reset behavior matched the spec (async active-low, outputs low in reset) and left it unchanged.
+- Replaced the per-domain two-stage sel synchronizers with a single-sample (sel_last) register in each clock domain so the domain that drives sel observes the change on its first rising edge.
+- Kept two-stage synchronizers for the remote enable observations (clk?_en_s1/clk?_en_s2).
+- Kept the prioritized mux for clkout (if clk1_en -> clk1; elsif clk2_en -> clk2; else 0) so no combinational overlap can produce a glitch.
+
+Tooling / advisories
+- Ran arch_advise (feature=true) with a descriptive query; it returned the existing module entries (no new fix advice that changed the approach).
+- Rebuilt the ARCH file; arch check/build passed and SystemVerilog was emitted.
+
+Files updated
+- Overwrote ./glitch_free_mux.arch with the corrected implementation.
+- Appended notes to repair_ledger.md describing the hypothesis and change.

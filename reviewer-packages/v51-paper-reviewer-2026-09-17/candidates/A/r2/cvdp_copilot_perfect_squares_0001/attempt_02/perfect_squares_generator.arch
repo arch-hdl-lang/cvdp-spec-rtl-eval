@@ -1,0 +1,48 @@
+//! ---
+//! spec_md: doc/specs/perfect_squares_generator.md
+//! tags: [sequence, squares, arithmetic]
+//! ---
+//!
+//! perfect_squares_generator: emits a stream of 32-bit perfect squares starting at 1.
+/// Produces successive perfect squares (1,4,9,16,...) on each rising clock edge.
+/// Uses an incremental delta (odd numbers) to step between squares and saturates at 32'hFFFFFFFF.
+module perfect_squares_generator
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  // Registered output, asynchronously reset to 1
+  port sqr_o: out pipe_reg<UInt<32>, 1> reset reset => 1;
+
+  //! Internal state
+  // Delta between consecutive squares: starts at 3 and increases by 2 each step
+  reg delta_r: UInt<32> reset reset => 3;
+  // Once saturated, stop advancing
+  reg saturated: Bool reset reset => false;
+
+  // Combinational helpers (33-bit to detect overflow beyond 32 bits)
+  let cur_ext: UInt<33> = sqr_o@0.zext<33>();
+  let delta_ext: UInt<33> = delta_r.zext<33>();
+  let max32: UInt<32> = 4294967295;
+  let max_ext: UInt<33> = max32.zext<33>();
+  // compute limit in 32-bit arithmetic then widen to 33-bit to avoid widening on subtraction
+  let limit32: UInt<32> = max32 -% delta_r;
+  let limit_ext: UInt<33> = limit32.zext<33>();    // if cur_ext > limit_ext, next would overflow
+  let next33: UInt<33> = cur_ext +% delta_ext;      // wrapping add, width 33
+  let next32: UInt<32> = next33.trunc<32>();
+
+  default seq on clk rising;
+
+  // On each clock edge (when not saturated) compute next = current + delta.
+  seq
+    if !saturated
+      if cur_ext > limit_ext
+        // saturate and stop advancing
+        sqr_o <= 4294967295;
+        saturated <= true;
+      else
+        sqr_o <= next32;
+        delta_r <= delta_r +% 2;
+      end if
+    end if
+  end seq
+
+end module perfect_squares_generator

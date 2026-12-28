@@ -1,0 +1,7 @@
+Repair hypothesis: the harness failed because the DUT lacked a top-level port named reset (my previous candidate used rst). I confirmed feedback_01.txt shows "contains no child object named reset". Fix: renamed the top-level reset port to exactly reset and declared it as an asynchronous active‑high Reset (Reset<Async, High>), applied reset guards to all regs (reset reset => 0), and removed the missing-name mismatch. I queried arch_advise for the symptom (no applicable lessons changed the fix) and recorded the change and evidence in repair_ledger.md.
+
+Files updated:
+- ttc_counter_lite.arch — renamed rst → reset, used Reset<Async, High>, preserved register/reset semantics and AXI-lite register map.
+- repair_ledger.md — short ledger of hypothesis, changes, and evidence.
+
+Build: arch build produced ttc_counter_lite.sv successfully; arch_build_and_lint wrote SV but flagged a Verilator SYMRSVDWORD warning on the port name `interrupt` (emitted SV still generated).

@@ -1,0 +1,7 @@
+Hypothesis: the evaluator's Icarus failures were caused by variable indexing into a packed multi-dimensional array emitted by the function-based expansion; Icarus rejects such uses in constant-expression positions. Fix: removed the function and per-element packed Vec usage, used an unpacked Vec at module scope and a comb block with a for-loop so the emitted SV indexes an unpacked array (runtime indexing allowed). Also preserved synchronous active-high reset and set lfsr/data_out to all ones on reset.
+
+Files changed:
+- Overwrote ./cvdp_prbs_gen.arch with the corrected implementation (builds clean).
+- Added ./repair_ledger.md documenting the diagnosis and repair attempts.
+
+I ran arch build to verify cvdp_prbs_gen.sv is emitted without parser errors.

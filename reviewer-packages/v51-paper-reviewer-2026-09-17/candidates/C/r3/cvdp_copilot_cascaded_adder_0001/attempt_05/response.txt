@@ -1,0 +1,7 @@
+Hypothesis: the failure came from variable part-selects emitted inside a procedural/comb process (in_reg[i * IN_DATA_WIDTH +: IN_DATA_WIDTH]) which Icarus treats as unsupported; that produced wrong/zero outputs. Fix: avoid variable part-selects by extracting elements with a safe shift+trunc expression inside the combinational reduction:
+
+elt_bits = (in_reg >> (i * IN_DATA_WIDTH)).trunc<IN_DATA_WIDTH>();
+elt_w = elt_bits.zext<ACC_W>();
+acc_w = acc_w +% elt_w;
+
+I also attempted a generate-time unroll (constant slices) but hit a compiler codegen bug and reverted to the shift+trunc approach. Reset behavior was checked and left as asynchronous active-low rst_n with outputs and regs reset to 0. The file cascaded_adder.arch has been updated and now passes arch check/build and Verilator lint.

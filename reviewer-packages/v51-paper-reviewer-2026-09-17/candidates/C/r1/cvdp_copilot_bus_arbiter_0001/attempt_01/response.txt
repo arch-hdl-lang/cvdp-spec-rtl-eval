@@ -1,0 +1,1 @@
+I've created cvdp_copilot_bus_arbiter.arch, type-checked and built it to cvdp_copilot_bus_arbiter.sv (Verilator lint passed). Design notes: FSM with states IDLE, GRANT_1, GRANT_2, CLEAR; req2 is prioritized over req1; grants are held in async-reset registers (active-high reset) and updated on the clock edge.

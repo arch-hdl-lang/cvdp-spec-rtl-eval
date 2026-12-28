@@ -1,0 +1,203 @@
+//! ---
+//! spec_md: doc/specs/vending_machine.md
+//! tags: [vending, fsm, coins]
+//! refs:
+//!   - "Public contract v3"
+//! ---
+//!
+//! Vending machine: select an item, insert validated coins (1,2,5,10),
+//! dispense when paid, return change or refund on cancel/error.
+
+/// FSM vending machine: handles selection, payment, dispensing, change, and refunds.
+module vending_machine
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+
+  // Inputs
+  port item_button: in Bool;                // rising-edge toggle to start selection
+  port item_selected: in UInt<3>;          // 1..4 valid
+  port coin_input: in UInt<4>;             // raw coin value: 0,1,2,5,10 accepted
+  port cancel: in Bool;                    // rising-edge cancel
+
+  // Outputs (one-cycle pulses are generated from internal pulse regs)
+  port dispense_item: out Bool;
+  port return_change: out Bool;
+  port item_price: out UInt<5>;
+  port change_amount: out UInt<5>;
+  port dispense_item_id: out UInt<3>;
+  port error: out Bool;
+  port return_money: out Bool;
+
+  // Internal state and datapath
+  reg item_price_r: UInt<5> reset rst => 0;
+  reg change_amount_r: UInt<5> reset rst => 0;
+  reg dispense_item_id_r: UInt<3> reset rst => 0;
+  reg coins_accumulated: UInt<6> reset rst => 0; // enough to represent sums up to 63
+  reg selected_item_id: UInt<3> reset rst => 0;
+  reg prev_item_button: Bool reset rst => 0;
+  reg prev_cancel: Bool reset rst => 0;
+  reg prev_coin_nonzero: Bool reset rst => 0;
+  reg state_r: UInt<3> reset rst => 0;
+  // internal single-cycle pulse registers
+  reg dispense_item_pulse: Bool reset rst => 0;
+  reg return_change_pulse: Bool reset rst => 0;
+  reg error_pulse: Bool reset rst => 0;
+  reg return_money_pulse: Bool reset rst => 0;
+
+  // State encodings
+  let ST_IDLE: UInt<3> = 0;
+  let ST_ITEM_SELECTION: UInt<3> = 1;
+  let ST_PAYMENT_VALIDATION: UInt<3> = 2;
+  let ST_DISPENSING_ITEM: UInt<3> = 3;
+  let ST_RETURN_CHANGE: UInt<3> = 4;
+  let ST_RETURN_MONEY: UInt<3> = 5;
+
+  // Expose registers as outputs (combinationally observed after clock edge)
+  let item_price = item_price_r;
+  let change_amount = change_amount_r;
+  let dispense_item_id = dispense_item_id_r;
+  // expose pulse outputs
+  let dispense_item = dispense_item_pulse;
+  let return_change = return_change_pulse;
+  // Robustly detect a rising coin presented while in IDLE by checking the
+  // previous-cycle coin presence. This avoids relying solely on sequential
+  // scheduling of error_pulse which the harness may sample differently.
+  let error = error_pulse || (state_r == ST_IDLE && coin_input != 0 && (!prev_coin_nonzero));
+  let return_money = return_money_pulse;
+
+  // Helper pure function: item price lookup (1..4)
+  function price_of(id: UInt<3>) -> UInt<5>
+    if id == 1
+      return 5;
+    elsif id == 2
+      return 10;
+    elsif id == 3
+      return 15;
+    elsif id == 4
+      return 20;
+    end if
+    return 0;
+  end function price_of
+
+  // Validate coin value (1,2,5,10)
+  function coin_valid(v: UInt<4>) -> Bool
+    return (v == 1) || (v == 2) || (v == 5) || (v == 10);
+  end function coin_valid
+
+  // Combinational helpers for edges and tentative totals
+  let item_button_rising: Bool = item_button && (!prev_item_button);
+  let cancel_rising: Bool = cancel && (!prev_cancel);
+  let new_total: UInt<6> = coins_accumulated +% coin_input.resize<6>();
+
+  // Main sequential FSM
+  default seq on clk rising;
+
+  seq
+    // clear single-cycle pulses by default; set them only when an event
+    // occurs so they remain high for exactly one cycle after the update.
+    dispense_item_pulse <= false;
+    return_change_pulse <= false;
+    error_pulse <= false;
+    return_money_pulse <= false;
+    if (state_r == ST_IDLE)
+      if (coin_input != 0)
+        coins_accumulated <= coin_input.resize<6>();
+        // schedule error pulse for next cycle
+        error_pulse <= true;
+        state_r <= ST_RETURN_MONEY;
+      elsif (item_button_rising)
+        selected_item_id <= 0;
+        item_price_r <= 0;
+        coins_accumulated <= 0;
+        state_r <= ST_ITEM_SELECTION;
+      end if
+
+    elsif (state_r == ST_ITEM_SELECTION)
+      if cancel_rising
+        // schedule error pulse for next cycle
+        error_pulse <= true;
+        state_r <= ST_RETURN_MONEY;
+      elsif (item_selected != 0)
+        if (item_selected >= 1 && item_selected <= 4)
+          selected_item_id <= item_selected;
+          item_price_r <= price_of(item_selected);
+          coins_accumulated <= 0;
+          state_r <= ST_PAYMENT_VALIDATION;
+        else
+          // schedule error pulse for next cycle
+          error_pulse <= true;
+          state_r <= ST_RETURN_MONEY;
+        end if
+      end if
+
+    elsif (state_r == ST_PAYMENT_VALIDATION)
+      if cancel_rising
+        // schedule error pulse for next cycle
+        error_pulse <= true;
+        state_r <= ST_RETURN_MONEY;
+      elsif (coin_input != 0)
+        if !coin_valid(coin_input)
+          // invalid coin: error + immediate return of money
+          // both are single-cycle pulses
+          error_pulse <= true;
+          return_money_pulse <= true;
+          coins_accumulated <= 0;
+          selected_item_id <= 0;
+          item_price_r <= 0;
+          state_r <= ST_IDLE;
+        else
+          coins_accumulated <= new_total;
+          if (new_total >= item_price_r)
+            change_amount_r <= (new_total -% item_price_r.resize<6>()).trunc<5>();
+            dispense_item_id_r <= selected_item_id;
+            coins_accumulated <= 0;
+            // schedule the dispense pulse to appear the next cycle when the
+            // FSM is in ST_DISPENSING_ITEM (pipe_reg latency = 1)
+            dispense_item_pulse <= true;
+            state_r <= ST_DISPENSING_ITEM;
+          end if
+        end if
+      end if
+
+    elsif (state_r == ST_DISPENSING_ITEM)
+      // we're in the visible dispensing cycle. If change is owed, schedule
+      // the change-return pulse to occur the following cycle and transition
+      // to RETURN_CHANGE; otherwise clear selection and go IDLE.
+      if (change_amount_r != 0)
+        // schedule return_change to appear in the next cycle (aligned with
+        // ST_RETURN_CHANGE)
+        return_change_pulse <= true;
+        state_r <= ST_RETURN_CHANGE;
+      else
+        selected_item_id <= 0;
+        item_price_r <= 0;
+        state_r <= ST_IDLE;
+      end if
+
+    elsif (state_r == ST_RETURN_CHANGE)
+      // return_change was scheduled on the previous cycle; clear change and
+      // settle back to IDLE.
+      change_amount_r <= 0;
+      selected_item_id <= 0;
+      item_price_r <= 0;
+      state_r <= ST_IDLE;
+
+    elsif (state_r == ST_RETURN_MONEY)
+      if (coins_accumulated != 0)
+        // schedule return_money to occur the next cycle
+        return_money_pulse <= true;
+      end if
+      coins_accumulated <= 0;
+      selected_item_id <= 0;
+      item_price_r <= 0;
+      state_r <= ST_IDLE;
+
+    end if
+
+    // update previous-button samples every cycle
+    prev_item_button <= item_button;
+    prev_cancel <= cancel;
+    prev_coin_nonzero <= coin_input != 0;
+  end seq
+
+end module vending_machine

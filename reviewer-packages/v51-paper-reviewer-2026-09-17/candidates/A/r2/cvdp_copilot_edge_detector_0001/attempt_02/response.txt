@@ -1,0 +1,9 @@
+Repair hypothesis: the original design drove the outputs combinationally from i_detection_signal and the sampled prev register; the test expected a clock-aligned one-cycle pulse but observed no pulse (timing mismatch). I changed the outputs to 1-cycle registered ports so the edge condition is captured and presented as a single clock-cycle pulse aligned to i_clk.
+
+Reset check: i_rstb is asynchronous active-low per spec. I ensured all state and the pipe_reg outputs are reset by the same async reset (port declarations include `reset i_rstb => false`), fixing the RDC complaint and matching the required reset behavior.
+
+Action taken: made o_positive_edge_detected and o_negative_edge_detected out pipe_reg<Bool,1> with async reset, declared typed combinational wires rising_edge/falling_edge, and assigned pulses inside the seq on i_clk rising while updating prev. I updated repair_ledger.md accordingly.
+
+arch_advise: queried "pipe_reg reset" (feature=true). Advice showed prior examples that use 1-cycle pipe_reg outputs for pulses; that influenced choosing pipe_reg outputs and adding the matching async reset.
+
+I saved and type-checked the revised ./sync_pos_neg_edge_detector.arch and built the SV; it compiles cleanly.

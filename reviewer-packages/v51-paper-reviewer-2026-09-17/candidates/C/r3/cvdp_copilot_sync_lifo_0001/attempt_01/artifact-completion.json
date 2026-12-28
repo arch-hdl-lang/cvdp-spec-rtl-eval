@@ -1,0 +1,38 @@
+{
+  "max_followups": 2,
+  "followups_used": 1,
+  "raw_check": "missing",
+  "final_check": "pass",
+  "turns": [
+    {
+      "turn": 0,
+      "check": {
+        "status": "missing",
+        "feedback": "Required file ./sync_lifo.arch is missing. Save the complete implementation to that file.",
+        "wall_s": 0.0
+      },
+      "cumulative_usage": {
+        "totalTokens": 74800,
+        "inputTokens": 70592,
+        "cachedInputTokens": 45312,
+        "outputTokens": 4208,
+        "reasoningOutputTokens": 3264
+      }
+    },
+    {
+      "turn": 1,
+      "check": {
+        "status": "pass",
+        "sha256": "0f1464c7a8d821ca10635d43a5ea76ad67da12702c93219d0dd99fd94ea9d8ee",
+        "wall_s": 0.018830582965165377
+      },
+      "cumulative_usage": {
+        "totalTokens": 157303,
+        "inputTokens": 151457,
+        "cachedInputTokens": 108544,
+        "outputTokens": 5846,
+        "reasoningOutputTokens": 4032
+      }
+    }
+  ]
+}

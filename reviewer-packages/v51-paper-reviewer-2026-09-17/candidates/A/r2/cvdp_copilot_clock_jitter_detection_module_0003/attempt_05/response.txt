@@ -1,0 +1,15 @@
+Repair hypothesis: the design's detection pulse timing could be lost or misaligned because sequential logic and the output register were split across multiple always_ff blocks (reset guards), producing subtle ordering/visibility differences to the testbench. Also verified reset semantics matched the spec (synchronous active-high). 
+
+What I changed
+- Kept synchronous active-high reset.
+- Made all regs share a single synchronous reset by adding `reg default: reset rst => 0;` so the compiler emits one always_ff for the sequential state.
+- Removed the internal jitter_reg and drive the output port as a registered output: `port jitter_detected: out pipe_reg<Bool,1> reset rst => false;` and assign it inside the single seq block. This yields a deterministic one-cycle pulse visible to the test harness.
+- Preserved interval measurement semantics: count clk cycles between sampled rising edges of system_clk, establish baseline on the first observed edge, compare the freshly measured interval to JITTER_THRESHOLD with tolerance ±1, and assert a one-cycle pulse when deviation > 1.
+- Ran arch build/check (OK) and a local iverilog smoke test that showed expected detection behavior.
+
+arch_advise: queried "clock jitter detection" (feature=true); results included prior candidates and confirmed the compare-on-measured-interval approach — this influenced keeping the comparator on the freshly measured edge_count.
+
+Files changed
+- Overwrote ./clock_jitter_detection_module.arch with the corrected implementation (built successfully with arch).
+
+If you want, I can run the full local test sequence (the benchmark harness) here to re-verify, or revert to a different pulse-timing convention (pulse same-cycle vs next-cycle) if the evaluator still flags latency differences.

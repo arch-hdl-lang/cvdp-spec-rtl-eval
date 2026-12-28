@@ -1,0 +1,24 @@
+// 64b/66b encoder (pure-data encoding only)
+// - Inputs: clk_in, rst_in (async active-high), encoder_data_in[63:0], encoder_control_in[7:0]
+// - Output: encoder_data_out[65:0] (2-bit sync header MSBs + 64-bit payload)
+// - Behavior: one-cycle registered output. If encoder_control_in == 8'b00000000,
+//     output = {2'b01, encoder_data_in}; otherwise output = {2'b10, 64'b0}.
+
+module encoder_64b66b
+  port clk_in: in Clock<SysDomain>;
+  port rst_in: in Reset<Async, High>;
+  port encoder_data_in: in UInt<64>;
+  port encoder_control_in: in UInt<8>;
+  // 1-cycle registered output as required by the spec
+  port encoder_data_out: out pipe_reg<UInt<66>, 1> reset rst_in => 0;
+
+  // Registered update: evaluate control at clock edge; output available next cycle
+  seq on clk_in rising
+    if encoder_control_in == 0
+      encoder_data_out@1 <= {2'b01, encoder_data_in};
+    else
+      encoder_data_out@1 <= {2'b10, 64'b0};
+    end if
+  end seq
+
+end module encoder_64b66b

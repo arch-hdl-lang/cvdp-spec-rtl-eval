@@ -1,0 +1,3 @@
+I've added data_bus_controller.arch implementing a two-master, single-slave ready/valid controller with 1-cycle latency and AFINITY arbitration. Design decisions: masters' ready = s_read && !pending && !send (slave's ready forwarded when idle); acceptance captures data into a pending register when masters assert valid and masters are ready; the transaction is presented to the slave one cycle later via a send register (s_valid = send). When both masters valid the AFINITY parameter (0 or 1) selects m0 or m1. I built and linted the generated SV (verilator --lint-only -Wall) successfully.
+
+The file saved is ./data_bus_controller.arch.

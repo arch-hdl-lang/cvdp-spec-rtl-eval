@@ -1,0 +1,149 @@
+module hebb_gates
+  // Parameters
+  local param ITER_MAX: UInt<3> = 4;
+
+  // Ports
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, Low>;
+  port start: in Bool;
+  port a: in SInt<4>;
+  port b: in SInt<4>;
+  port gate_select: in UInt<2>;
+
+  port w1: out SInt<4>;
+  port w2: out SInt<4>;
+  port bias: out SInt<4>;
+  port present_state: out UInt<4>;
+  port next_state: out UInt<4>;
+
+  // State encoding
+  local param S0: UInt<4> = 0;
+  local param S1: UInt<4> = 1;
+  local param S2: UInt<4> = 2;
+  local param S3: UInt<4> = 3;
+  local param S4: UInt<4> = 4;
+  local param S5: UInt<4> = 5;
+  local param S6: UInt<4> = 6;
+  local param S7: UInt<4> = 7;
+  local param S8: UInt<4> = 8;
+  local param S9: UInt<4> = 9;
+  local param S10: UInt<4> = 10;
+
+  // Registers with asynchronous active-low reset
+  reg state_r: UInt<4> reset rst => S0;
+  reg w1_r: SInt<4> reset rst => 0;
+  reg w2_r: SInt<4> reset rst => 0;
+  reg bias_r: SInt<4> reset rst => 0;
+  reg x1_r: SInt<4> reset rst => 0;
+  reg x2_r: SInt<4> reset rst => 0;
+  reg target_r: SInt<4> reset rst => 0;
+  reg iter_r: UInt<3> reset rst => 0; // needs to count up to 4
+
+  // Combinational signals
+  let present_state = state_r;      // present_state reflects the current state register
+  wire next_state_comb: UInt<4>;
+
+  // Expose outputs
+  let w1 = w1_r;
+  let w2 = w2_r;
+  let bias = bias_r;
+  let next_state = next_state_comb;
+
+  // Compute booleanized inputs (treat +1 as logic 1, anything else as 0)
+  let x1_pos: Bool = x1_r == 1;
+  let x2_pos: Bool = x2_r == 1;
+
+  // Gate truth result (combinational helper)
+  wire gate_out: Bool;
+  comb
+    unique match gate_select
+      0 => // AND
+        gate_out = x1_pos and x2_pos;
+      1 => // OR
+        gate_out = x1_pos or x2_pos;
+      2 => // NAND
+        gate_out = not (x1_pos and x2_pos);
+      3 => // NOR
+        gate_out = not (x1_pos or x2_pos);
+      _ => gate_out = false;
+    end match
+  end comb
+
+  // Target as bipolar SInt<4> (+1 or -1)
+  wire target_comb: SInt<4>;
+  comb
+    if gate_out
+      // +1 as 4'b0001 reinterpreted as signed
+      target_comb = signed(4'b0001);
+    else
+      // -1 as 4'b1111 reinterpreted as signed
+      target_comb = signed({4{1}});
+    end if
+  end comb
+
+  // Deltas (wrapping arithmetic, same-width)
+  let delta_w1: SInt<4> = x1_r *% target_r;
+  let delta_w2: SInt<4> = x2_r *% target_r;
+  let delta_b: SInt<4>  = target_r;
+
+  // Next-state logic (combinational prediction)
+  comb
+    // default to avoid inferred latch when match arms don't run
+    next_state_comb = S0;
+    unique match state_r
+      S0  => next_state_comb = start ? S1 : S0;
+      S1  => next_state_comb = S2;
+      S2  => next_state_comb = S3;
+      S3  => next_state_comb = S4;
+      S4  => next_state_comb = S5;
+      S5  => next_state_comb = S6;
+      S6  => next_state_comb = S7;
+      S7  => next_state_comb = S8;
+      S8  => next_state_comb = S9;
+      S9  => // loop or finish
+        if iter_r == ITER_MAX
+          next_state_comb = S10;
+        else
+          next_state_comb = S1;
+        end if
+      S10 => next_state_comb = S0;
+      _   => next_state_comb = S0;
+    end match
+  end comb
+
+  // Sequential behaviour on rising clock
+  default seq on clk rising;
+
+  seq
+    // state register update
+    state_r <= next_state_comb;
+
+    // Capture inputs when present_state == S1
+    if state_r == S1
+      x1_r <= a;
+      x2_r <= b;
+    end if
+
+    // Assign target in S2 (use captured x1/x2 -> gate_out -> target_r)
+    if state_r == S2
+      target_r <= target_comb;
+    end if
+
+    // In S7 compute deltas (deltas are combinationally derived from regs; nothing to do)
+
+    // In S8 update weights and bias using wrapping arithmetic
+    if state_r == S8
+      w1_r <= w1_r +% delta_w1;
+      w2_r <= w2_r +% delta_w2;
+      bias_r <= bias_r +% delta_b;
+      // increment iteration counter (counts completed updates)
+      iter_r <= iter_r +% 1;
+    end if
+
+    // When returning to S0 via S10, clear iteration counter so next batch restarts
+    if state_r == S10
+      iter_r <= 0;
+    end if
+  end seq
+
+end module hebb_gates

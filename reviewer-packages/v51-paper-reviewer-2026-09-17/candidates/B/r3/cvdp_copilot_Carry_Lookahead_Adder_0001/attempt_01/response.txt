@@ -1,0 +1,1 @@
+I implemented a small combinational GP module: o_generate = i_A & i_B, o_propagate = i_A | i_B, and o_Cout = o_generate | (o_propagate & i_Cin). It uses output logic types and an always_comb block for clean combinational semantics. Verilator lint passed and Icarus compiled the file.

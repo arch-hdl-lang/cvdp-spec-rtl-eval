@@ -1,0 +1,76 @@
+//! ---
+//! spec_md: doc/specs/cvdp_copilot_bus_arbiter.md
+//! tags: [arbiter, bus, fsm]
+//! ---
+//!
+//! 2-master bus arbiter: grants access to req1 or req2; req2 has priority when both asserted.
+/// Module: top-level bus arbiter exposing clk/reset, two request inputs, and two registered grants.
+module cvdp_copilot_bus_arbiter
+  port reset: in Reset<Async>;
+  port clk:   in Clock<SysDomain>;
+  port req1:  in Bool;
+  port req2:  in Bool;
+  // registered (flopped) outputs with 1-cycle pipe latency; asynchronous reset deasserts them
+  port grant1: out pipe_reg<Bool, 1> reset reset => false;
+  port grant2: out pipe_reg<Bool, 1> reset reset => false;
+
+  // state encodings (typed 3-bit lets to avoid width mismatches in generated SV)
+  let IDLE: UInt<3> = 0;
+  let GRANT_1: UInt<3> = 1;
+  let GRANT_2: UInt<3> = 2;
+  let CLEAR: UInt<3> = 3;
+
+  // state register (async reset to IDLE)
+  reg state_r: UInt<3> reset reset => IDLE;
+  // combinational next-state wire
+  wire next_state: UInt<3>;
+
+  // next-state combinational logic
+  comb
+    // default: hold
+    next_state = state_r;
+
+    if state_r == IDLE
+      if req2
+        next_state = GRANT_2;
+      elsif req1
+        next_state = GRANT_1;
+      end if
+
+    elsif state_r == GRANT_1
+      // if higher-priority req2 arrives, switch; if req1 deasserts, go to CLEAR
+      if req2
+        next_state = GRANT_2;
+      elsif not req1
+        next_state = CLEAR;
+      end if
+
+    elsif state_r == GRANT_2
+      // hold while req2 asserted, otherwise clear
+      if not req2
+        next_state = CLEAR;
+      end if
+
+    elsif state_r == CLEAR
+      // on CLEAR, if any request reappears serve it (req2 prioritized), otherwise return to IDLE
+      if req2
+        next_state = GRANT_2;
+      elsif req1
+        next_state = GRANT_1;
+      else
+        next_state = IDLE;
+      end if
+
+    end if
+  end comb
+
+  // sequential updates: state and registered grants
+  default seq on clk rising;
+  seq
+    state_r <= next_state;
+    // update registered outputs to reflect the decoded next_state (visible one cycle later)
+    grant1 <= (next_state == GRANT_1);
+    grant2 <= (next_state == GRANT_2);
+  end seq
+
+end module cvdp_copilot_bus_arbiter

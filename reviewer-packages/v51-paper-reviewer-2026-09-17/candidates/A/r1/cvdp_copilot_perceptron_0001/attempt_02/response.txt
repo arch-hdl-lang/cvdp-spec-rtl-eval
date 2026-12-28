@@ -1,0 +1,10 @@
+Repair hypothesis: the Icarus errors came from instance outputs connected to undeclared nets (_t1.._t4) and a reset-timing mismatch (spec required active-low reset, code used synchronous reset). I called arch_advise ("inst outputs wire declaration", feature=true); the results were general examples and didn't change the fix.
+
+What I changed
+- Declared explicit wires t1–t4 (SInt<4>) before instantiating gate_target and connected its outputs to those wires.
+- Fixed reset behavior to match the spec: all regs use asynchronous active-low reset (`reset rst_n => 0 async low`).
+- Kept the microcoded six-step sequence and combinational target/threshold logic otherwise unchanged.
+
+Result
+- Wrote ./perceptron_gates.arch, updated repair_ledger.md with the notes above.
+- arch build + Verilator lint succeed locally (perceptron_gates.sv and .archi generated).

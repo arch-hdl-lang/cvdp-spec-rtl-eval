@@ -1,0 +1,12 @@
+I wrote and type-checked ./fibonacci_series.arch and built the SystemVerilog output.
+
+Design decisions (brief):
+- Implemented as an ARCH module with two 32-bit registers RegA/RegB holding F(n-2)/F(n-1).
+- next_ext (33-bit) detects overflow; when detected we stage a two-cycle sequence: detection → assert overflow_flag one cycle later (to expose the last valid fib on fib_out) → perform automatic restart to F(0)/F(1).
+- fib_out is driven directly from RegB; overflow_flag is a registered 1-bit signal asserted for the one cycle specified.
+- Used asynchronous active-high reset (Reset<Async,High>) and followed ARCH style: let wires for combinational values, seq for clocked behavior.
+
+Files created:
+- ./fibonacci_series.arch
+- ./fibonacci_series.sv (generated)
+- ./fibonacci_series.archi (interface)

@@ -1,0 +1,15 @@
+Repair hypothesis: the output/check bit ordering didn't match the harness (harness uses MSB-first words). My ARCH originally mapped the time-ordered generated bits LSB-first (gen_expected[i] = cur_g_tmp[0], chk used data_in[i]), so the first transmitted bit landed at data_out[0] instead of data_out[WIDTH-1], producing the all-ones / mismatched patterns at cycle 0.
+
+What I changed
+- Kept synchronous, active-high reset (matches the spec) and preserved the seeded-all-ones reset values.
+- Remapped the combinational unroll to MSB-first:
+  - gen_expected[WIDTH-1-i] = cur_g_tmp[0];
+  - chk_error[WIDTH-1-i] = data_in[WIDTH-1-i] ^ cur_c_tmp[0];
+  - insert data_in[WIDTH-1-i] as the MSB when shifting the checker state.
+- Left the next-state selection and single always_ff intact to avoid constant selects in sequential processes.
+
+Verification
+- arch check OK, arch build produced cvdp_prbs_gen.sv, and verilator lint reports no issues.
+- repair_ledger.md updated with the diagnosis and this fix.
+
+I saved the corrected candidate as ./cvdp_prbs_gen.arch.

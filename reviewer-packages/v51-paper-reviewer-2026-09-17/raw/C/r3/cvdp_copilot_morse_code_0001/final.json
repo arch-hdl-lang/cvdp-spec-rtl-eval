@@ -1,0 +1,147 @@
+{
+  "problem": "cvdp_copilot_morse_code_0001",
+  "top_module": "morse_encoder",
+  "passed": true,
+  "row": {
+    "problem": "cvdp_copilot_morse_code_0001",
+    "top_module": "morse_encoder",
+    "candidate": "runs/2026-09/gpt5-mini-cumulative-v51/runs/arch-noretrieval/run3/cvdp_copilot_morse_code_0001/attempt_01/morse_encoder.arch",
+    "archived_first_pass": "pass",
+    "archived_final": "pass",
+    "archived_passing_attempt": "0",
+    "arch_build_ok": "True",
+    "sim_result": "pass",
+    "wall_time_s": "2.7",
+    "sv_identical": "False",
+    "outcome_changed": "False",
+    "runtime": "osvb-docker",
+    "lane": "arch",
+    "seeds": "1,2,3,4,5",
+    "seed_results": "pass,pass,pass,pass,pass",
+    "draw_dependent": "False",
+    "first_pass_multiseed": "pass,pass,pass,pass,pass",
+    "final_multiseed": "pass,pass,pass,pass,pass",
+    "passing_attempt": 0,
+    "attempts": 0,
+    "artifact_followups": 1,
+    "initial_raw_artifact": "compile_fail",
+    "initial_final_artifact": "pass",
+    "tokens_in": 80913,
+    "tokens_out": 23240,
+    "cache_write": null,
+    "cache_read": 906752,
+    "wall_s": 332.9
+  },
+  "attempts": [
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 1,
+        "raw_check": "compile_fail",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "compile_fail",
+              "sha256": "4282cda68c32d05403f6337bc728a2da68b943a6cc19f127ac6c35968452473a",
+              "command": [
+                "/Users/shuqingzhao/github/cvdp-v51-codex/runs/2026-09/gpt5-mini-cumulative-v51/stack/bin/arch",
+                "check",
+                "/Users/shuqingzhao/github/cvdp-v51-codex/runs/2026-09/gpt5-mini-cumulative-v51/workers/arch-noretrieval/run3/cvdp_copilot_morse_code_0001/morse_encoder.arch"
+              ],
+              "feedback": "The saved candidate failed local compilation. Correct the file using these compiler diagnostics:\nError:   \u00d7 unexpected token: expected param, port, reg, seq, comb, let, inst,\n  \u2502 connect, pipe_reg, generate_for, generate_if, thread, default, assert,\n  \u2502 cover, function, type, or hook, found input\n   \u256d\u2500[/Users/shuqingzhao/github/cvdp-v51-codex/runs/2026-09/gpt5-mini-cumulative-v51/workers/arch-noretrieval/run3/cvdp_copilot_morse_code_0001/morse_encoder.arch:7:3]\n 6 \u2502 module morse_encoder\n 7 \u2502   input ascii_in: UInt<8>;\n   \u00b7   \u2500\u2500\u252c\u2500\u2500\n   \u00b7     \u2570\u2500\u2500 here\n 8 \u2502   output morse_out: UInt<10>;\n   \u2570\u2500\u2500\u2500\u2500\n\n",
+              "wall_s": 0.010039000073447824
+            },
+            "cumulative_usage": {
+              "totalTokens": 34501,
+              "inputTokens": 28353,
+              "cachedInputTokens": 19456,
+              "outputTokens": 6148,
+              "reasoningOutputTokens": 4544
+            }
+          },
+          {
+            "turn": 1,
+            "check": {
+              "status": "pass",
+              "sha256": "f79fb89c9a576742ce9d32771c9375ba229e90feaa7d24ed2c41e9579b7556a7",
+              "wall_s": 0.023413083981722593
+            },
+            "cumulative_usage": {
+              "totalTokens": 1010905,
+              "inputTokens": 987665,
+              "cachedInputTokens": 906752,
+              "outputTokens": 23240,
+              "reasoningOutputTokens": 10112
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_morse_code_0001",
+      "top_module": "morse_encoder",
+      "attempt": 1,
+      "kind": "first_pass",
+      "prompt_sha256": "0dda25f8f7130bf2b7c4fbed383d71b1559086f96512b7c1ecc1fcedd586832c",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0b124-9fca-7fa1-8647-501c03e05952"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 329.8,
+      "usage": {
+        "input_tokens": 80913,
+        "output_tokens": 23240,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 906752
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution"
+      ],
+      "n_tool_calls": 30,
+      "arch_advise_calls": 0,
+      "candidate_present": true,
+      "candidate_sha256": "f79fb89c9a576742ce9d32771c9375ba229e90feaa7d24ed2c41e9579b7556a7",
+      "gate": {
+        "status": "pass",
+        "seed_results": "pass,pass,pass,pass,pass",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 3.1
+      }
+    }
+  ]
+}

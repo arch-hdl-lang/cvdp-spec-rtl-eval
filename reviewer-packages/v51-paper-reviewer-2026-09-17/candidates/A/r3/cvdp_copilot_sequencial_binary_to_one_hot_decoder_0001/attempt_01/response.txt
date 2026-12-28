@@ -1,0 +1,5 @@
+I implemented binary_to_one_hot_decoder_sequential.arch and ensured it builds cleanly.
+
+Design summary: parameterized module (BINARY_WIDTH=5, OUTPUT_WIDTH=32 defaults) that samples i_binary_in on the rising edge of i_clk and updates a registered one-hot output o_one_hot_out (pipe_reg, 1-cycle register semantics) on the same clock edge. i_rstb is an asynchronous active-low reset that clears the output to zeros. The one-hot is generated combinationally (safe-guarded for out-of-range indices) and written into the registered output in the seq block. The file includes brief ARCH doc comments and preserves the requested interface names.
+
+Tooling notes: I queried arch_advise for construct guidance and also on compiler warnings/errors encountered; advice helped spot prior fixes and a reserved-identifier issue (I renamed the identifier to avoid the conflict). The ARCH source (binary_to_one_hot_decoder_sequential.arch) and generated SV pass arch build + Verilator lint.

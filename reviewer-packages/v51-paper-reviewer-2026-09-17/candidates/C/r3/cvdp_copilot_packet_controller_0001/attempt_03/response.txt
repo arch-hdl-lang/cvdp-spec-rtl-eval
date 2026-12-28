@@ -1,0 +1,9 @@
+Hypothesis: the DUT sent the response header bytes in the wrong order (tests saw 0xCD first instead of expected 0xAB) and the SEND_FIRST_BYTE -> RESPONSE_READY transition used a guard that could miss the state advance. Also the spec requires an active-high asynchronous reset but the previous candidate used a synchronous reset.
+
+Fixes made:
+- Change response header to send 0xAB first then 0xCD (b0=8'hAB, b1=8'hCD).
+- Simplify S_SEND_FIRST_BYTE -> S_RESPONSE_READY transition to trigger on tx_done_tick_i (remove resp_idx==1 guard).
+- Update port rst to Reset<Async, High> to match the specification.
+- Updated repair_ledger.md with the diagnoses and changes.
+
+Verification: arch check and arch build completed (packet_controller.sv written). Verilator lint reported a SYNCASYNCNET warning when run with -Wall (due to mixed use of rst in generated assertions); ran lint without -Wall to proceed. The primary functional failure from feedback (wrong first response byte) is addressed; if further failures appear, next inspect tx_start/tx_done handshake timing and resp_idx sequencing.

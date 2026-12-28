@@ -1,0 +1,78 @@
+//! ---
+//! spec_md: doc/specs/factorial.md
+//! tags: [factorial, fsm, arithmetic]
+//! ---
+//!
+//! Simple factorial accelerator: accepts a 5-bit input and computes its
+//! factorial over N cycles (N = input). Outputs result and one-cycle done
+//! pulse next cycle after the last multiply. Busy indicates computation in
+//! progress and prevents new starts.
+
+/// Top-level factorial module.
+///
+/// Implements a three-state control (IDLE, BUSY, DONE) as a small registered
+/// FSM inside a module; fact and done are registered outputs (1-cycle
+/// pipe_reg) so the result and done pulse appear together one cycle after
+/// the final multiply.
+module factorial
+  port clk: in Clock<SysDomain>;
+  port arst_n: in Reset<Async, Low>;
+  port num_in: in UInt<5>;
+  port start: in Bool;
+
+  // Busy is combinationally derived from the internal state so it reflects
+  // 'BUSY' immediately after the state updates at the clock edge.
+  port busy: out Bool;
+
+  // fact and done are registered outputs visible one cycle after assignment.
+  port fact: out pipe_reg<UInt<64>, 1> reset arst_n => 0;
+  port done: out pipe_reg<Bool, 1> reset arst_n => false;
+
+  // Internal state and datapath registers
+  reg state_r: UInt<2> reset arst_n => 2'd0;
+  reg counter_r: UInt<6> reset arst_n => 0;    // needs to count up to 31
+  reg product_r: UInt<64> reset arst_n => 1;
+
+  // combinational busy from state
+  let busy = state_r == 2'd1;
+
+  // combinational next-product helper (uses current registers)
+  let next_product: UInt<64> = product_r *% counter_r;
+
+  seq on clk rising
+    // IDLE: accept start when not busy
+    if state_r == 2'd0
+      if start
+        // sample input; zero-case completes immediately (no multiplies)
+        if num_in == 0
+          product_r <= 1;
+          // present result and one-cycle done next cycle
+          fact@1 <= 1;
+          done@1 <= true;
+          state_r <= 2'd2;
+        else
+          product_r <= 1;
+          counter_r <= num_in.resize<6>(); // first multiply will use counter_r
+          state_r <= 2'd1;
+        end if
+      end if
+
+    elsif state_r == 2'd1
+      // compute next product = product_r * counter_r, schedule registers
+      product_r <= next_product;
+      counter_r <= counter_r -% 1;
+
+      // when counter_r == 1 this multiply finishes the sequence
+      if counter_r == 1
+        fact@1 <= next_product;
+        done@1 <= true;
+        state_r <= 2'd2;
+      end if
+
+    elsif state_r == 2'd2
+      // clear the one-cycle done pulse and go back to IDLE
+      done@1 <= false;
+      state_r <= 2'd0;
+    end if
+  end seq
+end module factorial

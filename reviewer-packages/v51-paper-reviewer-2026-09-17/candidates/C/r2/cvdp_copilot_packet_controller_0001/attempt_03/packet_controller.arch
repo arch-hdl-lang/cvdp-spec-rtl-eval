@@ -1,0 +1,128 @@
+/// Packet controller FSM: receives 8-byte packets, validates header/checksum,
+/// computes response (header 0xABCD + 16-bit result + checksum) and transmits 5-byte response.
+fsm packet_controller
+  /// Parameters: none
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+
+  port rx_valid_i: in Bool;
+  port rx_data_8_i: in UInt<8>;
+  port tx_done_tick_i: in Bool;
+
+  port tx_start_o: out Bool;
+  port tx_data_8_o: out UInt<8>;
+
+  // registers and storage
+  // receive buffer for 8 bytes
+  reg rx_count: UInt<4> reset rst => 0;
+  reg buffer: Vec<UInt<8>, 8> reset rst => 0;
+  reg rx_reset_flag: Bool reset rst => 0;
+
+  // response buffer (5 bytes)
+  reg resp_buf: Vec<UInt<8>, 5> reset rst => 0;
+  reg tx_index: UInt<3> reset rst => 0; // 0..4
+  reg tx_active: Bool reset rst => 0;
+  reg tx_data_reg: UInt<8> reset rst => 0;
+
+  // default clock for sequential blocks
+  default seq on clk rising;
+
+  // derived combinational helpers
+  let hdr16: UInt<16> = { buffer[0], buffer[1] };
+  let num1: UInt<16> = { buffer[2], buffer[3] };
+  let num2: UInt<16> = { buffer[4], buffer[5] };
+  let opcode: UInt<8> = buffer[6];
+  // wrapping sum of 8 bytes (mod 256)
+  let recv_sum8: UInt<8> = buffer[0] +% buffer[1] +% buffer[2] +% buffer[3] +% buffer[4] +% buffer[5] +% buffer[6] +% buffer[7];
+
+  // result computation helpers
+  let add_res: UInt<16> = num1 +% num2;
+  let sub_res: UInt<16> = num1 -% num2;
+  let result16: UInt<16> = (opcode == 8'h00) ? add_res : (opcode == 8'h01) ? sub_res : 16'd0;
+  // response checksum computed from header and result bytes
+  let resp_sum8: UInt<8> = 8'hAB +% 8'hCD +% result16[15:8] +% result16[7:0];
+  let resp_checksum: UInt<8> = (0.resize<8>() -% resp_sum8);
+
+  // FSM states: compacted to reduce response latency
+  state [S_IDLE, S_CHECK, S_SEND, S_WAIT] default state S_IDLE;
+
+  state S_IDLE
+    // collect incoming bytes; clear on rx_reset_flag
+    seq
+      if rx_reset_flag
+        rx_count <= 0;
+        rx_reset_flag <= false;
+      elsif rx_valid_i
+        buffer[rx_count] <= rx_data_8_i;
+        rx_count <= rx_count + 1;
+      end if
+    end seq
+
+    // when the 8th byte has been accepted (rx_count was 7 before increment)
+    -> S_CHECK when rx_valid_i and rx_count == 7;
+  end state S_IDLE
+
+  state S_CHECK
+    // this state executes one cycle after the final byte write so buffer[] is stable
+    seq
+      // valid header and checksum -> build response and start sending first byte
+      if hdr16 == 16'hBACD and recv_sum8 == 8'd0
+        // build response bytes
+        resp_buf[0] <= 8'hAB;
+        resp_buf[1] <= 8'hCD;
+        resp_buf[2] <= result16[15:8];
+        resp_buf[3] <= result16[7:0];
+        resp_buf[4] <= resp_checksum;
+
+        // initialize tx and present first byte immediately
+        tx_index <= 0;
+        tx_data_reg <= 8'hAB; // present first header byte
+        tx_active <= true;     // one-cycle start pulse
+      else
+        // invalid packet -> reset receive state
+        rx_reset_flag <= true;
+      end if
+    end seq
+
+    // always go to WAIT after attempting to send (either started or error)
+    -> S_WAIT when true;
+  end state S_CHECK
+
+  state S_WAIT
+    seq
+      // clear the one-cycle start pulse
+      tx_active <= false;
+
+      // when transmitter finishes a byte, either prepare next byte or finish
+      if tx_done_tick_i
+        if tx_index == 4
+          // last byte transmitted; mark receive buffer reset for next packet
+          tx_index <= 0;
+          rx_reset_flag <= true;
+        else
+          // preload next byte and advance index; SEND will pulse tx_active
+          tx_data_reg <= resp_buf[tx_index + 1];
+          tx_index <= tx_index + 1;
+        end if
+      end if
+    end seq
+
+    -> S_IDLE when rx_reset_flag and true;
+    -> S_SEND when tx_done_tick_i and tx_index != 4;
+  end state S_WAIT
+
+  state S_SEND
+    seq
+      // present preloaded byte and pulse tx_start for one cycle
+      tx_active <= true;
+      // tx_data_reg already preloaded by WAIT state (or by CHECK for first byte)
+    end seq
+
+    -> S_WAIT when true;
+  end state S_SEND
+
+  // outputs
+  let tx_start_o = tx_active;
+  let tx_data_8_o = tx_data_reg;
+
+end fsm packet_controller

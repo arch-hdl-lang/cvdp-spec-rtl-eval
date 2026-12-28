@@ -1,0 +1,26 @@
+--- upstream/src/harness_library.py
++++ v51/src/harness_library.py
+@@ -23,10 +23,8 @@
+     return pwm
+ 
+ async def dut_init(dut):
+-    # iterate all the input signals and initialize with 0
+-    for signal in dut:
+-        if signal._type == "GPI_NET":
+-            signal.value = 0
++    for name in ['clk', 'rst', 'rx_valid_i', 'rx_data_8_i', 'tx_done_tick_i']:
++        getattr(dut, name).value = 0
+ 
+ # all the element of array dump in to one verable
+ def ary_2_int(arry: list) -> int:
+--- upstream/src/test_packet_controller.py
++++ v51/src/test_packet_controller.py
+@@ -125,7 +125,7 @@
+     saw_tx = False
+     for _ in range(20):
+         await RisingEdge(dut.clk)
+-        if dut.tx_start_o.value:
++        if int(dut.tx_start_o.value) != 0:
+             saw_tx = True
+     if saw_tx:
+         print("ERROR: DUT responded despite invalid packet!")

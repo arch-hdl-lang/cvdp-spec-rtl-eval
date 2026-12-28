@@ -1,0 +1,5 @@
+Hypothesis: the previous candidate used slice+method-call expressions (.zext/.trunc) on extracted elements which likely produced SV patterns that lost the computed sum in simulation for large parameters. Reset behavior matched the spec (async active-low rst_n; outputs driven low on reset via pipe_reg reset rst_n => 0).
+
+Change made: removed .zext/.trunc and rewrote the combinational reduction to assign each extracted element into a named widened temporary (elt_w) before adding into an ACC_W accumulator; final sum takes the low OUT_W bits. Kept two-cycle latency (input register + output pipe_reg) and preserved interface/reset/timing.
+
+Verification: ran arch check and arch build successfully (cascaded_adder.sv generated). The repair_ledger.md records the diagnosis and changes.

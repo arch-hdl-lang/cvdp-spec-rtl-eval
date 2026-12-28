@@ -1,0 +1,13 @@
+Repair hypothesis: the harness saw ex_if_ready_o = 0 at test start (so EX never issued a request), caused by a reg/startup ordering/race (pipe_reg startup/X and comb ordering). This prevented dmem_req_o from ever being asserted.
+
+What I changed
+- Made ex_if_ready_o a combinational output driven from the FSM IDLE state (so ready is visible immediately and deterministically at startup).
+- Computed request acceptance from the FSM state (IDLE) rather than reading the ready net inside the same comb block to avoid comb ordering races.
+- Removed sequential assignments to ex_if_ready_o (ready is now derived from state).
+- Updated repair_ledger.md with the hypothesis, steps tried, and evidence.
+
+Diagnostics
+- I queried arch_advise with "fsm pipe_reg ready" (feature=true); returned examples influenced using FSM-first idioms and careful ready/one-cycle semantics.
+- arch check/build succeed and verilator lint passes locally.
+
+Files updated: load_store_unit.arch (fixed candidate) and repair_ledger.md (notes).

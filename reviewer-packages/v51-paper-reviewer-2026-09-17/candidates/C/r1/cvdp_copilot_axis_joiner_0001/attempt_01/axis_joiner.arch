@@ -1,0 +1,235 @@
+/// AXIS Joiner: merges three AXI-Stream inputs into one output using a simple
+/// priority FSM. Provides single-beat buffering when the output is backpressured
+/// so transfers remain lossless. Tags originate-stream with a 2-bit tuser: 1,2,3.
+fsm axis_joiner
+
+  // Ports
+  port clk: in Clock<Sys>; 
+  port rst: in Reset<Async, High>;
+
+  port s_axis_tdata_1: in UInt<8>;
+  port s_axis_tvalid_1: in Bool;
+  port s_axis_tready_1: out Bool;
+  port s_axis_tlast_1: in Bool;
+
+  port s_axis_tdata_2: in UInt<8>;
+  port s_axis_tvalid_2: in Bool;
+  port s_axis_tready_2: out Bool;
+  port s_axis_tlast_2: in Bool;
+
+  port s_axis_tdata_3: in UInt<8>;
+  port s_axis_tvalid_3: in Bool;
+  port s_axis_tready_3: out Bool;
+  port s_axis_tlast_3: in Bool;
+
+  port m_axis_tdata: out UInt<8>;
+  port m_axis_tvalid: out Bool;
+  port m_axis_tready: in Bool;
+  port m_axis_tlast: out Bool;
+  port m_axis_tuser: out UInt<2>;
+
+  port busy: out Bool;
+
+  // Internal tags
+  let TAG_ID_1: UInt<2> = 2'h1;
+  let TAG_ID_2: UInt<2> = 2'h2;
+  let TAG_ID_3: UInt<2> = 2'h3;
+
+  // Priority candidate (combinational)
+  let candidate: UInt<2> = s_axis_tvalid_1 ? 2'd1 : (s_axis_tvalid_2 ? 2'd2 : (s_axis_tvalid_3 ? 2'd3 : 2'd0));
+
+  // Single-beat buffer for output when m_axis_tready is deasserted
+  reg buffer_valid: Bool reset rst => false async high;
+  reg buffer_data: UInt<8> reset rst => 0 async high;
+  reg buffer_last: Bool reset rst => false async high;
+  reg buffer_user: UInt<2> reset rst => 0 async high;
+
+  // FSM states
+  state [IDLE, STATE_1, STATE_2, STATE_3]
+  default state IDLE;
+
+  // default assignments to avoid undriven outputs in any state
+  default
+    comb
+      m_axis_tvalid = false;
+      m_axis_tdata = 0;
+      m_axis_tlast = false;
+      m_axis_tuser = 0;
+      s_axis_tready_1 = false;
+      s_axis_tready_2 = false;
+      s_axis_tready_3 = false;
+      busy = false;
+    end comb
+  end default
+
+  // IDLE state: pick highest-priority ready stream
+  state IDLE
+
+    comb
+      busy = buffer_valid || false;
+
+      // if a candidate exists, present ready so first beat can be accepted
+      s_axis_tready_1 = (candidate == 2'd1) && !buffer_valid;
+      s_axis_tready_2 = (candidate == 2'd2) && !buffer_valid;
+      s_axis_tready_3 = (candidate == 2'd3) && !buffer_valid;
+
+      // output remains driven only if buffer holds (rare) — otherwise idle
+      if buffer_valid 
+        m_axis_tvalid = true;
+        m_axis_tdata = buffer_data;
+        m_axis_tlast = buffer_last;
+        m_axis_tuser = buffer_user;
+       end if
+    end comb
+
+    // Transition to a state when its stream asserts tvalid
+    -> STATE_1 when s_axis_tvalid_1;
+    -> STATE_2 when !s_axis_tvalid_1 && s_axis_tvalid_2;
+    -> STATE_3 when !s_axis_tvalid_1 && !s_axis_tvalid_2 && s_axis_tvalid_3;
+
+    seq on clk rising
+      // Accept a beat from whichever candidate asserted and was ready
+      if s_axis_tready_1 && s_axis_tvalid_1
+        if m_axis_tready
+          // pass-through => nothing to buffer; state transition handled by outgoing transition on tlast below
+        else
+          buffer_valid <= true;
+          buffer_data <= s_axis_tdata_1;
+          buffer_last <= s_axis_tlast_1;
+          buffer_user <= TAG_ID_1;
+        end if
+      elsif s_axis_tready_2 && s_axis_tvalid_2
+        if m_axis_tready
+          // pass-through
+        else
+          buffer_valid <= true;
+          buffer_data <= s_axis_tdata_2;
+          buffer_last <= s_axis_tlast_2;
+          buffer_user <= TAG_ID_2;
+        end if
+      elsif s_axis_tready_3 && s_axis_tvalid_3
+        if m_axis_tready
+          // pass-through
+        else
+          buffer_valid <= true;
+          buffer_data <= s_axis_tdata_3;
+          buffer_last <= s_axis_tlast_3;
+          buffer_user <= TAG_ID_3;
+        end if
+      end if
+    end seq
+
+  end state IDLE
+
+  state STATE_1
+    comb
+      busy = true;
+      // ready when we can accept (buffer not occupied)
+      s_axis_tready_1 = !buffer_valid;
+
+      // compute current output: prefer buffered beat when present
+      if buffer_valid 
+        m_axis_tvalid = true;
+        m_axis_tdata = buffer_data;
+        m_axis_tlast = buffer_last;
+        m_axis_tuser = buffer_user;
+      
+      else
+
+        m_axis_tvalid = s_axis_tvalid_1;
+        m_axis_tdata = s_axis_tdata_1;
+        m_axis_tlast = s_axis_tlast_1;
+        m_axis_tuser = TAG_ID_1;
+       end if
+    end comb
+
+    // transition back to IDLE when we finish packet (last beat consumed)
+    -> IDLE when ( (buffer_valid && buffer_last && m_axis_tready) || (!buffer_valid && s_axis_tlast_1 && m_axis_tready && s_axis_tvalid_1) );
+
+    seq on clk rising
+      // capture incoming beat into buffer if output not ready
+      if s_axis_tready_1 && s_axis_tvalid_1 && !m_axis_tready 
+        buffer_valid <= true;
+        buffer_data <= s_axis_tdata_1;
+        buffer_last <= s_axis_tlast_1;
+        buffer_user <= TAG_ID_1;
+       end if
+
+      // if output consumed from buffer, clear it
+      if buffer_valid && m_axis_tready 
+        buffer_valid <= false;
+       end if
+    end seq
+  end state STATE_1
+
+  state STATE_2
+    comb
+      busy = true;
+      s_axis_tready_2 = !buffer_valid;
+
+      if buffer_valid 
+        m_axis_tvalid = true;
+        m_axis_tdata = buffer_data;
+        m_axis_tlast = buffer_last;
+        m_axis_tuser = buffer_user;
+      
+      else
+
+        m_axis_tvalid = s_axis_tvalid_2;
+        m_axis_tdata = s_axis_tdata_2;
+        m_axis_tlast = s_axis_tlast_2;
+        m_axis_tuser = TAG_ID_2;
+       end if
+    end comb
+
+    -> IDLE when ( (buffer_valid && buffer_last && m_axis_tready) || (!buffer_valid && s_axis_tlast_2 && m_axis_tready && s_axis_tvalid_2) );
+
+    seq on clk rising
+      if s_axis_tready_2 && s_axis_tvalid_2 && !m_axis_tready 
+        buffer_valid <= true;
+        buffer_data <= s_axis_tdata_2;
+        buffer_last <= s_axis_tlast_2;
+        buffer_user <= TAG_ID_2;
+       end if
+      if buffer_valid && m_axis_tready 
+        buffer_valid <= false;
+       end if
+    end seq
+  end state STATE_2
+
+  state STATE_3
+    comb
+      busy = true;
+      s_axis_tready_3 = !buffer_valid;
+
+      if buffer_valid 
+        m_axis_tvalid = true;
+        m_axis_tdata = buffer_data;
+        m_axis_tlast = buffer_last;
+        m_axis_tuser = buffer_user;
+      
+      else
+
+        m_axis_tvalid = s_axis_tvalid_3;
+        m_axis_tdata = s_axis_tdata_3;
+        m_axis_tlast = s_axis_tlast_3;
+        m_axis_tuser = TAG_ID_3;
+       end if
+    end comb
+
+    -> IDLE when ( (buffer_valid && buffer_last && m_axis_tready) || (!buffer_valid && s_axis_tlast_3 && m_axis_tready && s_axis_tvalid_3) );
+
+    seq on clk rising
+      if s_axis_tready_3 && s_axis_tvalid_3 && !m_axis_tready 
+        buffer_valid <= true;
+        buffer_data <= s_axis_tdata_3;
+        buffer_last <= s_axis_tlast_3;
+        buffer_user <= TAG_ID_3;
+       end if
+      if buffer_valid && m_axis_tready 
+        buffer_valid <= false;
+       end if
+    end seq
+  end state STATE_3
+
+end fsm axis_joiner

@@ -1,0 +1,16 @@
+Repair hypothesis: the DUT output stayed one-step behind at the overflow boundary because fib_out was driven from regA (F(n-2)) instead of regB (F(n-1)). On overflow detection the design preserved regA/regB, so exposing regA produced F(n-2) (1836311903) when the test expected F(n-1) (2971215073).
+
+What I changed
+- Verified reset semantics matched the spec (rst is async active-high; regA=0, regB=1, overflow_flag cleared).
+- Rewrote fibonacci_series.arch so fib_out is a 1-cycle pipe_reg output (port fib_out: out pipe_reg<UInt<32>,1> reset rst => 0).
+- Scheduled fib_out <= regB on every update path (normal shift, overflow-detection, and restart) so the final Fibonacci (regB) is presented when overflow_flag is asserted.
+- Kept overflow detection logic (33-bit sum) and one-cycle delayed overflow_flag behavior; restart logic resets regA/regB and clears the flag.
+
+Files updated
+- fibonacci_series.arch (complete candidate saved and type-checked)
+- repair_ledger.md (notes on diagnosis and change)
+
+Build status
+- arch build + lint succeeded and emitted fibonacci_series.sv.
+
+The corrected design presents F(n-1) on fib_out (with proper reset = 0), asserts overflow_flag one cycle after detecting a 33-bit sum, and restarts the sequence per spec.

@@ -1,0 +1,65 @@
+//! ---
+//! spec_md: doc/specs/clock_jitter_detection_module.md
+//! tags: [clock, jitter, detection]
+//! ---
+//!
+//! Clock jitter detection module: measures clk cycles between sampled rising
+//! edges of system_clk. Asserts jitter_detected for one clk cycle when the
+//! measured interval differs from JITTER_THRESHOLD by more than one cycle.
+
+/// Clock jitter detection module.
+///
+/// Counts primary `clk` cycles between rising edges of `system_clk` and
+/// asserts a one-cycle pulse when the interval deviates from the
+/// parameterized JITTER_THRESHOLD by more than one.
+module clock_jitter_detection_module
+  param JITTER_THRESHOLD: const = 5;
+
+  port clk: in Clock<SysDomain>;
+  port system_clk: in Bool;
+  port rst: in Reset<Sync>;    // synchronous, active-high
+  port jitter_detected: out pipe_reg<Bool, 1> reset rst => false;
+
+  // Internal state (all reset synchronously)
+  reg prev_system_clk: Bool reset rst => false;        // sampled previous system_clk for edge detection
+  reg edge_count: UInt<16> reset rst => 0;             // counts clk cycles since last detected system_clk rising
+  reg edge_count_r: UInt<16> reset rst => 0;           // previous measured interval (for recording)
+  reg have_prev: Bool reset rst => false;             // true after first complete interval observed
+
+  // combinational helpers
+  let sys_rising: Bool = (prev_system_clk == false) && (system_clk == true);
+  let thr: UInt<16> = JITTER_THRESHOLD.resize<16>();
+  // absolute difference between stored previous interval (edge_count_r) and threshold
+  let diff: UInt<16> = (edge_count_r >= thr) ? (edge_count_r -% thr) : (thr -% edge_count_r);
+
+  // single synchronous process: update sampling, counters, and detection in one clocked block
+  seq on clk rising
+    // sample previous system clock for edge detection (reads old prev_system_clk)
+    prev_system_clk <= system_clk;
+
+    // default behaviour: increment counter when no edge
+    if sys_rising
+      // when a rising edge is observed, compare the previous recorded interval
+      if have_prev
+        // compute difference and flag jitter when distance from threshold > 1
+        if diff > 1
+          jitter_detected <= true;
+        else
+          jitter_detected <= false;
+        end if
+      else
+        // first observed interval; establish baseline but do not assert
+        jitter_detected <= false;
+      end if
+
+      // record the completed interval into edge_count_r and restart counting
+      edge_count_r <= edge_count;
+      edge_count <= 0;
+      have_prev <= true;
+    else
+      // no edge: increment interval counter and deassert detection
+      edge_count <= edge_count +% 1;
+      jitter_detected <= false;
+    end if
+  end seq
+end module clock_jitter_detection_module

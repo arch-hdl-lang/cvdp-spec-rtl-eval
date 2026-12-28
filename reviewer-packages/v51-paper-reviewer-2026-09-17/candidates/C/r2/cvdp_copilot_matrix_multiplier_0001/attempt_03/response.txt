@@ -1,0 +1,10 @@
+Repair hypothesis: the previous candidate used the wrong flatten/index ordering (it reversed rows/columns and MSB/LSB), so dot-product operands were picked from the wrong positions and produced systematically incorrect matrices. I also observed generated temporary widths caused simulator warnings; fixing indexing required carefully-typed intermediates and explicit resizes.
+
+What I changed
+- Rewrote flattened-index math to follow the spec's row-major LSB-first convention (idx = r*COL + c) for matrix_a, matrix_b, and matrix_c.
+- Kept the module combinational (no reset/clock), as the spec requires.
+- Added explicit typed temporaries and resize<> calls so generated SV has correct widths and avoids 1-bit temporaries or truncation/unused-bit warnings.
+- Replaced a generated +: slice with explicit per-bit assignments (width-safe) to avoid problematic SV forms.
+- Verified with arch check / arch build and verilator --lint-only -Wall (no errors).
+
+I updated repair_ledger.md with the diagnosis and applied changes. The corrected ARCH source is saved as ./matrix_multiplier.arch.

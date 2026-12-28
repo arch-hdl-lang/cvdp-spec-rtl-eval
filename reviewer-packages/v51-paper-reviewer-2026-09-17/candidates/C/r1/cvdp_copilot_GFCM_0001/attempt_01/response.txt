@@ -1,0 +1,8 @@
+I implemented glitch_free_mux.arch and built the SystemVerilog.
+
+Design decisions (short):
+- Two per-clock enable registers (clk1_en, clk2_en) updated in their respective clock domains; sel is sampled in both domains (sel1_r, sel2_r).
+- On a sel change the currently-active clock is disabled at that clock's first rising edge; the target clock is enabled at the target clock's first rising edge after the disable — this enforces the glitch-free handoff required by the spec.
+- rst_n is async active-low and drives clkout low while asserted; on reset the design defaults to clk1 enabled.
+
+The ARCH source is saved as ./glitch_free_mux.arch and arch build succeeded (glitch_free_mux.sv emitted).

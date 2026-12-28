@@ -1,0 +1,206 @@
+//! ---
+//! spec_md: doc/specs/packet_controller.md
+//! tags: [packet, fsm, checksum]
+//! refs:
+//!   - "Problem: cvdp_copilot_packet_controller_0001"
+//! ---
+//!
+//! Packet controller FSM: receives 8-byte request packets, validates header and checksum,
+//! computes a 16-bit arithmetic response (add/sub/zero) and transmits a 5-byte response with checksum.
+
+/// Top-level packet controller FSM handling RX capture, validation, response build, and TX send.
+fsm packet_controller
+  //! Implements the 7-state packet RX/TX controller from the spec. Uses a small 8-byte capture
+  //! buffer, validates a 16'hBACD header and an 8-bit zero-sum checksum, computes a 16-bit
+  //! result for opcode 0x00 (add) and 0x01 (sub), and sends a 5-byte response with header 16'hABCD.
+
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Sync>;
+
+  port rx_valid_i: in Bool;                 // strobe when rx_data_8_i is valid this cycle
+  port rx_data_8_i: in UInt<8>;
+  port tx_done_tick_i: in Bool;            // pulses when a transmitted byte completes
+
+  port tx_start_o: out Bool;               // high while transmitting the response
+  port tx_data_8_o: out UInt<8>;
+
+  // Capture buffer bytes (use scalars to avoid multi-dimensional SV declarations)
+  reg b0: UInt<8> reset rst => 0;
+  reg b1: UInt<8> reset rst => 0;
+  reg b2: UInt<8> reset rst => 0;
+  reg b3: UInt<8> reset rst => 0;
+  reg b4: UInt<8> reset rst => 0;
+  reg b5: UInt<8> reset rst => 0;
+  reg b6: UInt<8> reset rst => 0;
+  reg b7: UInt<8> reset rst => 0;
+
+  reg count_r: UInt<3> reset rst => 0;     // number of bytes captured so far (0..7)
+
+  // Incoming parsing and checksum accumulation
+  reg in_sum_r: UInt<16> reset rst => 0;   // running sum of received bytes
+
+  // Response storage bytes and TX control (scalars)
+  reg r0: UInt<8> reset rst => 0;
+  reg r1: UInt<8> reset rst => 0;
+  reg r2: UInt<8> reset rst => 0;
+  reg r3: UInt<8> reset rst => 0;
+  reg r4: UInt<8> reset rst => 0;
+
+  reg tx_active: Bool reset rst => false;
+  reg tx_idx: UInt<3> reset rst => 0;          // index of next byte to send (0..4)
+  reg tx_data_reg: UInt<8> reset rst => 0;    // current tx data output register
+  reg tx_done_prev: Bool reset rst => false;  // previous-cycle sample of tx_done_tick_i
+
+  // Parsed fields (combinational views of captured bytes)
+  let header: UInt<16> = {b0, b1};
+  let num1: UInt<16>   = {b2, b3};
+  let num2: UInt<16>   = {b4, b5};
+  let opcode: UInt<8>  = b6;
+  let in_ck: UInt<8>   = b7;
+
+  // combinational helpers
+  let in_sum8: UInt<8> = in_sum_r.trunc<8>();
+  let checksum_ok: Bool = (in_sum8 == 0);
+
+  let add_res: UInt<16> = num1 +% num2;
+  let sub_res: UInt<16> = num1 -% num2;
+  let result_16: UInt<16> = (opcode == 8'h00) ? add_res : ((opcode == 8'h01) ? sub_res : 0);
+
+  let resp0: UInt<8> = 8'hAB;
+  let resp1: UInt<8> = 8'hCD;
+  let resp2: UInt<8> = result_16[15:8];
+  let resp3: UInt<8> = result_16[7:0];
+  let sum16: UInt<16> = resp0.zext<16>() +% resp1.zext<16>() +% resp2.zext<16>() +% resp3.zext<16>();
+  let resp4: UInt<8> = (0 as UInt<8>) -% sum16.trunc<8>();
+
+  // visible combinational signals used across blocks
+  let tick_edge: Bool = tx_done_tick_i && not tx_done_prev;
+  let goto_build: Bool = (header == 16'hBACD) && (in_sum_r.trunc<8>() == 0);
+  let header_ok: Bool = (header == 16'hBACD);
+
+  // FSM states
+  state [S_IDLE, S_GOT_8_BYTES, S_RECV_CHECKSUM, S_BUILD_RESPONSE, S_SEND_FIRST_BYTE, S_RESPONSE_READY]
+  default state S_IDLE;
+
+  default
+    comb
+      // default outputs
+      tx_data_8_o = tx_data_reg;
+      tx_start_o = tx_active;
+    end comb
+  end default
+
+  state S_IDLE
+    // Accept incoming bytes into the capture buffer while idle.
+    seq on clk rising
+      // update previous tx_done sample for edge detection
+      tx_done_prev <= tx_done_tick_i;
+
+      if rx_valid_i
+        // store incoming byte at current index
+        if count_r == 0
+          b0 <= rx_data_8_i;
+        elsif count_r == 1
+          b1 <= rx_data_8_i;
+        elsif count_r == 2
+          b2 <= rx_data_8_i;
+        elsif count_r == 3
+          b3 <= rx_data_8_i;
+        elsif count_r == 4
+          b4 <= rx_data_8_i;
+        elsif count_r == 5
+          b5 <= rx_data_8_i;
+        elsif count_r == 6
+          b6 <= rx_data_8_i;
+        elsif count_r == 7
+          b7 <= rx_data_8_i;
+        end if
+
+        // accumulate sum (zero-extend to 16 bits before adding)
+        in_sum_r <= in_sum_r +% rx_data_8_i.zext<16>();
+        // increment count
+        count_r <= count_r +% 1;
+      end if
+    end seq
+
+    // when the 8th byte is captured (count_r == 7 and rx_valid_i this cycle), advance
+    -> S_GOT_8_BYTES when rx_valid_i && count_r == 7;
+  end state S_IDLE
+
+  state S_GOT_8_BYTES
+    // move straight to checksum state (validation done by scope-level lets)
+    -> S_RECV_CHECKSUM;
+  end state S_GOT_8_BYTES
+
+  state S_RECV_CHECKSUM
+    seq on clk rising
+      // latch previous tx_done sample (keep consistent across states)
+      tx_done_prev <= tx_done_tick_i;
+      // reset capture counter and sum (prepare for next packet)
+      count_r <= 0;
+      in_sum_r <= 0;
+      // clear captured bytes
+      b0 <= 0; b1 <= 0; b2 <= 0; b3 <= 0; b4 <= 0; b5 <= 0; b6 <= 0; b7 <= 0;
+    end seq
+
+    -> S_BUILD_RESPONSE when goto_build;
+    -> S_IDLE when not goto_build;
+  end state S_RECV_CHECKSUM
+
+  state S_BUILD_RESPONSE
+    // compute result and response bytes combinationally, then store into response regs on seq entry
+    seq on clk rising
+      r0 <= resp0;
+      r1 <= resp1;
+      r2 <= resp2;
+      r3 <= resp3;
+      r4 <= resp4;
+    end seq
+
+    -> S_SEND_FIRST_BYTE;
+  end state S_BUILD_RESPONSE
+
+  state S_SEND_FIRST_BYTE
+    seq on clk rising
+      tx_done_prev <= tx_done_tick_i;
+      // start transmission: assert active and drive first byte
+      tx_active <= true;
+      tx_idx <= 0;
+      tx_data_reg <= r0;
+    end seq
+
+    -> S_RESPONSE_READY;
+  end state S_SEND_FIRST_BYTE
+
+  state S_RESPONSE_READY
+    seq on clk rising
+      // update previous-sample
+      tx_done_prev <= tx_done_tick_i;
+
+      if tick_edge
+        if tx_idx == 4
+          // last byte finished transmission: deactivate and return to idle
+          tx_active <= false;
+          tx_idx <= 0;
+          tx_data_reg <= 0;
+        else
+          // advance to next byte and drive it out
+          tx_idx <= tx_idx +% 1;
+          // select next response byte
+          if tx_idx == 0
+            tx_data_reg <= r1;
+          elsif tx_idx == 1
+            tx_data_reg <= r2;
+          elsif tx_idx == 2
+            tx_data_reg <= r3;
+          elsif tx_idx == 3
+            tx_data_reg <= r4;
+          end if
+        end if
+      end if
+    end seq
+
+    -> S_IDLE when not tx_active;
+  end state S_RESPONSE_READY
+
+end fsm packet_controller

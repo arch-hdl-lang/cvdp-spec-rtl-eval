@@ -1,0 +1,9 @@
+I implemented dig_stopwatch.arch (top-level module dig_stopwatch) and verified it builds and lints.
+
+Design notes (short):
+- module + default seq on clk rising; async active-high reset port named reset (Reset<Async, High>).
+- Parameter CLK_FREQ (default 50_000_000). Internal divider width CNT_W = $clog2(DIV+1); DIV_MAX = (DIV-1).trunc<CNT_W>() for bit-width-safe compare. div_count counts cycles and generates a single-cycle wrap event; that wrap updates seconds/minutes/hour on the same clock edge.
+- Seconds/minutes are UInt<6>; hour is Bool. When hour becomes 1 the design holds at 1:00:00 until reset. start_stop is sampled to running; when paused the divider and counters freeze (partial progress preserved). Wrapping arithmetic (+%) is used to avoid width-widening issues.
+- I called arch_advise with query "clock divider 1Hz pulse" (feature=true); results showed prior clock_divider examples and confirmed the single-pulse divider approach informed the implementation.
+
+The source file is saved as ./dig_stopwatch.arch and arch build+lint completed successfully.

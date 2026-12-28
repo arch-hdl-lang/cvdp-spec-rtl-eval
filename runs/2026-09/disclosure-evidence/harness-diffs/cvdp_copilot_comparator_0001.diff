@@ -1,0 +1,10 @@
+--- upstream/src/test_runner.py
++++ v51/src/test_runner.py
+@@ -21,6 +21,7 @@
+ 
+     runner = get_runner(sim)
+     runner.build(
++        parameters={'WIDTH': 5},
+         sources=verilog_sources,
+         hdl_toplevel=toplevel,
+ 

@@ -1,0 +1,55 @@
+// Glitch-free clock multiplexer: switch between clk1 and clk2 without glitches.
+// Behavior: when sel=0 -> clk1 drives; sel=1 -> clk2 drives.
+// sel is synchronous to one of the input clocks. rst_n is async active-low; when asserted (0) clkout is low.
+
+module glitch_free_mux
+  port clk1: in Clock<SysDomain>;
+  port clk2: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+  port sel: in Bool;
+  port clkout: out Clock<SysDomain>;
+
+  // Local enables: only one clock enabled at a time. On reset default to clk1 enabled.
+  reg clk1_en: Bool reset rst_n => true;
+  reg clk2_en: Bool reset rst_n => false;
+
+  // Sample sel in both domains to detect changes in each clock domain.
+  reg sel1_r: Bool reset rst_n => false;
+  reg sel2_r: Bool reset rst_n => false;
+
+  // Sequence on clk1: capture sel; if sel indicates switch-away (sel==1) disable clk1 at
+  // the first clk1 rising edge after the change. Also re-enable clk1 when the other
+  // domain has already disabled and sel indicates clk1 should be active.
+  seq on clk1 rising
+    sel1_r <= sel;
+    // If currently driving and sel requests the other clock, disable here.
+    if sel1_r and clk1_en
+      clk1_en <= false;
+    // If both clocks are disabled and sel (as seen on clk1 domain) requests clk1,
+    // enable clk1 on this clk1 edge. This ensures enable occurs only on a clock edge.
+    elsif (not clk1_en) and (not clk2_en) and (not sel1_r)
+      clk1_en <= true;
+    end if
+  end seq
+
+  // Sequence on clk2: symmetric behavior for clk2 domain.
+  seq on clk2 rising
+    sel2_r <= sel;
+    if (not sel2_r) and clk2_en
+      clk2_en <= false;
+    elsif (not clk1_en) and (not clk2_en) and sel2_r
+      clk2_en <= true;
+    end if
+  end seq
+
+  // Combinational output: when reset asserted drive low; otherwise pass the enabled clock.
+  comb
+    if (not rst_n)
+      clkout = false;
+    else
+      // Only one of clk1_en/clk2_en should be true; OR the gated clocks to form clkout.
+      clkout = (clk1 and clk1_en) or (clk2 and clk2_en);
+    end if
+  end comb
+
+end module glitch_free_mux

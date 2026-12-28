@@ -1,0 +1,5 @@
+Hypothesis: the failing run was caused by sampling sel directly in both clock domains (sel is only guaranteed synchronous to one input clock). Unsynchronized sampling could produce incorrect enable timing or metastability that led to a spurious clkout pulse.
+
+What I changed: added a two-flop synchronizer for sel in each clock domain and used the synchronized sel copies (sel_sync1_qq, sel_sync2_qq) when updating clk1_en/clk2_en. This preserves the spec timing (enables change on the next domain posedge) while avoiding unsafe cross-domain sampling.
+
+Verification: Verilator lint (--lint-only -Wall) passes and the file compiles with Icarus (iverilog -g2012).

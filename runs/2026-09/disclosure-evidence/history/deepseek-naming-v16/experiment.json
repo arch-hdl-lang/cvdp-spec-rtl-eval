@@ -1,0 +1,27 @@
+{
+  "parent": "deepseek-naming-v15",
+  "prompt_addition_all_lanes": "Preserve all specified interface names exactly, including case.",
+  "model": "deepseek-flash",
+  "effort": "high",
+  "max_repairs": 0,
+  "fresh_generations": 1,
+  "lane": "arch-noretrieval",
+  "problem": "cvdp_copilot_gf_multiplier_0001",
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "mcp_server": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-naming-v16/stack/arch-v0.72.2/mcp/arch_mcp_server.py",
+  "mcp_changes": "private pinned server copy with updated resources and identifier docstring; new process smoke test",
+  "hashes": {
+    "configure.py": "c1aa1801b7bd9461e056604d8dd39fb9e1d0bc72660aad597aab7d1a93479fb0",
+    "prompts/lane-C-arch-noretrieval.md": "7f66454132e5de693e825e0355c76cbe79a93fad07cc39abf7f07c1f5f67f172",
+    "prompts/lane-A-arch-full.md": "35d5b6635bf76b2a72d9cd7be22e00e58d2615e9b540a9542d06263df85a9b1a",
+    "prompts/lane-B-sv-symmetrized.md": "3ca2fb9ec4183026ea0ada645400b9040218f216233d4546549272fc592ff564",
+    "stack/arch-v0.72.2/mcp/arch_mcp_server.py": "9fa9723e407b04858fe464d3e90295b6e79cf759401810dbd5696ac4b2da8af8"
+  },
+  "verified_skill_and_harness_unchanged_from_v15": true
+}

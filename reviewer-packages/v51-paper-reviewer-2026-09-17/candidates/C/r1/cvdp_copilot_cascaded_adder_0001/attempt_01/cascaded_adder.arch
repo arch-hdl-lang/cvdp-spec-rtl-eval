@@ -1,0 +1,58 @@
+// cascaded_adder.arch
+// ARCH HDL implementation of a cascaded adder with 2-cycle latency.
+module cascaded_adder
+  param IN_DATA_WIDTH: const = 16;
+  param IN_DATA_NS:    const = 4;
+
+  // derived widths
+  local param OUT_W: const = IN_DATA_WIDTH + $clog2(IN_DATA_NS);
+  local param TOTAL_W: const = IN_DATA_WIDTH * IN_DATA_NS;
+
+  port clk:     in Clock<SysDomain>;
+  // active-low asynchronous reset per spec
+  port rst_n:   in Reset<Async, Low>;
+
+  port i_valid: in Bool;
+  port i_data:  in UInt<TOTAL_W>;
+
+  // registered (visible) outputs: one-cycle registered output stage
+  port o_valid: out pipe_reg<Bool, 1> reset rst_n => 0;
+  port o_data:  out pipe_reg<UInt<OUT_W>, 1> reset rst_n => 0;
+
+  // internal pipeline registers
+  reg stage1_data_r: UInt<TOTAL_W> reset rst_n => 0;
+  reg stage1_valid_r: Bool reset rst_n => false;
+
+  // combinational accum result (wider to avoid overflow)
+  wire acc_w: UInt<OUT_W>;
+
+  // default clock for seq blocks
+  default seq on clk rising;
+
+  // register input when i_valid is asserted (first cycle)
+  seq
+    if i_valid
+      stage1_data_r <= i_data;
+      stage1_valid_r <= true;
+    else
+      // hold valid low when not capturing
+      stage1_valid_r <= false;
+    end if
+
+    // register outputs: capture the combinational accumulate from stage1
+    // o_data@1 and o_valid@1 semantics: assign to the pipe_reg outputs one cycle
+    o_data@1 <= acc_w;
+    o_valid@1 <= stage1_valid_r;
+  end seq
+
+  // combinational cascaded addition over the registered inputs
+  comb
+    // initialize accumulator
+    acc_w = 0;
+    for i in 0..IN_DATA_NS - 1
+      // extract lane i: start at i*IN_DATA_WIDTH, grow upward
+      acc_w = acc_w +% stage1_data_r[(i * IN_DATA_WIDTH) +: IN_DATA_WIDTH];
+    end for
+  end comb
+
+end module cascaded_adder

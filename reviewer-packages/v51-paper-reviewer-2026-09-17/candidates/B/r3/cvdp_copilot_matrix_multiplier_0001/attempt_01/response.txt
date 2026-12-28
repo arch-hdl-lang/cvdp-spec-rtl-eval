@@ -1,0 +1,3 @@
+Implemented a fully combinational, parameterized matrix multiplier in ./matrix_multiplier.sv.
+
+Design notes: inputs/outputs are flattened with element (row r, col c) at bit offset ((r*cols)+c)*width (LSB = element [0,0]) matching the spec examples. The module multiplies unsigned elements and accumulates into an internal accumulator width ACC_WIDTH = 2*INPUT_DATA_WIDTH + clog2(COL_A) to avoid overflow; OUTPUT_DATA_WIDTH is a parameter (the evaluator may override it). The implementation handles non-square matrices when dimensions are compatible and updates outputs combinationally (always_comb). I linted with verilator --lint-only -Wall and successfully compiled with Icarus (iverilog).

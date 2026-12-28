@@ -1,0 +1,10 @@
+Repair hypothesis: the design used three pipeline registers (sum_r0..r2 / valid_r0..r2) which produced a 3-cycle latency; the evaluator expects exactly 2 cycles (input register + output register). I removed the extra stage.
+
+What I changed
+- Reduced pipeline to two stages: sum_r0 -> sum_r1 and valid_r0 -> valid_r1; o_data/o_valid are driven from stage 1.
+- Kept combinational accumulation computed directly from i_data and preserved asynchronous active-low reset that zeroes o_data and clears o_valid.
+- Updated repair_ledger.md with the hypothesis and applied fix.
+
+Tooling note: I ran arch_advise (feature=true) for guidance; it returned prior matches but did not change the fix. I rebuilt and linted the generated SV (arch build + Verilator lint) successfully.
+
+Files updated: ./cascaded_adder.arch (two-stage pipeline) and ./repair_ledger.md.

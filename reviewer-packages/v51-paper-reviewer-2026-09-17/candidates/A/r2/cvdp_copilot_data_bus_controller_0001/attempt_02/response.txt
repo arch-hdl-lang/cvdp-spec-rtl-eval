@@ -1,0 +1,3 @@
+Hypothesis: the test harness expects a slave-ready port named s_ready but my previous candidate used s_read; the harness failed when looking up s_ready. I changed the slave port and all internal references from s_read to s_ready (keeps reset behavior and one-cycle buffer unchanged) and rebuilt.
+
+I ran the ARCH typecheck/build and Verilator lint; both pass. The updated file is ./data_bus_controller.arch and I logged the repair action in repair_ledger.md.

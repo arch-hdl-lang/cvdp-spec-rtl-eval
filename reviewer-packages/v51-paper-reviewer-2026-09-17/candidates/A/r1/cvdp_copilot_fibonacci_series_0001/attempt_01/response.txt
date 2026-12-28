@@ -1,0 +1,6 @@
+Done — I wrote and type-checked ./fibonacci_series.arch.
+
+Design decisions:
+- Implemented as a module with asynchronous active-high reset (Reset<Async, High>) and a default seq on clk rising.
+- regA/regB hold F(n-2)/F(n-1); fib_out exposes regA so the sequence seen is 0,1,1,2,...
+- next_sum is 33 bits; next_sum[32] detects overflow. On detection we set overflow_pending, then assert overflow_flag one cycle later while preserving the final value, then perform an automatic restart the following cycle.

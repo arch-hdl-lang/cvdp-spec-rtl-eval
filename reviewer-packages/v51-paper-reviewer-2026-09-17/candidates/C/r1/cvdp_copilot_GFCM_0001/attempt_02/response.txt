@@ -1,0 +1,5 @@
+Repair hypothesis: the original seqs used the prior-domain register (sel1_r/sel2_r) immediately after assigning it, so the disable decision saw the old value and sometimes failed to turn off the driving clock on the first local edge — producing the observed glitch. 
+
+Fix applied: decisions now use a module-scoped combinational view of sel (cur_sel1/cur_sel2) so each clock-domain seq sees the current selector on its first rising edge and disables/enables the local clock exactly as specified. Removed unused per-domain sampled regs to satisfy lint. Kept asynchronous active-low reset semantics and drive clkout low when rst_n=0. 
+
+Status: arch check/build succeeded and verilator --lint-only -Wall reports no errors.

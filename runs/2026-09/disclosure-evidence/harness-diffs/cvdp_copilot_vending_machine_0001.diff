@@ -1,0 +1,428 @@
+--- upstream/src/harness_library.py
++++ v51/src/harness_library.py
+@@ -23,10 +23,8 @@
+     return pwm
+ 
+ async def dut_init(dut):
+-    # iterate all the input signals and initialize with 0
+-    for signal in dut:
+-        if signal._type == "GPI_NET":
+-            signal.value = 0
++    for name in ['clk', 'rst', 'item_button', 'item_selected', 'coin_input', 'cancel']:
++        getattr(dut, name).value = 0
+ 
+ # all the element of array dump in to one verable
+ def ary_2_int(arry: list) -> int:
+--- upstream/src/test_vending_machine.py
++++ v51/src/test_vending_machine.py
+@@ -1,274 +1,151 @@
++"""Public-port vending contract; no assumptions about internal state names.
++
++Inputs change while clk is low, outputs are sampled after settling, data is
++checked with its valid pulse, and change must follow dispense by one cycle.
++"""
++import random
+ import cocotb
+-from cocotb.clock import Clock
+-from cocotb.triggers import RisingEdge, FallingEdge, ReadOnly , Timer
++from cocotb.triggers import Timer
+ 
+-import harness_library as hrs_lb
+-import random
+-
+-# Task to select item
+-async def select_item(dut, item):
+-    await RisingEdge(dut.clk)
+-    dut.item_button.value = 1   
+-    await RisingEdge(dut.clk)
+-    dut.item_selected.value = item
+-    dut.item_button.value = 0
+-    await RisingEdge(dut.clk)
+-
+-# Task to insert coins
+-async def insert_coins(dut, amount):
+-    dut.coin_input.value = amount
+-    await RisingEdge(dut.clk)
+-    dut.coin_input.value = 0
+-    await RisingEdge(dut.clk)
+-
+-# Task to simulate cancel button press
+-async def cancel_purchase(dut):
+-    dut.cancel.value = 1
+-    await RisingEdge(dut.clk)
+-    dut.cancel.value = 0
+-
+-# Task to check if the item is dispensed and no errors occurred
+-async def check_dispense(dut, expected_item_id):
+-    await RisingEdge(dut.clk)
+-    assert dut.dispense_item.value == 1, f"Expected item to be dispensed!"
+-    await RisingEdge(dut.clk)
+-    assert dut.dispense_item_id.value == expected_item_id, f"Dispensed item ID mismatch, got {dut.dispense_item_id.value}, expected {expected_item_id}"
+-    assert dut.error.value == 0, f"Error signal should not be high!"
+-    assert dut.return_change.value == 0, "Change should not be returned change in this clock cycle"
+-    print(f"Dispense_item_id  - {int(dut.dispense_item_id.value)} , Error - {int(dut.error.value)} ")
+-
+-# Task to check if the correct change is returned
+-async def check_change(dut, expected_change): 
+-    if expected_change > 0:
+-        await RisingEdge(dut.clk)
+-        assert dut.return_change.value == 1, "Change should be returned"
+-        print(f"expected_chang amount - {int(expected_change)}")
+-        print(f"Return change amount - {int(dut.change_amount.value)}")
+-        assert dut.change_amount.value == expected_change, f"Expected change {expected_change}, but got {dut.change_amount.value}"
+-    else:
+-        assert dut.return_change.value == 0, "No change should be returned"
+-    await RisingEdge(dut.clk)
+-    assert dut.return_change.value == 0, "Change should not be returned after one cycle"
+-    assert dut.change_amount.value == 0, f"Expected change {0}, but got {dut.change_amount.value}"
+-
+-# Task to randomly buy an item with random coins and validate results
+-async def random_purchase(dut):
+-    item_id = random.randint(1, 4)
+-    item_prices = {1: 5, 2: 10, 3: 15, 4: 20}
+-    expected_price = item_prices[item_id]
+-    dut._log.info(f"Randomly selecting item {item_id}, expected price: {expected_price}")
+-
+-    await select_item(dut, item_id)
+-
+-    # Randomly insert coins until we meet or exceed the price
+-    total_inserted = 0
+-    while total_inserted < expected_price:
+-        coin = random.choice([1, 2, 5, 10])  
+-        await insert_coins(dut, coin)
+-        total_inserted += coin
+-        dut._log.info(f"Inserted coin: {coin}, total so far: {total_inserted}")
+-
+-    await check_dispense(dut, item_id)
+-    expected_change = total_inserted - expected_price   
+-
+-    await check_change(dut, expected_change)
+-    await Timer(50, units='ns')
+-
+-# Task to randomly cancel a purchase
+-async def random_cancel_purchase(dut):
+-    item_prices = {1: 5, 2: 10, 3: 15, 4: 20}
+-    item_id = random.randint(1, 4)
+-    expected_price = item_prices[item_id]
+-
+-    dut._log.info(f"Randomly selecting item {item_id} with price {expected_price} and canceling the operation")
+-    await select_item(dut, item_id)
+-    dut.coin_input.value = 1
+-    await RisingEdge(dut.clk)
+-    dut.coin_input.value = 0
+-    await RisingEdge(dut.clk)
+-    dut.coin_input.value = 2
+-    await RisingEdge(dut.clk) 
+-    dut.coin_input.value = 0
+-    await RisingEdge(dut.clk)
+-    await cancel_purchase(dut)
+-    await RisingEdge(dut.clk)
+-    assert dut.error.value == 1, "Error should be high for cancellation"
+-    await RisingEdge(dut.clk)
+-    assert dut.return_money.value == 1, "Expected money to be returned after cancellation"
+-    assert dut.error.value == 0, "Error should not be high for cancellation after clock"
+-    await RisingEdge(dut.clk)
+-    assert dut.return_money.value == 0, "when cancle Expected money not be returned after clock"
+-    await Timer(50, units='ns')
+-
+-# Task to simulate invalid item selection
+-async def invalid_item_selection(dut):
+-    invalid_item_id = random.choice([0, 6, 5, 7])
+-    dut._log.info(f"Selecting invalid item ID: {invalid_item_id}")
+-    await select_item(dut, invalid_item_id)
+-    dut.coin_input.value = 2
+-    await RisingEdge(dut.clk)
+-    dut.coin_input.value = 0
+-    await RisingEdge(dut.clk)
+-    assert dut.error.value == 1, "Error should be high for invalid item selection"
+-    assert dut.dispense_item.value == 0, "No item should be dispensed"
+-    await insert_coins(dut, 0)
+-    assert dut.error.value == 0, "Error should not be high for invalid item selection after clock" 
+-    await Timer(50, units='ns')
+-
+-# Task to simulate multiple purchases without resetting the machine
+-async def multiple_purchases_without_reset(dut):
+-    for _ in range(3):  
+-        await random_purchase(dut)
+-        await RisingEdge(dut.clk) 
+-    await Timer(50, units='ns')
+-
+-# Task to simulate random coin validation
+-async def random_coin_validation(dut):
+-    coin = random.choice([1,2,5,7,10]) 
+-    dut._log.info(f"Inserting random coin value: {coin}")
+-
+-    await select_item(dut, random.randint(1, 4)) 
+-    await insert_coins(dut, coin)
+-    if coin == 7:
+-        assert dut.error.value == 1, "Expected error for invalid coin input"
+-    else:
+-        assert dut.error.value == 0, "Unexpected error for valid coin input"
+-    await insert_coins(dut, 0)
+-    await Timer(50, units='ns')
+-
+-async def reset_during_transaction(dut):
+-    await select_item(dut, 3)
+-    await insert_coins(dut, 5)
+-    await insert_coins(dut, 0)
+-    dut._log.info("Resetting the machine during the transaction.")
+-    dut.rst.value = 1
+-    dut.item_selected.value = 0
+-    await Timer(30, units='ns')
+-
+-    assert dut.dispense_item.value == 0, "No item should be dispensed after reset"
+-    assert dut.return_money.value == 0, "No money should be returned after reset"
+-    await RisingEdge(dut.clk)
+-    dut.rst.value = 0
+-    await RisingEdge(dut.clk)
+-    dut._log.info("reset_during_transaction: Machine successfully reset during transaction.")
+-    await Timer(50, units='ns')
+-
+-# Task to simulate inserting coins without selecting an item
+-async def insert_coins_without_selecting_item(dut):
+-    cocotb.log.info("Simulating coin insertion without selecting an item")
+-    await RisingEdge(dut.clk)
+-    dut.item_button.value = 1   
+-    dut.item_selected.value = 0
+-    await RisingEdge(dut.clk)
+-    dut.item_button.value = 0
+-    await RisingEdge(dut.clk)
+-    await insert_coins(dut, 10)
+-
+-    assert dut.error.value == 1, "Error should be raised when inserting coins without selecting an item"
+-    await RisingEdge(dut.clk)  
+-    assert dut.error.value == 0, "Error should  not be raised when inserting coins without selecting an item after a clock"
+-    assert dut.return_money.value == 1, "Money should be returned when no item is selected"
+-    await insert_coins(dut, 0)
+-    await RisingEdge(dut.clk)
+-
+-
+-    assert dut.dispense_item.value == 0, "No item should be dispensed without item selection"
+-    assert dut.return_money.value == 0, "Money should not be returned when no item is selected after a clock"
+-    cocotb.log.info("Simulating coin insertion without selecting an item: Coins returned when no item is selected.")
+-    await Timer(50, units='ns')
+-
+-# Task to cancel after selecting an item
+-async def cancel_after_selecting_item(dut):
+-    item_id = 2
+-    await select_item(dut, item_id)
+-    dut._log.info(f"Selected item {item_id}")
+-
+-    dut.cancel.value = 1
+-    await RisingEdge(dut.clk)
+-    dut.cancel.value = 0
+-    await RisingEdge(dut.clk)
+-    assert dut.error.value == 1, "Expected error signal to be set after cancellation"
+-    await RisingEdge(dut.clk)
+-
+-    await RisingEdge(dut.clk)
+-    assert dut.error.value == 0, "Expected error signal not be set in cancellation after a clock  "
+-    await Timer(50, units='ns')   
+-
+-
+-# Task to insert coins without selecting an item
+-async def insert_coins_without_item_button(dut):
+-    coin = 5
+-    await RisingEdge(dut.clk) 
+-    dut.item_selected.value = 0
+-    await RisingEdge(dut.clk) 
+-    dut.coin_input.value = coin
+-    await RisingEdge(dut.clk)
+-    dut.coin_input.value = 0
+-    await RisingEdge(dut.clk) 
+-    assert dut.error.value == 1, "Expected error signal to be set when coins are inserted without item selection"
+-    dut._log.info(f"Inserted coin: {coin} without selecting an item")
+-    await RisingEdge(dut.clk)   
+-    assert dut.return_money.value == 1, "Expected return_money signal to be high when no item selected"
+-    assert dut.error.value == 0, "Expected error signal not be set when coins are inserted without item selection after a clock"
+-    dut._log.info("Coins returned successfully when inserted without item selection.")
+-    await RisingEdge(dut.clk) 
+-    assert dut.return_money.value == 0, "Expected return_money signal not be high when no item selected after a clock"
+-    await Timer(50, units='ns')
+-
+-# Task to insert an invalid coin during payment validation
+-async def insert_invalid_coin_during_payment_validation(dut):
+-    item_id = 1
+-    await select_item(dut, item_id)
+-    dut._log.info(f"Selected item {item_id}")
+-    await insert_coins(dut, 1)
+-    dut.coin_input.value = 3
+-    await RisingEdge(dut.clk)   
+-    dut.coin_input.value = 0 
+-    await RisingEdge(dut.clk) 
+-    assert dut.return_money.value == 1, "Expected return_money signal to be high after inserting invalid coin"
+-    assert dut.error.value == 1, "Expected error signal to be set after inserting invalid coin"
+-    dut._log.info("Invalid coin insertion handled successfully.")
+-    await RisingEdge(dut.clk) 
+-
+-    assert dut.return_money.value == 0, "Expected return_money signal not be high after inserting invalid coin after a clock"
+-    assert dut.error.value == 0, "Expected error signal not be set after inserting invalid coin after a clock"
+-    await Timer(50, units='ns') 
+-
++OUTPUTS = ('dispense_item', 'return_change', 'item_price', 'change_amount',
++           'dispense_item_id', 'error', 'return_money')
++PULSES = ('dispense_item', 'return_change', 'error', 'return_money')
++PRICES = {1: 5, 2: 10, 3: 15, 4: 20}
+ 
+ @cocotb.test()
+-async def test_vending_machine(dut):
++async def vending_public_contract(dut):
++    dut.clk.value = 0
++    previous = {name: 0 for name in PULSES}
+ 
+-    print("start of vending machine")
++    def outputs():
++        return {name: int(getattr(dut, name).value) for name in OUTPUTS}
+ 
+-    # Start the clock with a 10ns time period (100 MHz clock)
+-    cocotb.start_soon(Clock(dut.clk, 10, units='ns').start())
++    async def tick(**values):
++        nonlocal previous
++        for name, value in values.items():
++            getattr(dut, name).value = value
++        await Timer(2, units='ns')
++        dut.clk.value = 1
++        await Timer(2, units='ns')
++        current = outputs()
++        dut.clk.value = 0
++        for name in PULSES:
++            assert not (current[name] and previous[name]), f'{name} must be a one-cycle pulse'
++        previous = current
++        return current
+ 
+-    # Initialize the DUT signals with default 0
+-    await hrs_lb.dut_init(dut)
++    async def reset():
++        nonlocal previous
++        dut.clk.value = 0
++        for name in ('item_button', 'item_selected', 'coin_input', 'cancel'):
++            getattr(dut, name).value = 0
++        dut.rst.value = 1
++        await Timer(2, units='ns')
++        assert all(value == 0 for value in outputs().values()), 'Async reset must clear outputs without a clock edge'
++        dut.rst.value = 0
++        previous = {name: 0 for name in PULSES}
++        await tick()
+ 
+-    # Reset the DUT rst_n signal
+-    await hrs_lb.reset_dut(dut.rst, duration_ns=25, active=False)
++    async def choose(item, held=False):
++        # Preserve stale item_selected from the previous transaction during the
++        # button edge. The spec requires entering ItemSelection and waiting.
++        await tick(item_button=1)
++        value = await tick(item_button=int(held), item_selected=item)
++        assert value['item_price'] == PRICES[item], f'New selection {item} must set price {PRICES[item]}, got {value["item_price"]}'
++        assert not any(value[name] for name in PULSES), 'Selection alone must not dispense or refund'
+ 
+-    await RisingEdge(dut.clk) 
++    async def purchase(item, coins, held=False):
++        await choose(item, held)
++        total = 0
++        tail = []
++        for coin in coins:
++            assert total < PRICES[item], 'Test must stop inserting after payment is sufficient'
++            total += coin
++            pair = [await tick(coin_input=coin), await tick(coin_input=0)]
++            if total < PRICES[item]:
++                assert not any(v[name] for v in pair for name in PULSES), 'Insufficient valid payment must not produce status pulses'
++            else:
++                tail.extend(pair)
++        assert total >= PRICES[item]
++        for _ in range(4):
++            tail.append(await tick())
++        hits = [i for i,v in enumerate(tail) if v['dispense_item']]
++        assert len(hits) == 1 and hits[0] in (0,1), f'Expected one dispense pulse on payment completion or next FSM cycle; observed {hits}'
++        i = hits[0]
++        assert tail[i]['dispense_item_id'] == item, 'Item ID must match on the dispense pulse'
++        assert all(v['error'] == v['return_money'] == 0 for v in tail), 'Valid purchase must not error or refund'
++        change = total - PRICES[item]
++        changes = [j for j,v in enumerate(tail) if v['return_change']]
++        assert changes == ([i+1] if change else []), f'Change must follow dispense by exactly one cycle: dispense={i}, change={changes}'
++        if change:
++            assert tail[i+1]['change_amount'] == change, f'Expected change {change}'
+ 
+-    await random_purchase(dut)
++    await reset()
++    # Exact payment, overpayment, and sequential purchases retaining prior ID.
++    for item, coins in [(1,[5]), (2,[10]), (3,[10,10]), (4,[10,10])]:
++        await purchase(item, coins)
++    for _ in range(10):
++        item = random.randint(1,4)
++        coins=[]
++        while sum(coins) < PRICES[item]:
++            coins.append(random.choice([1,2,5,10]))
++        await purchase(item,coins)
+ 
+-    await random_cancel_purchase(dut)
++    for paid in (False, True):
++        await reset()
++        await choose(4)
++        if paid:
++            await tick(coin_input=2)
++            await tick(coin_input=0)
++        first = await tick(cancel=1)
++        second = await tick()  # held cancel must not retrigger
++        assert first['error'] == 1 and first['dispense_item'] == 0, 'Cancellation must pulse error'
++        assert second['return_money'] == int(paid), 'Cancellation refunds only accumulated money'
++        for _ in range(3):
++            v=await tick()
++            assert not any(v[name] for name in PULSES), 'Held cancel must not generate additional pulses'
++        await tick(cancel=0)
+ 
+-    await invalid_item_selection(dut)
++    for invalid in (5,6,7):
++        await reset()
++        await tick(item_button=1)
++        v=await tick(item_button=0,item_selected=invalid)
++        assert v['error'] == 1 and v['dispense_item'] == 0, f'Invalid item {invalid} must immediately pulse error'
++        v=await tick()
++        assert v['error'] == 0, 'Invalid-selection error must clear next cycle'
++        # Remove the invalid selection before starting another transaction.
++        await tick(item_selected=0)
+ 
+-    await multiple_purchases_without_reset(dut)
++    for invalid_coin in (3,7,15):
++        await reset()
++        await choose(4)
++        await tick(coin_input=1)
++        await tick(coin_input=0)
++        v=await tick(coin_input=invalid_coin)
++        assert v['error'] == v['return_money'] == 1, 'Invalid coin must pulse error and refund together'
++        v=await tick(coin_input=0)
++        assert not any(v[name] for name in PULSES), 'Invalid-coin status must clear next cycle'
+ 
+-    await random_coin_validation(dut)
++    for with_button in (False,True):
++        await reset()
++        if with_button:
++            await tick(item_button=1)
++            await tick(item_button=0,item_selected=0)
++        v=await tick(coin_input=5)
++        assert v['error'] == 1 and v['dispense_item'] == 0, 'Coin without a valid selection must pulse error'
++        v=await tick(coin_input=0)
++        assert v['return_money'] == 1 and v['error'] == 0, 'Unselected coin must be refunded in the following cycle'
++        v=await tick()
++        assert v['return_money'] == 0, 'Refund must be a single-cycle pulse'
+ 
+-    await reset_during_transaction(dut)
+-
+-    await random_purchase(dut)
+-
+-    await insert_coins_without_selecting_item(dut)
+-
+-    await cancel_after_selecting_item(dut)
+-
+-    await insert_coins_without_item_button(dut)
+-
+-    await insert_invalid_coin_during_payment_validation(dut)
++    await reset()
++    await purchase(1,[5],held=True)
++    v=await tick(coin_input=5)
++    assert v['error'] == 1 and v['dispense_item'] == 0, 'Held item button must not start another purchase'
++    await tick(coin_input=0,item_button=0)
++    await reset()
++    await choose(4)
++    await tick(coin_input=2)
++    await reset()  # Async reset during payment cancels all accumulated state.
++    await purchase(4,[10,10])
++    dut._log.info('Public vending contract passed')

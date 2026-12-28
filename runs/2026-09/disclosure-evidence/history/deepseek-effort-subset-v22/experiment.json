@@ -1,0 +1,77 @@
+{
+  "model": "deepseek-flash",
+  "requested_effort": "medium",
+  "effort": "medium",
+  "effective_effort": "high",
+  "effort_choice_confirmed": false,
+  "state": "awaiting effort choice; no model calls launched",
+  "protocol": "task5-a-initial-v22",
+  "problems": [
+    {
+      "id": "cvdp_copilot_64b66b_encoder_0001"
+    },
+    {
+      "id": "cvdp_copilot_caesar_cipher_0001"
+    },
+    {
+      "id": "cvdp_copilot_clock_divider_0003"
+    },
+    {
+      "id": "cvdp_copilot_convolutional_encoder_0001"
+    },
+    {
+      "id": "cvdp_copilot_data_bus_controller_0001"
+    },
+    {
+      "id": "cvdp_copilot_data_width_converter_0003"
+    },
+    {
+      "id": "cvdp_copilot_dbi_0001"
+    },
+    {
+      "id": "cvdp_copilot_factorial_0001"
+    },
+    {
+      "id": "cvdp_copilot_matrix_multiplier_0001"
+    },
+    {
+      "id": "cvdp_copilot_morse_code_0001"
+    },
+    {
+      "id": "cvdp_copilot_moving_average_0001"
+    },
+    {
+      "id": "cvdp_copilot_packet_controller_0001"
+    },
+    {
+      "id": "cvdp_copilot_perceptron_0001"
+    },
+    {
+      "id": "cvdp_copilot_ttc_lite_0001"
+    },
+    {
+      "id": "cvdp_copilot_vending_machine_0001"
+    }
+  ],
+  "generation_replicates": 3,
+  "test_seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "max_repairs": 4,
+  "jobs": 1,
+  "gate_jobs": 2,
+  "concurrent_lanes": 3,
+  "lanes": [
+    "arch-full",
+    "sv-symmetrized",
+    "arch-noretrieval"
+  ],
+  "selection": "15 problems disjoint from original v8 pilot and recent focused retries; mix of control, protocols, arithmetic and packed-data transforms",
+  "learning_store": "empty private A store per repetition, accumulates sequentially; no historical imports; B/C isolated",
+  "effort_mapping_source": "https://api-docs.deepseek.com/api/create-response/",
+  "dataset_sha256": "04e4e60b6228cd8d33fae0f794c756656eb81f657ff76a227c56f1899e07362c"
+}

@@ -1,0 +1,70 @@
+/// Matrix multiplier: combinational, parameterized sizes, unsigned inputs.
+module matrix_multiplier
+  param ROW_A: const = 4;
+  param COL_A: const = 4;
+  param ROW_B: const = 4 where ROW_B == COL_A;
+  param COL_B: const = 4;
+  param INPUT_DATA_WIDTH: const = 8;
+  // Default output width sized to hold sum of COL_A products of INPUT_DATA_WIDTH*INPUT_DATA_WIDTH
+  param OUTPUT_DATA_WIDTH: const = 2 * INPUT_DATA_WIDTH + $clog2(COL_A);
+
+  // Prevent zero-width cast expressions by forcing minimum widths of 1
+  local param IDX_A_W: const = (ROW_A * COL_A) > 1 ? $clog2(ROW_A * COL_A) : 1;
+  local param IDX_A_BITS_W: const = (ROW_A * COL_A * INPUT_DATA_WIDTH) > 1 ? $clog2(ROW_A * COL_A * INPUT_DATA_WIDTH) : 1;
+  local param IDX_B_W: const = (ROW_B * COL_B) > 1 ? $clog2(ROW_B * COL_B) : 1;
+  local param IDX_B_BITS_W: const = (ROW_B * COL_B * INPUT_DATA_WIDTH) > 1 ? $clog2(ROW_B * COL_B * INPUT_DATA_WIDTH) : 1;
+  local param IDX_C_W: const = (ROW_A * COL_B) > 1 ? $clog2(ROW_A * COL_B) : 1;
+  local param IDX_C_BITS_W: const = (ROW_A * COL_B * OUTPUT_DATA_WIDTH) > 1 ? $clog2(ROW_A * COL_B * OUTPUT_DATA_WIDTH) : 1;
+  // per-dimension index widths to avoid unused-bit warnings in generated SV
+  local param ROW_IDX_W: const = ROW_A > 1 ? $clog2(ROW_A) : 1;
+  local param COL_B_IDX_W: const = COL_B > 1 ? $clog2(COL_B) : 1;
+
+  port matrix_a: in UInt< ROW_A * COL_A * INPUT_DATA_WIDTH >;
+  port matrix_b: in UInt< ROW_B * COL_B * INPUT_DATA_WIDTH >;
+  port matrix_c: out UInt< ROW_A * COL_B * OUTPUT_DATA_WIDTH >;
+
+  // Helper: compute a single dot-product for row `r` and column `c`.
+  function dot_product(r: UInt<ROW_IDX_W>, c: UInt<COL_B_IDX_W>) -> UInt<OUTPUT_DATA_WIDTH>
+    // accumulator sized to the declared output width
+    let acc: UInt<OUTPUT_DATA_WIDTH> = 0;
+
+    for k in 0..COL_A - 1
+      // compute typed indices explicitly; use min-width local params
+      let idx_a: UInt<IDX_A_W> = ((r.resize<IDX_A_W>() * COL_A) + k).resize<IDX_A_W>();
+      let hi_a: UInt<IDX_A_BITS_W> = (ROW_A * COL_A * INPUT_DATA_WIDTH - 1).resize<IDX_A_BITS_W>() - ((idx_a * INPUT_DATA_WIDTH).resize<IDX_A_BITS_W>());
+      let lo_a: UInt<IDX_A_BITS_W> = hi_a - (INPUT_DATA_WIDTH - 1).resize<IDX_A_BITS_W>();
+      let a_elem: UInt<INPUT_DATA_WIDTH> = matrix_a[ lo_a +: INPUT_DATA_WIDTH ];
+
+      let idx_b: UInt<IDX_B_W> = ((k * COL_B) + c).resize<IDX_B_W>();
+      let hi_b: UInt<IDX_B_BITS_W> = (ROW_B * COL_B * INPUT_DATA_WIDTH - 1).resize<IDX_B_BITS_W>() - ((idx_b * INPUT_DATA_WIDTH).resize<IDX_B_BITS_W>());
+      let lo_b: UInt<IDX_B_BITS_W> = hi_b - (INPUT_DATA_WIDTH - 1).resize<IDX_B_BITS_W>();
+      let b_elem: UInt<INPUT_DATA_WIDTH> = matrix_b[ lo_b +: INPUT_DATA_WIDTH ];
+
+      // product width = 2 * INPUT_DATA_WIDTH (auto-widen from *); resize to OUTPUT_DATA_WIDTH
+      let prod: UInt<(2 * INPUT_DATA_WIDTH)> = a_elem * b_elem;
+      let prod_ext: UInt<OUTPUT_DATA_WIDTH> = prod.resize<OUTPUT_DATA_WIDTH>();
+
+      // accumulate with wrapping add on the declared output width (avoids accidental widening)
+      acc = acc +% prod_ext;
+    end for
+
+    return acc;
+  end function dot_product
+
+  // Helper: compute the high-bit index in the flattened output for element (r,c)
+  function hi_index(r: UInt<ROW_IDX_W>, c: UInt<COL_B_IDX_W>) -> UInt<IDX_C_BITS_W>
+    let idx_c: UInt<IDX_C_W> = ((r.resize<IDX_C_W>() * COL_B) + c).resize<IDX_C_W>();
+    let hi: UInt<IDX_C_BITS_W> = (ROW_A * COL_B * OUTPUT_DATA_WIDTH - 1).resize<IDX_C_BITS_W>() - ((idx_c * OUTPUT_DATA_WIDTH).resize<IDX_C_BITS_W>());
+    return hi;
+  end function hi_index
+
+  // Combinational construction: compute every output element and write into the flattened output
+  comb
+    for r in 0..ROW_A - 1
+      for c in 0..COL_B - 1
+        // compute start index in matched width to avoid unnecessary width expansion warnings
+        matrix_c[ (hi_index(r.resize<ROW_IDX_W>(), c.resize<COL_B_IDX_W>()) - (OUTPUT_DATA_WIDTH - 1).resize<IDX_C_BITS_W>()) +: OUTPUT_DATA_WIDTH ] = dot_product(r.resize<ROW_IDX_W>(), c.resize<COL_B_IDX_W>());
+      end for
+    end for
+  end comb
+end module matrix_multiplier

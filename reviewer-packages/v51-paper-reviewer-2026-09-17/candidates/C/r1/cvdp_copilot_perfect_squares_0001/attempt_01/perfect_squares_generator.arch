@@ -1,0 +1,45 @@
+module perfect_squares_generator
+  // Ports: clock, asynchronous active-high reset, 32-bit square output
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port sqr_o: out UInt<32>;
+
+  // Internal state: base n and current square. Start at n=1, square=1 after reset.
+  reg n_r: UInt<16> reset reset => 1;     // base integer (1..65535)
+  reg sqr_r: UInt<32> reset reset => 1;   // current square value
+  // Combinational helpers: widen n and compute increment and a 33-bit sum to detect overflow
+  let n32: UInt<32>   = n_r.resize<32>();
+  let inc32: UInt<32> = (n32 *% 2) +% 1;
+  // add in a wider 34-bit space to detect overflow cleanly (auto-widen of add yields +1)
+  // compute the add in a 34-bit space: resize operands to 33 bits so the sum is 34 bits
+  let sum34: UInt<34>  = sqr_r.resize<33>() + inc32.resize<33>();
+  let max32_34: UInt<34> = 32'hFFFF_FFFF.resize<34>();
+
+  // Default clock domain for sequential blocks
+  default seq on clk rising;
+
+  seq on clk rising
+    // Saturation guard: if already saturated, hold; if next exceeds 32-bit max, saturate
+    if sqr_r == 32'hFFFF_FFFF
+      sqr_r <= sqr_r;
+      n_r <= n_r;
+    elsif sum34 > max32_34
+      sqr_r <= 32'hFFFF_FFFF;
+      // when saturating the square, stop incrementing n to avoid further wrap attempts
+      n_r <= n_r;
+    else
+      // normal next square and increment n (but cap n at 65535 to avoid overflow on next step)
+      sqr_r <= sum34.trunc<32>();
+      if n_r == 16'hFFFF
+        n_r <= n_r;
+      else
+        n_r <= n_r +% 1;
+      end if
+    end if
+  end seq
+
+  // Output reflects the registered square immediately (visible after posedge updates)
+  comb
+    sqr_o = sqr_r;
+  end comb
+end module perfect_squares_generator

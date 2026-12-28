@@ -1,0 +1,10 @@
+I ran an advice query: arch_advise(query="restoring division fsm unsigned division", feature=true). It returned a few related modules (e.g. a comparator example) but no prior fix/recipe that changed the implementation decisions.
+
+Design choices:
+- Implemented restoring division in a single ARCH module named restoring_division (top-level as required) with an internal synchronous state machine (Idle / Dividing / Done).
+- Datapath: rem_r is WIDTH+1 bits (EXT) to hold trial subtraction; per-iteration rem_shift = {rem_r[WIDTH-1:0], dividend[bit_idx]}; trial = rem_shift -% divisor.zext<EXT>(); if trial MSB == 0 accept and set quotient bit, else restore.
+- Indexing: bit_idx runs from WIDTH-1 down to 0; quotient and remainder are provided as combinational views of internal regs; valid is high for one cycle when DONE.
+- Reset: ports use rst: in Reset<Async, Low>, regs reset to 0 on asserted reset.
+- Implementation details chosen for Icarus/Verilator portability: explicit concat for shifts, .zext/.trunc where needed, wrapping arithmetic (-%) to control result width, and careful sizing of counters.
+
+The complete ARCH source is saved as ./restoring_division.arch and successfully type-checked and built.

@@ -1,0 +1,62 @@
+//! ---
+//! spec_md: doc/specs/data_width_converter.md
+//! tags: [data_width_converter, concat, streaming]
+//! ---
+//!
+//! 32->128-bit data width converter.
+//! Concatenates four sequential 32-bit samples into a single 128-bit word.
+
+/// Data-width converter: collects four 32-bit words (data_in) sampled on
+/// clk rising when data_valid is high and emits a 128-bit word with
+/// o_data_out_valid asserted for the cycle the assembled word is presented.
+module data_width_converter
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port data_in: in UInt<32>;
+  port data_valid: in Bool;
+  port o_data_out: out pipe_reg<UInt<128>, 1> reset reset => 0;
+  port o_data_out_valid: out pipe_reg<Bool, 1> reset reset => false;
+
+  // Internal state: accumulation buffer and element counter
+  reg s_buf: UInt<128> reset reset => 0;
+  reg count_r: UInt<2> reset reset => 0; // counts 0..3 received samples
+
+  // Compute a safe, sized shift amount based on the 2-bit counter so
+  // synthesis tools and linters see a fixed-width RHS for shifts.
+  let shift_amount: UInt<7> =
+    (count_r == 0) ? 96 :
+    ((count_r == 1) ? 64 :
+    ((count_r == 2) ? 32 : 0));
+
+  // Compose the shifted contribution of the incoming 32-bit sample.
+  // Place the first sample received into bits [127:96], second into [95:64],
+  // third into [63:32], fourth into [31:0] so final word is
+  // {first, second, third, fourth}.
+  let insert: UInt<128> = data_in.zext<128>() << shift_amount;
+  let new_buf: UInt<128> = s_buf | insert;
+
+  default seq on clk rising;
+
+  seq
+    // Normal operation: sample incoming words when data_valid is high.
+    if data_valid
+      // If this is the fourth sample (count_r == 3), produce output and
+      // reset accumulation for the next group.
+      if count_r == 3
+        // write the assembled word to the 1-cycle output pipe (visible next cycle)
+        o_data_out@1 <= new_buf;
+        o_data_out_valid@1 <= true;
+        s_buf <= 0;
+        count_r <= 0;
+      else
+        s_buf <= new_buf;
+        count_r <= count_r +% 1;
+        o_data_out_valid@1 <= false;
+      end if
+    else
+      // No new sample this cycle: hold accumulation and clear output-valid.
+      o_data_out_valid@1 <= false;
+    end if
+  end seq
+
+end module data_width_converter

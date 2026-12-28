@@ -1,0 +1,12 @@
+Repair hypothesis: the update state saw target == 0 because target was a transient combinational wire (target_w) that wasn't preserved across the multi-state target-selection path, so the Hebbian update used zero and left weights/bias unchanged.
+
+What I changed
+- Removed the transient wire target_w. Compute the gate target from the registered inputs (x1_r, x2_r, gate_select) as a combinational let target_t and resize it to 4 bits to avoid width-truncation warnings.
+- Use target_t in the State_8 seq update so the Hebbian updates (w1, w2, bias) use the captured inputs at update time.
+- Changed present_state/next_state ports to UInt<4> to avoid signed-width truncation warnings in Verilator.
+- Kept active-low async reset semantics (regs reset rst => 0) per spec.
+
+Verification
+- Updated ./hebb_gates.arch and ran the ARCH toolchain. arch check / arch build_and_lint now pass (Verilator lint PASS). The FSM updates are performed on the rising edge of State_8 and weights/bias are updated from the registered inputs as required.
+
+Files changed: ./hebb_gates.arch (overwritten), ./repair_ledger.md (appended).

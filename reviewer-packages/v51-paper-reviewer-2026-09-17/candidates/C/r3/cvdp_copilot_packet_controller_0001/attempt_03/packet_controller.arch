@@ -1,0 +1,168 @@
+/// Packet controller FSM: receives 8-byte packets, validates header/checksum,
+/// builds a 5-byte response and drives tx outputs during transmission.
+fsm packet_controller
+  port clk: in Clock<SysDomain>;
+  // active-high asynchronous reset as required by the specification
+  port rst: in Reset<Async, High>;
+
+  port rx_valid_i: in Bool;
+  port rx_data_8_i: in UInt<8>;
+  port tx_done_tick_i: in Bool;
+
+  port tx_start_o: out pipe_reg<Bool, 1> reset rst => 0;
+  port tx_data_8_o: out pipe_reg<UInt<8>, 1> reset rst => 0;
+
+  // FSM states
+  state [S_IDLE, S_GOT_8_BYTES, S_RECV_CHECKSUM, S_BUILD_RESPONSE, S_SEND_FIRST_BYTE, S_RESPONSE_READY]
+  default state S_IDLE;
+
+  // Datapath
+  reg buf0: UInt<8> reset rst => 0;
+  reg buf1: UInt<8> reset rst => 0;
+  reg buf2: UInt<8> reset rst => 0;
+  reg buf3: UInt<8> reset rst => 0;
+  reg buf4: UInt<8> reset rst => 0;
+  reg buf5: UInt<8> reset rst => 0;
+  reg buf6: UInt<8> reset rst => 0;
+  reg buf7: UInt<8> reset rst => 0;
+  reg recv_cnt: UInt<4> reset rst => 0;    // 0..8
+  reg resp_idx: UInt<3> reset rst => 0;    // 0..5
+  reg resp0: UInt<8> reset rst => 0;
+  reg resp1: UInt<8> reset rst => 0;
+  reg resp2: UInt<8> reset rst => 0;
+  reg resp3: UInt<8> reset rst => 0;
+  reg resp4: UInt<8> reset rst => 0;
+  
+  // combinational helpers (top-level lets allowed in FSM scope)
+  let header_hi: UInt<16> = (buf0.resize<16>() << 8) + buf1.resize<16>();
+  // wrapping 8-bit sum for checksum (mod 256)
+  let sum8: UInt<8> = buf0 +% buf1 +% buf2 +% buf3 +% buf4 +% buf5 +% buf6 +% buf7;
+  let checksum_ok: Bool = sum8 == 0;
+
+  let num1: UInt<16> = (buf2.resize<16>() << 8) + buf3.resize<16>();
+  let num2: UInt<16> = (buf4.resize<16>() << 8) + buf5.resize<16>();
+  let opcode: UInt<8> = buf6;
+  // compute 16-bit result with wrapping arithmetic
+  let result16: UInt<16> = opcode == 8'h00 ? (num1 +% num2) : (opcode == 8'h01 ? (num1 -% num2) : 0.resize<16>());
+  // transmit big-endian header: high byte (0xAB) first, then low byte (0xCD)
+  // NOTE: tests expect first transmitted byte = 0xAB
+  let b0: UInt<8> = 8'hAB;
+  let b1: UInt<8> = 8'hCD;
+  let b2: UInt<8> = result16[15:8];
+  let b3: UInt<8> = result16[7:0];
+  let sum4: UInt<16> = b0.resize<16>() + b1.resize<16>() + b2.resize<16>() + b3.resize<16>();
+  let b4: UInt<8> = (0.resize<16>() - sum4).trunc<8>();
+
+  // -- S_IDLE: collect incoming bytes until 8 received
+  state S_IDLE
+    // transition to GOT_8_BYTES when the 8th byte is received this cycle
+    -> S_GOT_8_BYTES when rx_valid_i && recv_cnt == 7;
+
+    seq on clk rising
+      if rx_valid_i
+        // write incoming byte into the indexed buffer element
+        unique match recv_cnt
+          0 => buf0 <= rx_data_8_i;
+          1 => buf1 <= rx_data_8_i;
+          2 => buf2 <= rx_data_8_i;
+          3 => buf3 <= rx_data_8_i;
+          4 => buf4 <= rx_data_8_i;
+          5 => buf5 <= rx_data_8_i;
+          6 => buf6 <= rx_data_8_i;
+          7 => buf7 <= rx_data_8_i;
+        end match
+        recv_cnt <= recv_cnt + 1;
+      end if
+
+      // on reset or when staying idle we keep outputs low (pipe_reg assigned with @1 in other states)
+      // clear response index
+      resp_idx <= 0;
+    end seq
+  end state S_IDLE
+
+  // -- S_GOT_8_BYTES: quick header check, move to checksum validation or error
+  state S_GOT_8_BYTES
+    // if header matches continue, else go back to idle (drop packet)
+    -> S_RECV_CHECKSUM when header_hi == 16'hBACD;
+    -> S_IDLE when header_hi != 16'hBACD;
+
+    // keep recv_cnt at 8 so we don't accept more bytes until handled
+    seq on clk rising
+      recv_cnt <= 8;
+    end seq
+  end state S_GOT_8_BYTES
+
+  // -- S_RECV_CHECKSUM: validate that sum of all 8 bytes mod 256 == 0
+  state S_RECV_CHECKSUM
+    -> S_BUILD_RESPONSE when checksum_ok;
+    -> S_IDLE when !checksum_ok;
+
+    seq on clk rising
+      // hold recv_cnt at 8 while checking
+      recv_cnt <= 8;
+    end seq
+  end state S_RECV_CHECKSUM
+
+  // -- S_BUILD_RESPONSE: compute response bytes and checksum
+  state S_BUILD_RESPONSE
+    // combinational helpers declared at FSM scope; seq below stores them into resp_buf
+    seq on clk rising
+      // write resp_buf (seq so values are stored before transmission)
+      resp0 <= b0;
+      resp1 <= b1;
+      resp2 <= b2;
+      resp3 <= b3;
+      resp4 <= b4;
+
+      // start response at index 0
+      resp_idx <= 0;
+    end seq
+
+    // next state: start sending first byte
+    -> S_SEND_FIRST_BYTE;
+  end state S_BUILD_RESPONSE
+
+  // -- S_SEND_FIRST_BYTE: drive first byte onto tx outputs and wait for tx_done_tick_i
+  state S_SEND_FIRST_BYTE
+    seq on clk rising
+      // pipe_reg outputs: assign with @1 to produce registered outputs on next cycle
+      tx_data_8_o@1 <= resp0;
+      tx_start_o@1 <= true;
+
+      if tx_done_tick_i
+        // advance to next byte when transmitter reports done
+        resp_idx <= 1;
+      end if
+    end seq
+
+    -> S_RESPONSE_READY when tx_done_tick_i;
+    // otherwise stay in this state until tx_done_tick_i
+  end state S_SEND_FIRST_BYTE
+
+  // -- S_RESPONSE_READY: send remaining bytes (indices 1..4). Keep tx_start asserted while sending.
+  state S_RESPONSE_READY
+    seq on clk rising
+      unique match resp_idx
+        0 => tx_data_8_o@1 <= resp0;
+        1 => tx_data_8_o@1 <= resp1;
+        2 => tx_data_8_o@1 <= resp2;
+        3 => tx_data_8_o@1 <= resp3;
+        4 => tx_data_8_o@1 <= resp4;
+      end match
+      tx_start_o@1 <= true;
+
+      if tx_done_tick_i
+        // if last byte was sent, go idle; else advance index
+        if resp_idx == 4
+          resp_idx <= 0;
+        else
+          resp_idx <= resp_idx + 1;
+        end if
+      end if
+    end seq
+
+    -> S_IDLE when tx_done_tick_i && resp_idx == 4;
+    // otherwise remain in RESPONSE_READY until all bytes sent
+  end state S_RESPONSE_READY
+
+end fsm packet_controller

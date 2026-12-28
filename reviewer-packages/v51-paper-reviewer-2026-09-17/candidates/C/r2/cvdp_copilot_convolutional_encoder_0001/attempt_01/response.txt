@@ -1,0 +1,1 @@
+I've created ./convolutional_encoder.arch and verified it with arch check, arch build, and Verilator lint. Design choices: K=3 shift register (2-bit sr) with async-active-high reset; outputs are 1-cycle registered pipe_reg ports for stable, sampled encoded bits. Code saved as ./convolutional_encoder.arch.

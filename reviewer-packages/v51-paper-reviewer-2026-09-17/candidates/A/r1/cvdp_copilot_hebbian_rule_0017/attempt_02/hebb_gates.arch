@@ -1,0 +1,194 @@
+//! ---
+//! spec_md: doc/specs/hebb_gates.md
+//! tags: [hebbian, fsm, learning, gates]
+//! ---
+//!
+//! Moore FSM implementing a simple 2-input Hebbian training routine for four bipolar
+//! samples per selected logical gate. Weights and bias are signed 4-bit modular values.
+
+/// Top-level Hebbian training FSM (Moore). Captures inputs, selects gate target,
+/// computes Hebbian deltas, updates weights/bias, and repeats for 4 samples per batch.
+fsm hebb_gates
+  port clk: in Clock<SysDomain>;
+  // active-low asynchronous reset per specification
+  port rst: in Reset<Async, Low>;
+  port start: in Bool;
+  port a: in SInt<4>;
+  port b: in SInt<4>;
+  port gate_select: in UInt<2>;
+
+  // Trained outputs: signed 4-bit (modular arithmetic)
+  port w1: out SInt<4>;
+  port w2: out SInt<4>;
+  port bias: out SInt<4>;
+
+  // FSM state visibility (combinational views of current & predicted next state)
+  port present_state: out SInt<4>;
+  port next_state: out SInt<4>;
+
+  // Internal registers and temporaries
+  reg x1_r: SInt<4> reset rst => 0;
+  reg x2_r: SInt<4> reset rst => 0;
+  reg w1_r: SInt<4> reset rst => 0;
+  reg w2_r: SInt<4> reset rst => 0;
+  reg bias_r: SInt<4> reset rst => 0;
+  // sample counter: 0..3
+  reg sample_cnt: UInt<2> reset rst => 0;
+
+  // Helper combinational signals
+  let a_bin: Bool = signed(x1_r) > 0;
+  let b_bin: Bool = signed(x2_r) > 0;
+  // target wire, assigned inside comb/state bodies
+  wire target_w: SInt<4>;
+
+  // Deltas are computed when performing the registered update (avoid
+  // pre-declaring lets that reference target_w to prevent $bits() forward
+  // reference issues in generated SV). The arithmetic is done inline in
+  // the update state.
+
+  // Expose registered state values as outputs
+  default
+    comb
+      // default combinational outputs
+      w1 = w1_r;
+      w2 = w2_r;
+      bias = bias_r;
+      present_state = 0 as SInt<4>;
+      next_state = 0 as SInt<4>;
+      target_w = 0 as SInt<4>;
+    end comb
+  end default
+
+  // State encoding: use numeric IDs 0..10 per spec
+  state [State_0, State_1, State_2, State_3, State_4, State_5, State_6, State_7, State_8, State_9, State_10]
+  default state State_0;
+
+  state State_0
+    // Reset state. Wait for start. Clear registers on entry via reset clause above.
+    comb
+      present_state = 0 as SInt<4>;
+      next_state = start ? 1 as SInt<4> : 0 as SInt<4>;
+    end comb
+    -> State_1 when start;
+  end state State_0
+
+  state State_1
+    // Capture inputs on rising edge when previous present_state was 1
+    comb
+      present_state = 1 as SInt<4>;
+      next_state = 2 as SInt<4>;
+    end comb
+    seq on clk rising
+      x1_r <= a;
+      x2_r <= b;
+    end seq
+    -> State_2;
+  end state State_1
+
+  // States 2..6: target selection path per gate_select. We'll set target_w in State_2
+  state State_2
+    comb
+      present_state = 2 as SInt<4>;
+      // compute gate target from bipolar inputs: treat >0 as logical 1, else 0
+      if gate_select == 0
+        target_w = (a_bin && b_bin) ? 1 as SInt<4> : (-1) as SInt<4>;
+      elsif gate_select == 1
+        target_w = (a_bin || b_bin) ? 1 as SInt<4> : (-1) as SInt<4>;
+      elsif gate_select == 2
+        target_w = (!(a_bin && b_bin)) ? 1 as SInt<4> : (-1) as SInt<4>;
+      else
+        target_w = (!(a_bin || b_bin)) ? 1 as SInt<4> : (-1) as SInt<4>;
+      end if
+      next_state = 3 as SInt<4>;
+    end comb
+    -> State_3;
+  end state State_2
+
+  state State_3
+    comb
+      present_state = 3 as SInt<4>;
+      // carry target forward unchanged
+      target_w = target_w;
+      next_state = 4 as SInt<4>;
+    end comb
+    -> State_4;
+  end state State_3
+
+  state State_4
+    comb
+      present_state = 4 as SInt<4>;
+      target_w = target_w;
+      next_state = 5 as SInt<4>;
+    end comb
+    -> State_5;
+  end state State_4
+
+  state State_5
+    comb
+      present_state = 5 as SInt<4>;
+      target_w = target_w;
+      next_state = 6 as SInt<4>;
+    end comb
+    -> State_6;
+  end state State_5
+
+  state State_6
+    comb
+      present_state = 6 as SInt<4>;
+      target_w = target_w;
+      next_state = 7 as SInt<4>;
+    end comb
+    -> State_7;
+  end state State_6
+
+  state State_7
+    // Compute deltas (combinational), then move to update state
+    comb
+      present_state = 7 as SInt<4>;
+      // deltas are available via let bindings; they depend on target_w
+      next_state = 8 as SInt<4>;
+    end comb
+    -> State_8;
+  end state State_7
+
+  state State_8
+    // Perform registered update on rising edge when previous present_state was 8
+    comb
+      present_state = 8 as SInt<4>;
+      next_state = 9 as SInt<4>;
+    end comb
+    seq on clk rising
+      // inline Hebbian updates using conditional negation (inputs are bipolar
+      // -1 or +1) to avoid multiplication and complex generated casts.
+      w1_r <= w1_r +% ((x1_r > 0) ? target_w : -target_w);
+      w2_r <= w2_r +% ((x2_r > 0) ? target_w : -target_w);
+      bias_r <= bias_r +% target_w;
+      // increment sample counter (modular through 0..3)
+      sample_cnt <= (sample_cnt +% 1).resize<2>();
+    end seq
+    -> State_9;
+  end state State_8
+
+  state State_9
+    comb
+      present_state = 9 as SInt<4>;
+      // if we've completed 4 samples, finish; else capture next input
+      next_state = (sample_cnt == 3) ? 10 as SInt<4> : 1 as SInt<4>;
+      target_w = 0 as SInt<4>;
+    end comb
+    // Transition based on sample count
+    -> State_10 when sample_cnt == 3;
+    -> State_1 when sample_cnt != 3;
+  end state State_9
+
+  state State_10
+    comb
+      present_state = 10 as SInt<4>;
+      next_state = 0 as SInt<4>;
+      target_w = 0 as SInt<4>;
+    end comb
+    // go back to idle to allow new batch after completion
+    -> State_0;
+  end state State_10
+
+end fsm hebb_gates

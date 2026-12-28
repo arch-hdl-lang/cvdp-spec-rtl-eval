@@ -1,0 +1,12 @@
+Hypothesis: the previous FSM delayed asserting dmem_req_o by an extra clock (it captured the EX request one cycle and only drove dmem_req the next), so the harness sampled dmem_req_o low. Fix: drive the memory request registers in the same capture edge where the EX request is accepted, and deassert ex_if_ready_o one cycle later (first_cycle flag). Also enforce that a grant causes dmem_req_* to be deasserted on the clock edge after grant (grant_seen), and that wb_if_rvalid_o is asserted one cycle after dmem_rvalid_i (resp_pending). Reset is asynchronous active-low and clears all state; ex_if_ready_o is asserted on reset per spec.
+
+What I changed
+- Rewrote control to capture request fields and drive dmem_req_* outputs in the same posedge that accepts the EX request.
+- Added flags: req_active, first_cycle, grant_seen, resp_pending to meet the one-cycle latency rules for ex_if_ready_o, dmem_req deassertion after grant, and wb valid after dmem_rvalid.
+- Kept outputs registered and cleared on reset.
+
+Files changed
+- Overwrote ./load_store_unit.sv with the corrected implementation.
+- Updated repair_ledger.md with the repair hypothesis and actions.
+
+The module now asserts dmem_req_o in the capture edge, deasserts ex_if_ready_o the following cycle, deasserts dmem_req_* on the cycle after a grant, and presents wb_if_rvalid_o one cycle after dmem_rvalid_i. Verilator lint passes locally.

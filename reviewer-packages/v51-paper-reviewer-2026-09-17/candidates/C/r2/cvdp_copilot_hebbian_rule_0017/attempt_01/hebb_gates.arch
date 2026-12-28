@@ -1,0 +1,153 @@
+module hebb_gates
+  // ports
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, Low>;
+  port start: in Bool;
+  port a: in SInt<4>;
+  port b: in SInt<4>;
+  port gate_select: in UInt<2>;
+
+  port w1: out SInt<4>;
+  port w2: out SInt<4>;
+  port bias: out SInt<4>;
+  port present_state: out UInt<4>;
+  port next_state: out UInt<4>;
+
+  // state constants
+  let ST0: UInt<4> = 4'd0;
+  let ST1: UInt<4> = 4'd1;
+  let ST2: UInt<4> = 4'd2;
+  let ST3: UInt<4> = 4'd3;
+  let ST4: UInt<4> = 4'd4;
+  let ST5: UInt<4> = 4'd5;
+  let ST6: UInt<4> = 4'd6;
+  let ST7: UInt<4> = 4'd7;
+  let ST8: UInt<4> = 4'd8;
+  let ST9: UInt<4> = 4'd9;
+  let ST10: UInt<4> = 4'd10;
+
+  // defaults and registers
+  reg default: reset rst => 0; // all regs reset by rst (async low)
+
+  reg present_state_r: UInt<4>;
+  wire next_state_w: UInt<4>;
+
+  reg x1_r: SInt<4>;
+  reg x2_r: SInt<4>;
+  reg target_r: SInt<4>;
+
+  reg w1_r: SInt<4>;
+  reg w2_r: SInt<4>;
+  reg bias_r: SInt<4>;
+
+  reg sample_cnt: UInt<2>;
+
+  // combinational next-state logic
+  comb
+    // default hold
+    next_state_w = present_state_r;
+
+    unique match present_state_r
+      ST0 =>
+        if start
+          next_state_w = ST1;
+        else
+          next_state_w = ST0;
+        end if
+      ST1 => next_state_w = ST2;
+      ST2 =>
+        unique match gate_select
+          2'd0 => next_state_w = ST3; // AND
+          2'd1 => next_state_w = ST4; // OR
+          2'd2 => next_state_w = ST5; // NAND
+          2'd3 => next_state_w = ST6; // NOR
+        end match
+      
+      ST3 => next_state_w = ST7;
+      ST4 => next_state_w = ST7;
+      ST5 => next_state_w = ST7;
+      ST6 => next_state_w = ST7;
+      ST7 => next_state_w = ST8;
+      ST8 => next_state_w = ST9;
+      ST9 =>
+        if sample_cnt == 2'd3
+          next_state_w = ST10;
+        else
+          next_state_w = ST1;
+        end if
+      ST10 => next_state_w = ST0;
+      _ => next_state_w = ST0;
+    end match
+  end comb
+
+  // sequential behavior
+  default seq on clk rising;
+
+  seq
+    // state register updates and datapath
+    present_state_r <= next_state_w;
+
+    // on reset (async low) regs will be set to 0 by their reset attribute
+
+    // capture inputs in ST1
+    if present_state_r == ST1
+      x1_r <= a;
+      x2_r <= b;
+    end if
+
+    // assign target depending on gate in states ST3..ST6
+    if present_state_r == ST3
+      // AND
+      if (x1_r == 1) and (x2_r == 1)
+        target_r <= 1;
+      else
+        target_r <= -1;
+      end if
+    elsif present_state_r == ST4
+      // OR
+      if (x1_r == 1) or (x2_r == 1)
+        target_r <= 1;
+      else
+        target_r <= -1;
+      end if
+    elsif present_state_r == ST5
+      // NAND
+      if (x1_r == 1) and (x2_r == 1)
+        target_r <= -1;
+      else
+        target_r <= 1;
+      end if
+    elsif present_state_r == ST6
+      // NOR
+      if (x1_r == 1) or (x2_r == 1)
+        target_r <= -1;
+      else
+        target_r <= 1;
+      end if
+    end if
+
+    // perform update in ST8: compute deltas and update weights/bias
+    if present_state_r == ST8
+      // delta_w = x * target (wrapping mul), delta_b = target
+      w1_r <= w1_r +% (x1_r *% target_r);
+      w2_r <= w2_r +% (x2_r *% target_r);
+      bias_r <= bias_r +% target_r;
+
+      // increment sample counter
+      sample_cnt <= sample_cnt +% 1;
+    end if
+
+    // clear sample counter when returning to ST0
+    if next_state_w == ST0
+      sample_cnt <= 0;
+    end if
+  end seq
+
+  // outputs reflect internal registers
+  let w1 = w1_r;
+  let w2 = w2_r;
+  let bias = bias_r;
+  let present_state = present_state_r;
+  let next_state = next_state_w;
+
+end module hebb_gates

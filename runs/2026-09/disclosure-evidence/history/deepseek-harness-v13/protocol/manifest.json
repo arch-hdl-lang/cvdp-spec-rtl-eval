@@ -1,0 +1,44 @@
+{
+  "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-restoring-v12/protocol/dataset.jsonl",
+  "source_sha256": "0fb66b218bca5baa68b3ab72aaa0da70c1f879f68b4befd34f38ebb93aacb28d",
+  "changes": {
+    "cvdp_copilot_16qam_mapper_0006": {
+      "path": "src/test_qam16_demapper_interpolated.py",
+      "original_sha256": "2713d1d5b26432bf6ea197384c1d6fc3e211fbd2e550543c8dafa65bfb2b8ab4",
+      "replacement_sha256": "ac780f8d215c2ad53ff2de8ec9182c7bbd11706f35c49683f1ce63e8a98ecdc1"
+    },
+    "cvdp_copilot_64b66b_encoder_0001": {
+      "path": "src/test_encoder_64b66b.py",
+      "original_sha256": "d680af17c6fa2c9594ed00ef0b621ed463eb9e485a92bddf12e2f6d10b532242",
+      "replacement_sha256": "2bb3f80c6b99addc4ddb7ee095a27236f090120b4c973581e0476c62eb7fef8c"
+    },
+    "cvdp_copilot_GFCM_0001": {
+      "path": "src/test_glitch_free_mux.py",
+      "original_sha256": "24c1cc2cdeb4f0cd69b7054ef0ca5ad0a44ea9ea3a1825bd5be0cc377554d736",
+      "replacement_sha256": "8845989c1726a91a1cf807ff4a178b9e3dc99fdccf12191f16d984a44b4aaefb"
+    },
+    "cvdp_copilot_convolutional_encoder_0001": {
+      "path": "src/test_convolutional_encoder.py",
+      "original_sha256": "eb9bae73e873bb0cc5105a503259e9b57ce2d6008a814f817e45fa65e4563f8f",
+      "replacement_sha256": "1d15e32283b41c8a5d781ca12d60233acbc427de91354be5d21e06d053ad27bd"
+    },
+    "cvdp_copilot_decode_firstbit_0001": {
+      "path": "src/test_decode_firstbit.py",
+      "original_sha256": "d9c089760aecfede84f1c4d7ccf7d1da66cea485c11978e102660ff21df60882",
+      "replacement_sha256": "d7584ece18eea630547f1a635990ae48d799bcc0ec8f1604e608f45c3343a5dd"
+    },
+    "cvdp_copilot_sync_lifo_0001": {
+      "path": "src/test_sync_lifo.py",
+      "original_sha256": "f41231b3f329bdda0984f8df395642875c876aa77c1b90a48bffd79137022058",
+      "replacement_sha256": "562dfe9c98fdc5bf29feb0c3029e51867ed7310161a81a2500a8670e0abc6cfa"
+    },
+    "cvdp_copilot_ttc_lite_0001": {
+      "path": "src/test_ttc_counter_lite.py",
+      "original_sha256": "eb6e634239b243426b0007b90faea78680356f6cf70886a20e34a81efc3f7905",
+      "replacement_sha256": "0503aec610b77402e736fef33c4914cc503ca14a20e37abc7de9d8d7896eaf88"
+    }
+  },
+  "archived_results_modified": false,
+  "output_sha256": "04e4e60b6228cd8d33fae0f794c756656eb81f657ff76a227c56f1899e07362c",
+  "builder_sha256": "2e90966358830c3bd1d87a1ea7277af93bc5bc9f1af1d9850a3015562bc73225"
+}

@@ -1,0 +1,5 @@
+Done — I wrote and type-checked ./bcd_counter.arch.
+
+Design decisions: outputs are 4-bit pipe_reg<UInt<4>,1> ports (registered, 1-cycle observable) with an active-high asynchronous reset so rst immediately forces 00:00:00. The logic increments BCD digits on each rising clk using wrapping (+%) and enforces ms_sec/ms_min limits (0–5) and the 24-hour wrap: when ms_hr==2 and ls_hr==3 the counter rolls to 00:00:00.
+
+I queried the advice store with "bcd counter 24-hour clock BCD seconds minutes hours" (feature=true); a prior bcd_counter example was returned and helped confirm Reset syntax and BCD-count structure, which I applied when fixing the Reset typing during implementation.

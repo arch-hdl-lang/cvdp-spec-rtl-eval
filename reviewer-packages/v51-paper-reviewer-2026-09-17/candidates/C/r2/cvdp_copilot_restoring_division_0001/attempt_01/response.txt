@@ -1,0 +1,10 @@
+I implemented restoring_division.arch using an ARCH fsm.
+
+Design summary:
+- Top-level fsm restoring_division, parameter WIDTH (default 6).
+- Active-low asynchronous reset (rst: Reset<Async, Low>).
+- Iterative restoring-division algorithm: REM_W = WIDTH+1 remainder register; on each cycle shift remainder left, append dividend MSB, compare with zero-extended divisor, subtract when possible and set quotient bit; iterate WIDTH times.
+- Outputs: quotient and remainder driven from internal regs; valid pulses high for one cycle when done.
+- Counter width sized with $clog2(WIDTH+1); arithmetic uses wrapping ops where appropriate and explicit zero/sign extensions to preserve widths.
+
+I built and emitted restoring_division.sv with the ARCH compiler (arch build succeeded).

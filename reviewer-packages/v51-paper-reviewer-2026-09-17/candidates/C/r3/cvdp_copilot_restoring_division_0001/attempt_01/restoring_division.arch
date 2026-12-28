@@ -1,0 +1,109 @@
+/// Restoring division FSM: iterative restoring division for unsigned operands.
+/// Processes one dividend/divisor pair on `start`; emits `quotient`, `remainder`,
+/// and a one-cycle `valid` pulse when done. Async active-low reset `rst`.
+fsm restoring_division
+  param WIDTH: const = 6;
+
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, Low>;
+  port start: in Bool;
+  port dividend: in UInt<WIDTH>;
+  port divisor: in UInt<WIDTH>;
+
+  // Registered outputs presented with a single-cycle-valid pulse.
+  port quotient: out pipe_reg<UInt<WIDTH>, 1> reset rst => 0;
+  port remainder: out pipe_reg<UInt<WIDTH>, 1> reset rst => 0;
+  port valid: out pipe_reg<Bool, 1> reset rst => 0;
+
+  // cycles: WIDTH if power-of-two, else WIDTH+1 (per spec)
+  local param COUNT_W: const = $clog2(WIDTH + 2);
+  // CYCLES typed to the counter width to avoid Verilator width-expand warnings
+  local param CYCLES: UInt<COUNT_W> = (WIDTH + (((WIDTH & (WIDTH - 1)) == 0) ? 0 : 1)).trunc<COUNT_W>();
+
+  // Datapath registers
+  reg divisor_r: UInt<WIDTH> reset rst => 0;
+  reg shift_div_r: UInt<WIDTH> reset rst => 0; // shifting window of dividend bits
+  reg rem_r: UInt<WIDTH> reset rst => 0;        // WIDTH-bit remainder state
+  reg quotient_r: UInt<WIDTH> reset rst => 0;
+  reg count_r: UInt<COUNT_W> reset rst => 0;    // remaining-iteration counter
+
+  // Combinational intermediates (recomputed each cycle from current regs)
+  let msb: UInt<1> = shift_div_r[WIDTH - 1];
+  // extend the single-bit msb to match the shifted remainder width to avoid
+  // warnings about operand width expansion
+  let rem_shifted: UInt<WIDTH + 1> = (rem_r << 1) | msb.zext<WIDTH + 1>();
+  let div_ext: UInt<WIDTH + 1> = divisor_r.zext<WIDTH + 1>();
+  let trial: UInt<WIDTH + 1> = rem_shifted -% div_ext; // wrapping sub, width preserved
+  let qbit: Bool = (trial[WIDTH] == 0);
+  let rem_if_pos: UInt<WIDTH> = trial[WIDTH - 1 : 0];
+  let rem_if_neg: UInt<WIDTH> = rem_shifted[WIDTH - 1 : 0];
+  // next-quotient bit concatenation (handles WIDTH==1 safely)
+  // next-quotient concatenation (use qbit directly to avoid widen/trunc warnings)
+  let qshifted: UInt<WIDTH> = WIDTH > 1 ? {quotient_r[WIDTH - 2 : 0], qbit} : qbit.zext<WIDTH>();
+
+  state [IDLE, RUN, DONE]
+  default state IDLE;
+
+  default
+    comb
+      // no combinational top-level outputs; defaults kept for clarity
+    end comb
+  end default
+
+  state IDLE
+    // load inputs on start (sampled at rising edge) and begin RUN
+    seq on clk rising
+      if start
+        divisor_r <= divisor;
+        shift_div_r <= dividend;
+        rem_r <= 0;
+        quotient_r <= 0;
+        // write the typed CYCLES value into the sized counter
+        count_r <= CYCLES;
+      end if
+    end seq
+
+    -> RUN when start;
+  end state IDLE
+
+  state RUN
+    seq on clk rising
+      // perform one restoring-division iteration per clock while count_r > 0
+      if count_r != 0
+        // decide quotient bit and update remainder
+        if qbit
+          rem_r <= rem_if_pos;
+        else
+          rem_r <= rem_if_neg;
+        end if
+
+        // shift dividend window left by one (next MSB comes into position)
+        shift_div_r <= shift_div_r << 1;
+
+        // append quotient bit to running quotient (maintain WIDTH bits)
+        // build next quotient without introducing an intermediate wider shift
+        quotient_r <= qshifted;
+
+        // decrement counter
+        count_r <= count_r - 1;
+      end if
+    end seq
+
+    // When we see count_r == 1 at the cycle boundary, this RUN cycle is the last
+    // iteration; request DONE as the next state so the last seq executes this cycle
+    -> DONE when count_r == 1;
+    -> RUN when not (count_r == 1);
+  end state RUN
+
+  state DONE
+    // present results for one cycle via 1-cycle registered outputs
+    seq on clk rising
+      quotient@1 <= quotient_r;
+      remainder@1 <= rem_r;
+      valid@1 <= true;
+    end seq
+
+    // return to IDLE unconditionally (outputs visible for one cycle)
+    -> IDLE;
+  end state DONE
+end fsm restoring_division

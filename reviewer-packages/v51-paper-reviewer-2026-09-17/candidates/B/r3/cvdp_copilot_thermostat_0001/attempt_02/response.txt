@@ -1,0 +1,3 @@
+Hypothesis: the fan was computed from the output registers that were updated with non-blocking assignments in the same clock, so the fan saw the previous (0) values and stayed 0. Repair: compute fan from the FSM state (state_reg) and i_fan_on instead of reading the output registers; keep fault/disable overrides and asynchronous active-low reset as before.
+
+I updated ./thermostat.sv accordingly and created repair_ledger.md recording the diagnosis and change. Verilator lint (--lint-only -Wall) and iverilog compile both succeed locally.

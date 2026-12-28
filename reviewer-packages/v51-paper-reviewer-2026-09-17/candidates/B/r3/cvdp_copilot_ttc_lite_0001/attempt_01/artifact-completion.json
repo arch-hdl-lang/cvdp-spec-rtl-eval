@@ -1,0 +1,38 @@
+{
+  "max_followups": 2,
+  "followups_used": 1,
+  "raw_check": "missing",
+  "final_check": "pass",
+  "turns": [
+    {
+      "turn": 0,
+      "check": {
+        "status": "missing",
+        "feedback": "Required file ./ttc_counter_lite.sv is missing. Save the complete implementation to that file.",
+        "wall_s": 0.0
+      },
+      "cumulative_usage": {
+        "totalTokens": 12662,
+        "inputTokens": 8998,
+        "cachedInputTokens": 0,
+        "outputTokens": 3664,
+        "reasoningOutputTokens": 2560
+      }
+    },
+    {
+      "turn": 1,
+      "check": {
+        "status": "pass",
+        "sha256": "6db78b8d8930b8085e42a72354008516f0507d8b207b01da86e390e2f400a7ed",
+        "wall_s": 0.023901291890069842
+      },
+      "cumulative_usage": {
+        "totalTokens": 121388,
+        "inputTokens": 111865,
+        "cachedInputTokens": 95488,
+        "outputTokens": 9523,
+        "reasoningOutputTokens": 4672
+      }
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+I implemented a synchronous 3-bit palindrome detector in ARCH as palindrome_detect.arch, using a (N-1)-bit shift buffer and forming the N-bit window each cycle. The output is a 1-cycle registered signal (pipe_reg<Bool,1>) that asserts when the MSB equals the LSB of the current 3-bit window. I ran arch check, arch build, and verilator lint — all pass.

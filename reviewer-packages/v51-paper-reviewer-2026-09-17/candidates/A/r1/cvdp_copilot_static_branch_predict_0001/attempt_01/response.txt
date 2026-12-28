@@ -1,0 +1,8 @@
+Done — I implemented static_branch_predict.arch and ensured it type-checks.
+
+Design decisions:
+- Purely combinational module that decodes RV32I encodings (JAL, JALR, B-type) — compressed RV32C encodings are assumed already decompressed to 32-bit forms before input.
+- JAL/JALR are always predicted taken; conditional branches predicted taken when the sign-extended branch offset is negative (imm[31] == 1).
+- Target PC = fetch_pc_i + sign-extended immediate; predict_branch_pc_o is valid only when predict_branch_taken_o is asserted.
+
+The file saved: ./static_branch_predict.arch

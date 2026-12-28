@@ -1,0 +1,49 @@
+//! ---
+//! spec_md: doc/specs/sync_pos_neg_edge_detector.md
+//! tags: [edge-detect, sync, reset]
+//! ---
+//!
+//! Sync positive/negative edge detector: detects rising and falling edges
+//! on a glitch-free, debounced input and emits one-cycle pulses on each
+//! detection. Reset is asynchronous active-low (`i_rstb`).
+
+/// Synchronous positive & negative edge detector.
+///
+/// Samples the input each rising i_clk; asserts the corresponding
+/// output for one clock cycle when an edge is seen.
+module sync_pos_neg_edge_detector
+  //! Detect both rising and falling transitions on i_detection_signal.
+
+  port i_clk: in Clock<SysDomain>;
+  port i_rstb: in Reset<Async, Low>;
+  port i_detection_signal: in Bool;
+
+  // Registered outputs (1-cycle observable pulses) and internal state.
+  port o_positive_edge_detected: out pipe_reg<Bool, 1> reset i_rstb => false;
+  port o_negative_edge_detected: out pipe_reg<Bool, 1> reset i_rstb => false;
+
+  // Default asynchronous active-low reset for regs
+  reg default: reset i_rstb => false;
+
+  // Previous sampled value of the input
+  reg prev: Bool;
+
+  // Combinational edge detectors (typed wires)
+  let rising_edge: Bool = i_detection_signal && !prev;
+  let falling_edge: Bool = (!i_detection_signal) && prev;
+
+  // Use the rising edge of i_clk for sampling and pulse generation.
+  default seq on i_clk rising;
+
+  seq
+    // Generate one-cycle registered pulses: assign the evaluated
+    // edge conditions (which sample `prev` before it's updated) to
+    // the 1-cycle output pipes. prev is then updated to the current
+    // input for use in the next cycle.
+    o_positive_edge_detected <= rising_edge;
+    o_negative_edge_detected <= falling_edge;
+
+    prev <= i_detection_signal;
+  end seq
+
+end module sync_pos_neg_edge_detector

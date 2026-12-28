@@ -1,0 +1,1 @@
+Done. I implemented a small synchronous edge detector that samples the debounced input into curr_r/prev_r (async active-low reset clears both) and drives combinational one-clock pulses: o_positive_edge_detected = curr_r && !prev_r, o_negative_edge_detected = !curr_r && prev_r. The ARCH file compiles and the generated SystemVerilog lint-checks cleanly.

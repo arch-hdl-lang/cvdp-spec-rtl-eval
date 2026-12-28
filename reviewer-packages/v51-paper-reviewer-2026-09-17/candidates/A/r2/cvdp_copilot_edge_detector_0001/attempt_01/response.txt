@@ -1,0 +1,3 @@
+I implemented sync_pos_neg_edge_detector.arch and verified it builds cleanly.
+
+Design decisions: sampled the input into a single register (prev) on i_clk rising, compute positive/negative edges as combinational one-cycle pulses (current && !prev, !current && prev), and gate pulses with the asynchronous active-low reset so outputs are 0 during reset. I used port i_rstb: in Reset<Async, Low> and reg default: reset i_rstb => false; (queried arch_advise for Reset<Async, Low> — results confirmed async active-low reset usage and influenced the reset declarations). The ARCH file builds and lints successfully.

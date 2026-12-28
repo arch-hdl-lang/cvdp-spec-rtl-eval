@@ -1,0 +1,11 @@
+{
+  "source": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-full-high-v32",
+  "model": "gpt-5-mini-2025-08-07",
+  "effort": "medium",
+  "problem": "cvdp_copilot_perceptron_0001",
+  "lane": "arch-full",
+  "fresh_generation": true,
+  "max_repairs": 4,
+  "learn_store": "private snapshot of v32 A run1 at interruption; no shared home writes",
+  "frozen_benchmark_unchanged": true
+}

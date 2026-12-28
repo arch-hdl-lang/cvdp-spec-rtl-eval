@@ -1,0 +1,11 @@
+Repair hypothesis: the failure ("output valid without a previously accepted input (duplicate or zero-cycle bypass)") was caused by allowing same-cycle read-then-write (zero-cycle bypass) when the internal buffer held data and m_axis_ready was high. The evaluator expects every m_axis_valid&m_axis_ready accept to correspond to a previously accepted s_axis transfer (no unintended bypass/duplication).
+
+Change made: accept only when buffer is empty (s_axis_ready = !buf_valid) so new inputs are captured only into an empty buffer; this removes same-cycle read-then-write bypass and forces the registered output stage to originate every m_axis_valid assertion.
+
+Actions performed
+- Queried arch_advise with "zero-cycle bypass" (no direct match that changed the fix; advice returned general reset/precedence notes but did not alter the chosen fix).
+- Updated ./axis_upscale.arch to use s_axis_ready = !buf_valid and preserved synchronous active-low reset behavior and one registered output stage.
+- Wrote the repair ledger ./repair_ledger.md describing the hypothesis, change, and evidence.
+- Verified with arch check / arch build: no errors and axis_upscale.sv generated.
+
+If you want, I can run the local Icarus test harness here (bounded) or iterate further if the evaluator still fails.

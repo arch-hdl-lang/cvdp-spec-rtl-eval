@@ -1,0 +1,10 @@
+I queried arch_advise for prior sync/LIFO guidance (query: "sync lifo ram fifo") — it returned a related past candidate and confirmed the standard push/pop-on-clock approach; that influenced the design choice to implement a pointer-based synchronous stack with explicit push/pop guards.
+
+I implemented sync_lifo.arch with the following decisions:
+- Module-based stack using a register vector for memory and a pointer (width = ADDR_WIDTH+1) that counts entries (0..DEPTH).
+- Synchronous, active-high reset (Reset<Sync>) that zeroes registers via a reg default reset so the stack and memory clear on reset.
+- Push (write_en && !full) writes mem[sp] and increments sp; Pop (read_en && !empty) reads mem[sp-1] and decrements sp. If both asserted and allowed, they cancel (no net pointer change) and read returns the previous top.
+- data_out is a 1-cycle registered output (pipe_reg<T,1>) updated when a read occurs.
+- Careful typed intermediate expressions and width-safe casts to keep generated SV lint-clean and Icarus-compatible.
+
+The file sync_lifo.arch was written and compiled (arch build + Verilator lint) successfully.

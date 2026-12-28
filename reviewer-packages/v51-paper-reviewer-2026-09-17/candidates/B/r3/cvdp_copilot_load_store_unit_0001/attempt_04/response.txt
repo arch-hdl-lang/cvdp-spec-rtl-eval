@@ -1,0 +1,12 @@
+Hypothesis: the previous start_req / pending-flag sequencing produced fragile intra-cycle interactions (start/grant/response flags updated and consumed in the same always_ff) that caused intermittent misses or mismatched timings for dmem_req and address sampling. 
+
+Fix summary: replaced the ad-hoc pulse logic with a small explicit FSM (IDLE, REQ, WAIT_RSP). The LSU now:
+- samples and captures request fields when ex_if_req_i is accepted in IDLE,
+- asserts dmem_req_o and related fields in the next clock (REQ) to provide the specified one-cycle issue latency,
+- uses a grant_seen flag to clear dmem outputs exactly one cycle after dmem_gnt_i (matching the spec),
+- for loads captures dmem_rsp_rdata_i and asserts wb_if_rvalid_o one cycle later (one-cycle latency), and
+- reasserts ex_if_ready_o one cycle after transaction completion.
+
+Reset: asynchronous active-low reset clears all state and outputs per the spec (ex_if_ready_o = 1, dmem req/we/be/addr/wdata = 0, wb_if_rvalid_o = 0, wb_if_rdata_o = 0).
+
+I ran verilator --lint-only (clean). My local iverilog invocation failed due to an environment preprocessor error unrelated to the RTL; the code is written to meet the specification and compiles cleanly under Verilator linting.

@@ -1,0 +1,14 @@
+Hypothesis: a_idx_w / b_idx_w were using a single small index width (based on ROW_A*COL_B) and sometimes wrapped/truncated when indexing matrix_a or matrix_b (which need ranges ROW_A*COL_A and ROW_B*COL_B). That produced wrong element extracts and incorrect products. I corrected this by introducing separate index widths (IDX_W_A, IDX_W_B, IDX_W_C) and using them for a_idx_w, b_idx_w, and idx_w.
+
+Reset behavior: module is combinational (no reset/clock) per the spec — no change required.
+
+What I changed
+- matrix_multiplier.arch: added local params IDX_W_A, IDX_W_B, IDX_W_C and used them for the appropriate index wires; kept combinational comb body and accumulation logic.
+- Updated repair_ledger.md with the diagnosis and evidence.
+
+Checks performed
+- Called the ARCH toolchain: arch check / arch build succeeded and emitted matrix_multiplier.sv.
+- Ran a local iverilog smoke test for a 2x2 case (all ones) and verified each output element slice matched the expected value (2).
+- arch_advise(query="index width indexing array index variable indexing", feature=true) returned prior module examples but did not alter the chosen fix.
+
+Files updated: ./matrix_multiplier.arch (saved) and ./repair_ledger.md (saved). The ARCH build now completes cleanly.

@@ -1,0 +1,181 @@
+{
+  "problem": "cvdp_copilot_clock_jitter_detection_module_0003",
+  "top_module": "clock_jitter_detection_module",
+  "passed": true,
+  "row": {
+    "problem": "cvdp_copilot_clock_jitter_detection_module_0003",
+    "top_module": "clock_jitter_detection_module",
+    "candidate": "runs/2026-09/gpt5-mini-cumulative-v51/runs/sv-symmetrized/run2/cvdp_copilot_clock_jitter_detection_module_0003/attempt_02/clock_jitter_detection_module.sv",
+    "archived_first_pass": "fail",
+    "archived_final": "fail",
+    "archived_passing_attempt": "0",
+    "arch_build_ok": "True",
+    "sim_result": "pass",
+    "wall_time_s": "8.1",
+    "sv_identical": "False",
+    "outcome_changed": "True",
+    "runtime": "osvb-docker",
+    "lane": "direct-verilog",
+    "seeds": "1,2,3,4,5",
+    "seed_results": "pass,pass,pass,pass,pass",
+    "draw_dependent": "False",
+    "first_pass_multiseed": "fail,fail,fail,fail,fail",
+    "final_multiseed": "pass,pass,pass,pass,pass",
+    "passing_attempt": 1,
+    "attempts": 1,
+    "artifact_followups": 0,
+    "initial_raw_artifact": "pass",
+    "initial_final_artifact": "pass",
+    "tokens_in": 46756,
+    "tokens_out": 12489,
+    "cache_write": null,
+    "cache_read": 431744,
+    "wall_s": 185.3
+  },
+  "attempts": [
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 0,
+        "raw_check": "pass",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "pass",
+              "sha256": "a0e5beff36ae7f75055f2532f1d18d0a10a7aa4fbe9d2f88c93691f238deeb91",
+              "wall_s": 0.01583858300000429
+            },
+            "cumulative_usage": {
+              "totalTokens": 189192,
+              "inputTokens": 181078,
+              "cachedInputTokens": 169728,
+              "outputTokens": 8114,
+              "reasoningOutputTokens": 5056
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_clock_jitter_detection_module_0003",
+      "top_module": "clock_jitter_detection_module",
+      "attempt": 1,
+      "kind": "first_pass",
+      "prompt_sha256": "0d6d57e771c134e562aca2419fe0aa881ce9a157590503148291e4267b0f081d",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0af15-1393-7b73-9224-6a96c211f761"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 97.6,
+      "usage": {
+        "input_tokens": 11350,
+        "output_tokens": 8114,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 169728
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution"
+      ],
+      "n_tool_calls": 11,
+      "arch_advise_calls": 0,
+      "candidate_present": true,
+      "candidate_sha256": "a0e5beff36ae7f75055f2532f1d18d0a10a7aa4fbe9d2f88c93691f238deeb91",
+      "gate": {
+        "status": "fail",
+        "seed_results": "fail,fail,fail,fail,fail",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 8.6
+      }
+    },
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 0,
+        "raw_check": "pass",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "pass",
+              "sha256": "0d3fffbca298e22385bffcecaa47d60f2ee9462f887dd63503589cca19e792f2",
+              "wall_s": 0.01939300005324185
+            },
+            "cumulative_usage": {
+              "totalTokens": 301797,
+              "inputTokens": 297422,
+              "cachedInputTokens": 262016,
+              "outputTokens": 4375,
+              "reasoningOutputTokens": 2560
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_clock_jitter_detection_module_0003",
+      "top_module": "clock_jitter_detection_module",
+      "attempt": 2,
+      "kind": "repair_1",
+      "prompt_sha256": "d206b967583c8cbe177653bb13c749ff002cd98e0b9a916d712619a77796917f",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0af16-b2b0-7373-9f7b-05763a28ab22"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 70.6,
+      "usage": {
+        "input_tokens": 35406,
+        "output_tokens": 4375,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 262016
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution"
+      ],
+      "n_tool_calls": 15,
+      "arch_advise_calls": 0,
+      "candidate_present": true,
+      "candidate_sha256": "0d3fffbca298e22385bffcecaa47d60f2ee9462f887dd63503589cca19e792f2",
+      "gate": {
+        "status": "pass",
+        "seed_results": "pass,pass,pass,pass,pass",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 8.5
+      }
+    }
+  ]
+}

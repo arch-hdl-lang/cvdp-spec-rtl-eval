@@ -1,0 +1,3 @@
+Done — caesar_cipher.arch written and type-checked successfully.
+
+Design decisions: combinational module (no registers), detects ASCII ranges for uppercase and lowercase, computes ((c - base + key) % 26) with safe intermediate widths, and writes the result back into the 8-bit ASCII range; non-alphabetic bytes pass through unchanged.

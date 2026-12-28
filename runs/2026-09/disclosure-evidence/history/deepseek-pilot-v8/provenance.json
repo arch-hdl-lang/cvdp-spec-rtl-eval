@@ -1,0 +1,18 @@
+{
+  "tools/run_lane.py": {
+    "sha256": "74a4ced4bae979e0d40af7feb57ae767ca9c0f41fd3b8602a56a66971a627c7d",
+    "identical_to_previous": true
+  },
+  "scripts/evaluate_candidate.py": {
+    "sha256": "b248c5326e0a1096f1af55b8269c39dd451889f0c29d5be3b737e6ec3f6792d1",
+    "identical_to_previous": true
+  },
+  "tools/task5_feedback.py": {
+    "sha256": "a6e2ca687d12dd42925cd84f66c55e3fd380e7e067f78b6dbf11d70234dd5088",
+    "identical_to_previous": true
+  },
+  "tools/reverify.py": {
+    "sha256": "1dcfcda5100685e456393920a9aede5ba81450b6ce8a4da22bc00be4920dc20c",
+    "identical_to_previous": true
+  }
+}

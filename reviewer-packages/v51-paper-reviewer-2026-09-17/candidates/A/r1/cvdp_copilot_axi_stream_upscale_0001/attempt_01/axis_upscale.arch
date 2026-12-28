@@ -1,0 +1,64 @@
+//! ---
+//! spec_md: doc/specs/axis_upscale.md
+//! tags: [axi_stream, upsizer, dfmt]
+//! ---
+//!
+//! AXI-stream single-channel 24->32-bit upsizer with optional data-format
+//! enabled sign/bit-extension and a single registered output stage.
+
+/// AXIS upscaler: expands 24-bit s_axis_data to 32-bit m_axis_data.
+module axis_upscale
+  //! Supports dfmt_enable/dfmt_type/dfmt_se controls. One registered
+  //! output stage; synchronous active-low reset (resetn).
+
+  port clk: in Clock<SysDomain>;
+  port resetn: in Reset<Sync, Low>;
+
+  port dfmt_enable: in Bool;
+  port dfmt_type: in Bool;
+  port dfmt_se: in Bool;
+
+  port s_axis_valid: in Bool;
+  port s_axis_data: in UInt<24>;
+  port m_axis_ready: in Bool;
+
+  port s_axis_ready: out Bool;
+  port m_axis_valid: out UInt<1>;
+  port m_axis_data: out UInt<32>;
+
+  // Internal registered pipeline stage (single-entry FIFO semantics)
+  reg stage_valid: Bool reset resetn => 0;
+  reg stage_data: UInt<32> reset resetn => 0;
+
+  // Combinational formatting of the 24-bit input into 32 bits
+  let carry_bit: Bool = dfmt_type ? !s_axis_data[23] : s_axis_data[23];
+  let msb_byte: UInt<8> = dfmt_enable && dfmt_se ? (carry_bit ? 0xff : 0x00) : 0x00;
+  let lower24: UInt<24> = dfmt_enable ? {carry_bit, s_axis_data[22:0]} : s_axis_data;
+  let formatted: UInt<32> = {msb_byte, lower24};
+
+  // Ready when stage empty or downstream can accept the current output
+  let s_axis_ready = (!stage_valid) || m_axis_ready;
+
+  // Outputs reflect the registered stage
+  let m_axis_valid = stage_valid;
+  let m_axis_data = stage_data;
+
+  // Synchronous update: accept new input when s_axis_valid && s_axis_ready
+  let will_accept: Bool = s_axis_valid && s_axis_ready;
+
+  default seq on clk rising;
+  seq
+    // Reset is synchronous active-low: when resetn==0, clear stage
+    if !resetn
+      stage_valid <= 0;
+      stage_data <= 0;
+    else
+      // Update valid and data: consume if m_axis_ready; accept new when present
+      stage_valid <= (stage_valid && !m_axis_ready) || will_accept;
+      if will_accept
+        stage_data <= formatted;
+      end if
+    end if
+  end seq
+
+end module axis_upscale

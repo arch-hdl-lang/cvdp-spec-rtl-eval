@@ -1,0 +1,5 @@
+I've written and built the ARCH RTL. The file axis_joiner.arch (top-level fsm axis_joiner) compiles and arch build produced axis_joiner.sv without errors; Verilator lint passes.
+
+Design notes: 3 AXIS inputs arbitrated by a simple priority FSM (1 > 2 > 3). Single-beat internal buffer holds a stalled transfer when m_axis_tready is deasserted; buffered beats are emitted first when m_axis_tready returns. m_axis_tuser tags source (1,2,3). busy is asserted whenever a stream is being serviced or a buffer holds data.
+
+The ARCH source is saved as ./axis_joiner.arch.

@@ -1,0 +1,9 @@
+I queried arch_advise for "data bus inversion dbi" (feature=true); it returned no DBI-specific recipe and did not change the implementation approach.
+
+I implemented dbi_enc.arch (saved as ./dbi_enc.arch). Design decisions:
+- Registered outputs (pipe_reg, 1-cycle latency) so data_out and dbi_cntrl are synchronized to clk.
+- prev_data stores the previously transmitted (encoded) 40-bit word; comparisons use that value, reset to zero on rst_n (async, active-low).
+- Per-20-bit-group XOR and a 5-bit popcount determine if toggles > 10 (i.e., >=11); groups with >10 toggles are inverted before transmission.
+- All resets and port timings follow the spec (async active-low reset; outputs registered).
+
+The file compiles with the ARCH toolchain and passes Verilator lint.

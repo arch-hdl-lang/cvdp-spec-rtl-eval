@@ -1,0 +1,3 @@
+Saved ./sync_lifo.arch and checked with `arch check` — no errors.
+
+Design decisions: synchronous Reset<Sync, High> clears pointer, memory, and data_out. empty/full are combinational from the pointer. A simultaneous write+read when non-empty returns the previous top and replaces it with the new input (occupancy unchanged). Writes when full and reads when empty are ignored.

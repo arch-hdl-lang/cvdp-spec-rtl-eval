@@ -1,0 +1,3 @@
+Wrote and type-checked bcd_counter.arch successfully.
+
+Design notes: I implemented the 24-hour BCD clock as a single ARCH module with asynchronous active-high reset. Seconds and minutes use per-digit BCD carries (0–9 and 0–5 ranges). Hour rollover is computed by converting the two BCD hour digits to a small binary value (0–23), incrementing with a wrap at 23, and splitting back to BCD tens/units. I ran arch_advise("bcd counter", feature=true) first; its guidance confirmed using async active-high reset and the BCD-digit approach used here.

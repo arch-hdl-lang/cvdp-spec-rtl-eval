@@ -1,0 +1,49 @@
+//! ---
+//! spec_md: doc/specs/complex_multiplier.md
+//! tags: [complex, multiplier, signed, arithmetic]
+//! ---
+//! Complex multiplier: multiplies two signed 16-bit complex numbers producing signed 32-bit results with 1-cycle latency.
+
+/// Complex multiplier with 1-cycle latency and asynchronous active-low reset.
+/// Computes (a_real + j a_imag) * (b_real + j b_imag) = (a_real*b_real - a_imag*b_imag) + j(a_real*b_imag + a_imag*b_real)
+module complex_multiplier
+  port clk: in Clock<SysDomain>;
+  port arst_n: in Reset<Async, Low>;
+  port a_real: in SInt<16>;
+  port a_imag: in SInt<16>;
+  port b_real: in SInt<16>;
+  port b_imag: in SInt<16>;
+  port result_real: out pipe_reg<SInt<32>, 1> reset arst_n => 0;
+  port result_imag: out pipe_reg<SInt<32>, 1> reset arst_n => 0;
+
+  //! The design samples inputs on the rising edge of clk. The external reset
+  //! is asynchronous active-low (arst_n) and is wired to register reset fields
+  //! so registers are cleared when arst_n is asserted low.
+
+  // sampled inputs (registers) with async active-low reset
+  reg a_real_r: SInt<16> reset arst_n => 0;
+  reg a_imag_r: SInt<16> reset arst_n => 0;
+  reg b_real_r: SInt<16> reset arst_n => 0;
+  reg b_imag_r: SInt<16> reset arst_n => 0;
+
+  // combinational intermediate 32-bit signed products (widening from 16->32)
+  let mul_ar_br: SInt<32> = a_real_r * b_real_r;
+  let mul_ai_bi: SInt<32> = a_imag_r * b_imag_r;
+  let mul_ar_bi: SInt<32> = a_real_r * b_imag_r;
+  let mul_ai_br: SInt<32> = a_imag_r * b_real_r;
+
+  // compute next-cycle outputs and drive pipe_reg outputs (1-cycle latency)
+  default seq on clk rising;
+  seq
+    // sample inputs
+    a_real_r <= a_real;
+    a_imag_r <= a_imag;
+    b_real_r <= b_real;
+    b_imag_r <= b_imag;
+
+    // compute and schedule outputs for next cycle (truncate to 32 bits)
+    result_real <= (mul_ar_br - mul_ai_bi).trunc<32>();
+    result_imag <= (mul_ar_bi + mul_ai_br).trunc<32>();
+  end seq
+
+end module complex_multiplier

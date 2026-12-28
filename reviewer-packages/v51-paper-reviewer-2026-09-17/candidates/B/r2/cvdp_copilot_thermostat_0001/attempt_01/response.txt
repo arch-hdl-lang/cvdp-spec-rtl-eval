@@ -1,0 +1,3 @@
+I've saved ./thermostat.sv and verified it with Verilator (lint) and Icarus (compile).
+
+Design notes: asynchronous active-low reset forces AMBIENT and clears outputs; faults are latched until i_clr and during a latched fault all outputs are forced off; when i_clr clears the fault the FSM returns to AMBIENT on the next clock. If i_enable is low the FSM goes to AMBIENT and outputs are forced off. FSM transitions use the specified priority (full->medium->low for cold, then full->medium->low for hot; otherwise AMBIENT). Outputs are updated synchronously on clock edges (but cleared asynchronously by reset) and fan is asserted when any heater/aircon is active or when i_fan_on is set.

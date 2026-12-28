@@ -1,0 +1,67 @@
+module dbi_enc
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+  port data_in: in UInt<40>;
+  port data_out: out pipe_reg<UInt<40>, 1> reset rst_n => 0;
+  port dbi_cntrl: out pipe_reg<UInt<2>, 1> reset rst_n => 0;
+
+  // Local parameters
+  local param GROUP_W: const = 20;
+  local param CNT_W: const = $clog2(GROUP_W + 1); // needs to represent 0..20 -> 5 bits
+
+  // Stored previous transmitted data (initialized to zero after reset)
+  reg prev_r: UInt<40> reset rst_n => 0;
+
+  // Split inputs and previous state into groups
+  let in_lo: UInt<20> = data_in[19:0];
+  let in_hi: UInt<20> = data_in[39:20];
+  let prev_lo: UInt<20> = prev_r[19:0];
+  let prev_hi: UInt<20> = prev_r[39:20];
+
+  // Difference vectors
+  let diff0: UInt<20> = in_lo ^ prev_lo;
+  let diff1: UInt<20> = in_hi ^ prev_hi;
+
+  // Population count for 20 bits (explicit resize and wrapping add)
+  let cnt0: UInt<CNT_W> =
+      diff0[0].resize<CNT_W>() +% diff0[1].resize<CNT_W>() +%
+      diff0[2].resize<CNT_W>() +% diff0[3].resize<CNT_W>() +%
+      diff0[4].resize<CNT_W>() +% diff0[5].resize<CNT_W>() +%
+      diff0[6].resize<CNT_W>() +% diff0[7].resize<CNT_W>() +%
+      diff0[8].resize<CNT_W>() +% diff0[9].resize<CNT_W>() +%
+      diff0[10].resize<CNT_W>() +% diff0[11].resize<CNT_W>() +%
+      diff0[12].resize<CNT_W>() +% diff0[13].resize<CNT_W>() +%
+      diff0[14].resize<CNT_W>() +% diff0[15].resize<CNT_W>() +%
+      diff0[16].resize<CNT_W>() +% diff0[17].resize<CNT_W>() +%
+      diff0[18].resize<CNT_W>() +% diff0[19].resize<CNT_W>();
+
+  let cnt1: UInt<CNT_W> =
+      diff1[0].resize<CNT_W>() +% diff1[1].resize<CNT_W>() +%
+      diff1[2].resize<CNT_W>() +% diff1[3].resize<CNT_W>() +%
+      diff1[4].resize<CNT_W>() +% diff1[5].resize<CNT_W>() +%
+      diff1[6].resize<CNT_W>() +% diff1[7].resize<CNT_W>() +%
+      diff1[8].resize<CNT_W>() +% diff1[9].resize<CNT_W>() +%
+      diff1[10].resize<CNT_W>() +% diff1[11].resize<CNT_W>() +%
+      diff1[12].resize<CNT_W>() +% diff1[13].resize<CNT_W>() +%
+      diff1[14].resize<CNT_W>() +% diff1[15].resize<CNT_W>() +%
+      diff1[16].resize<CNT_W>() +% diff1[17].resize<CNT_W>() +%
+      diff1[18].resize<CNT_W>() +% diff1[19].resize<CNT_W>();
+
+  // DBI control: set when more than 10 bits differ
+  let dbi0_bit: UInt<1> = (cnt0 > 10) ? 1 : 0;
+  let dbi1_bit: UInt<1> = (cnt1 > 10) ? 1 : 0;
+  let dbi_next: UInt<2> = { dbi1_bit, dbi0_bit };
+
+  // Generate next output groups (invert when control bit is set)
+  let out_lo: UInt<20> = (dbi0_bit == 1) ? ~in_lo : in_lo;
+  let out_hi: UInt<20> = (dbi1_bit == 1) ? ~in_hi : in_hi;
+  let data_out_next: UInt<40> = { out_hi, out_lo };
+
+  // Registered update: outputs synchronized to destination clock domain
+  seq on clk rising
+    data_out@1 <= data_out_next;
+    dbi_cntrl@1 <= dbi_next;
+    // previous data is the transmitted (post-DBI) word from this cycle
+    prev_r <= data_out_next;
+  end seq
+end module dbi_enc

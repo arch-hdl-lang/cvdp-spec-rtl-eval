@@ -1,0 +1,5 @@
+Repair hypothesis: the testbench expected an input port register_addr_i that my previous candidate lacked, causing the AttributeError. Fix: added input logic [4:0] register_addr_i to the module (kept unused functionally) and suppressed an unused-signal lint via a small, local pragma-wrapped use to avoid tool warnings.
+
+Design notes: module remains purely combinational; jumps (JAL/JALR and compressed CJ/CJAL equivalents) are always predicted taken, conditional branches (B-type) are predicted taken when their sign-extended offset is negative; predicted PC = fetch_pc_i + sign-extended immediate. No reset or state elements were added (spec requires none).
+
+Diagnostics: verilator --lint-only -Wall passes locally. The source file ./static_branch_predict.sv has been updated and saved; repair_ledger.md logs the diagnosis and change.

@@ -1,0 +1,3 @@
+Hypothesis: the LSU used an extra staging register (pending_req) so dmem_req_* was produced one cycle later than the test expected. Reset behavior matched the spec (async active-low, outputs cleared). 
+
+Fix: removed the extra pending stage and now drive dmem_req_o / dmem_req_* in the same clock edge the EX request is accepted (when ex_if_ready_o && ex_if_req_i && address aligned). Also removed a `unique` case qualifier (silence tool warnings) and eliminated unused latched fields. Updated repair_ledger.md with the diagnosis and change. Verified with verilator --lint-only -Wall and iverilog -g2012 (both compile).

@@ -1,0 +1,10 @@
+Repair hypothesis: the DUT was extracting symbols in the wrong byte/word order (symbol 0 was taken from the most-significant group), so mapped/interpolated lanes were reversed relative to the evaluator's expectation. I also called arch_advise(feature=true) — no useful lessons changed the repair.
+
+What I changed
+- qam16_mapper_interpolated.arch: extract symbols LSB-first (symbol i from bits[i*IN_WIDTH + ...]) so symbol 0 is the least-significant group; keep per-pair ordering mapped(a), interp, mapped(b); preserved one-bit-wider signed intermediate for interpolation.
+- Updated repair_ledger.md with the hypothesis, actions, and next steps.
+
+Checks
+- Wrote and type-checked the .arch with write_and_check (no errors).
+- Built and linted SystemVerilog with arch_build_and_lint (Verilator lint: PASS).
+- Saved the final candidate at ./qam16_mapper_interpolated.arch.

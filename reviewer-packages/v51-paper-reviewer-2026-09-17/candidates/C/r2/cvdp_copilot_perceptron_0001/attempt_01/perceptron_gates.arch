@@ -1,0 +1,229 @@
+module perceptron_gates
+  // Ports
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+
+  port x1: in SInt<4>;
+  port x2: in SInt<4>;
+  port learning_rate: in Bool; // 1-bit
+  port threshold: in SInt<4>;
+  port gate_select: in UInt<2>;
+
+  // Registered outputs (1-cycle visible)
+  port percep_w1: out pipe_reg<SInt<4>, 1> reset rst_n => 0;
+  port percep_w2: out pipe_reg<SInt<4>, 1> reset rst_n => 0;
+  port percep_bias: out pipe_reg<SInt<4>, 1> reset rst_n => 0;
+  port present_addr: out pipe_reg<UInt<4>, 1> reset rst_n => 0;
+  port stop: out pipe_reg<Bool, 1> reset rst_n => false;
+  port input_index: out pipe_reg<UInt<3>, 1> reset rst_n => 0;
+  port y_in: out pipe_reg<SInt<4>, 1> reset rst_n => 0;
+  port y: out pipe_reg<SInt<4>, 1> reset rst_n => 0;
+
+  port prev_percep_wt_1: out pipe_reg<SInt<4>, 1> reset rst_n => 0;
+  port prev_percep_wt_2: out pipe_reg<SInt<4>, 1> reset rst_n => 0;
+  port prev_percep_bias: out pipe_reg<SInt<4>, 1> reset rst_n => 0;
+
+  // Internal registers (state)
+  reg percep_w1_r: SInt<4> reset rst_n => 0;
+  reg percep_w2_r: SInt<4> reset rst_n => 0;
+  reg percep_bias_r: SInt<4> reset rst_n => 0;
+
+  reg prev_wt1_r: SInt<4> reset rst_n => 0;
+  reg prev_wt2_r: SInt<4> reset rst_n => 0;
+  reg prev_bias_r: SInt<4> reset rst_n => 0;
+
+  reg present_addr_r: UInt<4> reset rst_n => 0;
+  reg input_index_r: UInt<3> reset rst_n => 0;
+  reg stop_r: Bool reset rst_n => false;
+
+  // intermediate registers to hold calculations between micro-steps
+  reg y_in_r: SInt<4> reset rst_n => 0;
+  reg y_r: SInt<4> reset rst_n => 0;
+  reg target_r: SInt<4> reset rst_n => 0;
+
+  reg wt1_update_r: SInt<4> reset rst_n => 0;
+  reg wt2_update_r: SInt<4> reset rst_n => 0;
+  reg bias_update_r: SInt<4> reset rst_n => 0;
+
+  // combinational wires (assigned inside comb)
+  wire o_1: SInt<4>;
+  wire o_2: SInt<4>;
+  wire o_3: SInt<4>;
+  wire o_4: SInt<4>;
+  wire selected_target: SInt<4>;
+  wire x1_w: SInt<8>;
+  wire x2_w: SInt<8>;
+  wire w1_w: SInt<8>;
+  wire w2_w: SInt<8>;
+  wire b_w:  SInt<8>;
+  wire prod1: SInt<8>;
+  wire prod2: SInt<8>;
+  wire sum: SInt<10>;
+  wire y_in_comb: SInt<4>;
+  wire y_comb: SInt<4>;
+  wire thr_w: SInt<10>;
+  wire raw_wt1_up: SInt<8>;
+  wire raw_wt2_up: SInt<8>;
+  wire raw_bias_up: SInt<8>;
+  wire wt1_update_comb: SInt<4>;
+  wire wt2_update_comb: SInt<4>;
+  wire bias_update_comb: SInt<4>;
+
+  // Combinational helpers: gate target generation and arithmetic
+  comb
+    // gate_target outputs for the 4 input patterns
+    if gate_select == 0
+      o_1 = 4'b0001; o_2 = 4'b1111; o_3 = 4'b1111; o_4 = 4'b1111;
+    elsif gate_select == 1
+      o_1 = 4'b0001; o_2 = 4'b0001;  o_3 = 4'b0001;  o_4 = 4'b1111;
+    elsif gate_select == 2
+      o_1 = 4'b0001; o_2 = 4'b0001;  o_3 = 4'b0001;  o_4 = 4'b1111;
+    elsif gate_select == 3
+      o_1 = 4'b0001; o_2 = 4'b1111; o_3 = 4'b1111; o_4 = 4'b1111;
+    else
+      o_1 = 0; o_2 = 0; o_3 = 0; o_4 = 0;
+    end if
+
+    // select target based on input_index_r (0..3)
+    if input_index_r == 0
+      selected_target = o_1;
+    elsif input_index_r == 1
+      selected_target = o_2;
+    elsif input_index_r == 2
+      selected_target = o_3;
+    elsif input_index_r == 3
+      selected_target = o_4;
+    else
+      selected_target = 0;
+    end if
+
+    // arithmetic: compute weighted sum (wide intermediate)
+    // widen operands to avoid accidental narrowing during sum
+    x1_w = signed(x1).sext<8>();
+    x2_w = signed(x2).sext<8>();
+    w1_w = signed(percep_w1_r).sext<8>();
+    w2_w = signed(percep_w2_r).sext<8>();
+    b_w  = signed(percep_bias_r).sext<8>();
+
+    prod1 = (x1_w * w1_w).resize<8>();
+    prod2 = (x2_w * w2_w).resize<8>();
+    sum = b_w + prod1 + prod2;
+
+    // y_in is the raw summed response resized to 4 bits (keeps sign)
+    y_in_comb = sum.resize<4>();
+
+    // threshold compare: extend threshold to 6 for comparison
+    thr_w = signed(threshold).sext<6>();
+    y_comb = (sum > thr_w) ? 1 : ((sum == thr_w) ? 0 : -1);
+
+    // compute updates (apply learning_rate if enabled)
+    raw_wt1_up = signed(x1) * signed(selected_target);
+    raw_wt2_up = signed(x2) * signed(selected_target);
+    raw_bias_up = signed(selected_target);
+
+    // apply learning rate (Bool) and resize to 4 bits for storage
+    wt1_update_comb = learning_rate ? raw_wt1_up.resize<4>() : 0;
+    wt2_update_comb = learning_rate ? raw_wt2_up.resize<4>() : 0;
+    bias_update_comb = learning_rate ? raw_bias_up.resize<4>() : 0;
+
+  end comb
+
+  // Default clock domain for seq blocks
+  default seq on clk rising;
+
+  seq
+    // Microcode sequencing: six actions 0..5
+    if present_addr_r == 0
+      // Action 0: initialize weights, bias, counters
+      percep_w1_r <= 0;
+      percep_w2_r <= 0;
+      percep_bias_r <= 0;
+      prev_wt1_r <= 0;
+      prev_wt2_r <= 0;
+      prev_bias_r <= 0;
+      input_index_r <= 0;
+      stop_r <= false;
+      // move to compute
+      present_addr_r <= 1;
+
+    elsif present_addr_r == 1
+      // Action 1: compute y_in and y (combinational results captured)
+      y_in_r <= y_in_comb;
+      y_r <= y_comb;
+      present_addr_r <= 2;
+
+    elsif present_addr_r == 2
+      // Action 2: select target (combinational) and latch it
+      target_r <= selected_target;
+      present_addr_r <= 3;
+
+    elsif present_addr_r == 3
+      // Action 3: compute and latch weight/bias updates
+      // Only update if y differs from target
+      if signed(y_r) != signed(target_r)
+        wt1_update_r <= wt1_update_comb;
+        wt2_update_r <= wt2_update_comb;
+        bias_update_r <= bias_update_comb;
+      else
+        wt1_update_r <= 0;
+        wt2_update_r <= 0;
+        bias_update_r <= 0;
+      end if
+      present_addr_r <= 4;
+
+    elsif present_addr_r == 4
+      // Action 4: compare current updates with previous iteration's updates
+      if (wt1_update_r == prev_wt1_r) and (wt2_update_r == prev_wt2_r) and (bias_update_r == prev_bias_r)
+        // convergence detected for this step
+        stop_r <= true;
+        // keep previous values unchanged
+      else
+        prev_wt1_r <= wt1_update_r;
+        prev_wt2_r <= wt2_update_r;
+        prev_bias_r <= bias_update_r;
+      end if
+      present_addr_r <= 5;
+
+    elsif present_addr_r == 5
+      // Action 5: finalize updates, apply to perceptron, and prepare next input/epoch
+      // commit updates to weights/bias (wrapping by resize)
+      percep_w1_r <= (percep_w1_r + wt1_update_r).resize<4>();
+      percep_w2_r <= (percep_w2_r + wt2_update_r).resize<4>();
+      percep_bias_r <= (percep_bias_r + bias_update_r).resize<4>();
+
+      // advance input index (0..3)
+      if input_index_r == 3
+        input_index_r <= 0;
+      else
+        input_index_r <= (input_index_r + 1).resize<3>();
+      end if
+
+      // if stopped, remain in finalize state; otherwise return to compute for next pattern
+      if stop_r
+        present_addr_r <= 5;
+      else
+        present_addr_r <= 1;
+      end if
+
+    else
+      // Safety fallback: reset microcode pointer
+      present_addr_r <= 0;
+    end if
+
+    // Drive the registered output ports (1-cycle tap)
+    percep_w1@1 <= percep_w1_r;
+    percep_w2@1 <= percep_w2_r;
+    percep_bias@1 <= percep_bias_r;
+    present_addr@1 <= present_addr_r;
+    stop@1 <= stop_r;
+    input_index@1 <= input_index_r;
+    y_in@1 <= y_in_r;
+    y@1 <= y_r;
+
+    prev_percep_wt_1@1 <= prev_wt1_r;
+    prev_percep_wt_2@1 <= prev_wt2_r;
+    prev_percep_bias@1 <= prev_bias_r;
+
+  end seq
+
+end module perceptron_gates

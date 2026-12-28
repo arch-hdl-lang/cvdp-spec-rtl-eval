@@ -1,0 +1,122 @@
+//! ---
+//! spec_md: doc/specs/car_parking_system.md
+//! tags: [parking, fsm, display]
+//! refs: []
+//! ---
+//!
+//! Car parking management system: manages vehicle entry/exit, tracks available
+//! spaces and current car count, drives LED status and two 7-segment displays
+//! (tens/units) for both available spaces and car count.
+
+/// Top-level car parking management module.
+module car_parking_system
+  //! Parameters and intent: TOTAL_SPACES controls capacity (default 12).
+  param TOTAL_SPACES: const = 12;
+  local param OUT_W: const = $clog2(TOTAL_SPACES + 1);
+  local param INT_W: const = $clog2(100); // internal width to support up to 0..99 for displays
+
+  // Ports
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port vehicle_entry_sensor: in Bool;
+  port vehicle_exit_sensor: in Bool;
+
+  port available_spaces: out UInt<OUT_W>;
+  port count_car: out UInt<OUT_W>;
+  port led_status: out Bool;
+
+  port seven_seg_display_available_tens: out UInt<7>;
+  port seven_seg_display_available_units: out UInt<7>;
+  port seven_seg_display_count_tens: out UInt<7>;
+  port seven_seg_display_count_units: out UInt<7>;
+
+  // Internal state and registers
+  local param S_IDLE: UInt<2> = 0;
+  local param S_ENTRY: UInt<2> = 1;
+  local param S_EXIT: UInt<2> = 2;
+  local param S_FULL: UInt<2> = 3;
+
+  reg avail_r: UInt<INT_W> reset reset => TOTAL_SPACES.resize<INT_W>();
+  reg count_r: UInt<INT_W> reset reset => 0;
+  reg state_r: UInt<2> reset reset => S_IDLE;
+
+  // Combinational view of outputs (no extra output-register latency)
+  let available_spaces = avail_r[OUT_W - 1 : 0];
+  let count_car = count_r[OUT_W - 1 : 0];
+  let led_status = (avail_r != 0);
+
+  // 7-seg digit extraction (decimal tens/units)
+  let avail_tens: UInt<4> = (avail_r / 10).trunc<4>();
+  let avail_units: UInt<4> = (avail_r % 10).trunc<4>();
+  let count_tens: UInt<4> = (count_r / 10).trunc<4>();
+  let count_units: UInt<4> = (count_r % 10).trunc<4>();
+
+  // Map digits to 7-segment (MSB = A, LSB = G)
+  function seg_map(d: UInt<4>) -> UInt<7>
+    let res: UInt<7> = (d == 0) ? {1,1,1,1,1,1,0}
+      : (d == 1) ? {0,1,1,0,0,0,0}
+      : (d == 2) ? {1,1,0,1,1,0,1}
+      : (d == 3) ? {1,1,1,1,0,0,1}
+      : (d == 4) ? {0,1,1,0,0,1,1}
+      : (d == 5) ? {1,0,1,1,0,1,1}
+      : (d == 6) ? {1,0,1,1,1,1,1}
+      : (d == 7) ? {1,1,1,0,0,0,0}
+      : (d == 8) ? {1,1,1,1,1,1,1}
+      : (d == 9) ? {1,1,1,1,0,1,1}
+      : {0,0,0,0,0,0,0};
+    return res;
+  end function seg_map
+
+  // Drive 7-seg outputs by mapping decimal digits
+  let seven_seg_display_available_tens = seg_map(avail_tens);
+  let seven_seg_display_available_units = seg_map(avail_units);
+  let seven_seg_display_count_tens = seg_map(count_tens);
+  let seven_seg_display_count_units = seg_map(count_units);
+
+  // Sequential FSM: synchronous updates on clk rising; async active-high reset
+  default seq on clk rising;
+
+  seq
+    if reset
+      avail_r <= TOTAL_SPACES.resize<INT_W>();
+      count_r <= 0;
+      state_r <= S_IDLE;
+    else
+      if state_r == S_IDLE
+        if vehicle_entry_sensor && (avail_r != 0)
+          state_r <= S_ENTRY;
+        elsif vehicle_entry_sensor && (avail_r == 0)
+          state_r <= S_FULL;
+        elsif vehicle_exit_sensor && (count_r != 0)
+          state_r <= S_EXIT;
+        end if
+
+      elsif state_r == S_ENTRY
+        // Only entered when avail_r != 0
+        avail_r <= avail_r -% 1;
+        count_r <= count_r +% 1;
+        if (avail_r -% 1) == 0
+          state_r <= S_FULL;
+        else
+          state_r <= S_IDLE;
+        end if
+
+      elsif state_r == S_EXIT
+        // Only entered when count_r != 0
+        if (count_r != 0)
+          avail_r <= avail_r +% 1;
+          count_r <= count_r -% 1;
+        end if
+        state_r <= S_IDLE;
+
+      elsif state_r == S_FULL
+        // Deny entry while full; exit allowed
+        if vehicle_exit_sensor && (count_r != 0)
+          state_r <= S_EXIT;
+        end if
+
+      end if
+    end if
+  end seq
+
+end module car_parking_system

@@ -1,0 +1,48 @@
+module sync_lifo
+  param DATA_WIDTH: const = 8;
+  param ADDR_WIDTH: const = 3;
+  local param DEPTH_POW2: const = 1 << ADDR_WIDTH;
+  local param COUNT_W: const = ADDR_WIDTH + 1;
+
+  port clock: in Clock<SysDomain>;
+  port reset: in Reset<Sync, High>;
+
+  port write_en: in Bool;
+  port read_en: in Bool;
+  port data_in: in UInt<DATA_WIDTH>;
+
+  port empty: out Bool;
+  port full: out Bool;
+  port data_out: out pipe_reg<UInt<DATA_WIDTH>, 1> reset reset => 0;
+
+  // storage as an array of registers; reset clears contents
+  reg mem: Vec<UInt<DATA_WIDTH>, DEPTH_POW2> reset reset => 0;
+  reg count_r: UInt<COUNT_W> reset reset => 0;
+
+  // Typed local param and helper to avoid simulator width-expansion/truncation warnings
+  local param DEPTH_VAL: UInt<COUNT_W> = 1 << ADDR_WIDTH;
+  let zero_val: UInt<COUNT_W> = 0;
+
+  comb
+    empty = (count_r == zero_val);
+    full  = (count_r == DEPTH_VAL);
+  end comb
+
+  // Sequential behavior: synchronous push/pop. Read returns top (last written) element.
+  seq on clock rising
+    // simultaneous read+write: perform pop then push at same address (depth unchanged)
+    if read_en and (count_r != zero_val) and write_en and (count_r != DEPTH_VAL)
+      // read top element (count_r - 1) and overwrite it with data_in
+      data_out@1 <= mem[(count_r - 1).trunc<ADDR_WIDTH>()];
+      mem[(count_r - 1).trunc<ADDR_WIDTH>()] <= data_in;
+    elsif read_en and (count_r != zero_val)
+      // pop: present top element and decrement pointer
+      data_out@1 <= mem[(count_r - 1).trunc<ADDR_WIDTH>()];
+      count_r <= count_r -% 1;
+    elsif write_en and (count_r != DEPTH_VAL)
+      // push: write at current count index then increment
+      mem[count_r.trunc<ADDR_WIDTH>()] <= data_in;
+      count_r <= count_r +% 1;
+    end if
+  end seq
+end module sync_lifo

@@ -1,0 +1,11 @@
+Repair hypothesis: the RTL set the sync header correctly when control != 0 but failed to zero the 64-bit payload. The evaluator used control-case vectors expecting {2'b10, 64'd0} for any non-zero control mask; my code left the input data unchanged for that branch.
+
+What I changed
+- Verified reset: rst_in is active-high asynchronous and encoder_data_out resets to zero — matches the spec.
+- Fix: when encoder_control_in == 8'b00000000 emit {2'b01, encoder_data_in}; otherwise emit {2'b10, 64'd0}. Implemented this in encoder_64b66b.arch and re-built. Local Icarus checks show the two cases produce the correct registered outputs.
+
+Other notes
+- Called arch_advise(feature=true) with query "64b66b encoder" (returned local matches; did not change the fix).
+- arch check: OK
+
+Files updated: encoder_64b66b.arch (fixed zeroing behavior), repair_ledger.md (notes).

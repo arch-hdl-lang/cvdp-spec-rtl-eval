@@ -1,0 +1,10 @@
+I wrote and type-checked perceptron_gates.arch and built/linted the generated SystemVerilog (perceptron_gates.sv). Design notes:
+
+- Top-level is an fsm named perceptron_gates with a 6-step microcode sequence (actions 0..5) implemented as FSM states.
+- Combinational datapath computes y_in and y; a small combinational target generator (AND/OR/NAND/NOR) supplies targets per input_index.
+- Weight/bias updates are computed when y != target and applied in the update micro-step; previous-update values are tracked to detect convergence and assert stop when updates stabilize.
+- Reset is active-low synchronous (rst_n: Reset<Sync, Low>), registers are SInt<4> per spec, and microcode address is exposed as present_addr.
+
+Files saved:
+- ./perceptron_gates.arch (top-level)
+- Generated SV: ./perceptron_gates.sv (built and linted with Verilator)

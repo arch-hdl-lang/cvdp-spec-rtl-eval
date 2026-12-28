@@ -1,0 +1,9 @@
+Done — I wrote and type-checked a combinational ARCH implementation and built the SystemVerilog.
+
+Design decisions (brief):
+- Implemented gf_multiplier as a combinational module gf_multiplier(A: in UInt<4>, B: in UInt<4>, result: out UInt<4>).
+- Used a pure function xtime(a) to compute multiply-by-x modulo the irreducible polynomial x^4 + x + 1 (5'b10011). xtime widens to 5 bits, shifts, conditionally reduces, and returns 4 bits.
+- Implemented gf_mul(a,b) by precomputing a, xtime(a), xtime^2(a), xtime^3(a) and XORing the selected terms based on B's bits. Output is driven combinationally with let result = gf_mul(A, B).
+- Preserved the requested polynomial reduction behavior and used pure combinational logic so outputs change immediately with inputs.
+
+I queried arch_advise with feature=true using query "gf multiplier"; the tool returned related prior matches (including the current file) and did not change the implementation. The ARCH source is saved as ./gf_multiplier.arch and a SystemVerilog output was written as ./gf_multiplier.sv.

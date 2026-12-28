@@ -1,0 +1,1 @@
+I implemented an asynchronous active-low reset clock divider that supports sel=00→/2, 01→/4, 10→/8; sel=11 holds clk_out low. The design uses a small counter and toggles an output register; reset forces clk_out=0 and clears the counter. The file ./clock_divider.sv compiles with Verilator and Icarus (iverilog).

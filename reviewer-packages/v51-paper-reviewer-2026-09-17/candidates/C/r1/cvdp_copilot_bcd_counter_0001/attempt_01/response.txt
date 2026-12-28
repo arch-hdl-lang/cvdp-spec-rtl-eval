@@ -1,0 +1,1 @@
+I've implemented bcd_counter.arch (24-hour BCD clock). Design decisions: used a module with six 4-bit BCD registers (async active-high reset) and a single sequenced block on clk rising implementing the nested roll-over logic (seconds → minutes → hours) with correct 00–23 hour wrap. Outputs are combinational aliases of the registers. The file builds to bcd_counter.sv successfully.

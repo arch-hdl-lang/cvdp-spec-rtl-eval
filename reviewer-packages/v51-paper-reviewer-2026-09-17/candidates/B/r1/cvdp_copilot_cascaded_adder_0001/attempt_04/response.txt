@@ -1,0 +1,5 @@
+Hypothesis: o_valid was being asserted one clock too early. Instead of adding another data register (which previously produced a 3-cycle latency), I delayed only the valid path by one cycle so o_valid aligns with the combinational sum produced from the registered stage1 data — this yields the required 2-cycle latency.
+
+Change made: added a stage2_valid register (stage2_valid <= stage1_valid) and made o_valid follow stage2_valid; o_data is sampled from the combinational sum of stage1_data. Reset remains asynchronous active-low and clears all pipeline and output registers.
+
+I updated cascaded_adder.sv accordingly; it lint-checks with verilator and compiles with iverilog locally.

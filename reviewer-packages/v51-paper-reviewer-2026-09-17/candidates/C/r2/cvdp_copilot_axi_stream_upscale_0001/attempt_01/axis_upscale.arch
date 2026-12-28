@@ -1,0 +1,83 @@
+module axis_upscale
+  port clk: in Clock<SysDomain>;
+  port resetn: in Reset<Sync, Low>;
+
+  port dfmt_enable: in Bit;
+  port dfmt_type: in Bit;
+  port dfmt_se: in Bit;
+
+  port s_axis_valid: in Bit;
+  port s_axis_data: in UInt<24>;
+  port m_axis_ready: in Bit;
+
+  port s_axis_ready: out Bit;
+  port m_axis_valid: out pipe_reg<Bit, 1> reset resetn => 0;
+  port m_axis_data: out pipe_reg<UInt<32>, 1> reset resetn => 0;
+  // combinational formatting of incoming slave data
+  wire in_msb: Bit;
+  wire msb_eff: Bit;
+  wire lower_mod: UInt<24>;
+  wire ext: UInt<8>;
+  wire formatted: UInt<32>;
+
+  comb
+    // compute intermediates
+    in_msb = s_axis_data[23];
+    msb_eff = dfmt_type ? ~in_msb : in_msb;
+    lower_mod = { msb_eff, s_axis_data[22:0] };
+    ext = {8{msb_eff}};
+
+    if dfmt_enable
+      if dfmt_se
+        formatted = { ext, lower_mod };
+      else
+        formatted = { 8'd0, lower_mod };
+      end if
+    else
+      formatted = { 8'd0, s_axis_data };
+    end if
+  end comb
+
+  // ready/valid handshake and single registered output stage
+  default seq on clk rising;
+
+  seq
+    // Handle synchronous active-low reset for the registered outputs
+    if resetn == 0
+      m_axis_valid@1 <= 0;
+      m_axis_data@1 <= 0;
+    else
+      // stage empty: load if input valid
+      if not m_axis_valid
+        if s_axis_valid and ((not m_axis_valid) or m_axis_ready)
+          m_axis_data@1 <= formatted;
+          m_axis_valid@1 <= 1;
+        else
+          m_axis_valid@1 <= 0;
+        end if
+      else
+        // stage occupied
+        if m_axis_ready
+          // downstream accepting current
+          if s_axis_valid and ((not m_axis_valid) or m_axis_ready)
+            // simultaneous accept: new input replaces stage
+            m_axis_data@1 <= formatted;
+            m_axis_valid@1 <= 1;
+          else
+            // downstream took data and no new input: clear stage
+            m_axis_valid@1 <= 0;
+          end if
+        else
+          // downstream not ready: hold current values
+          m_axis_valid@1 <= 1;
+        end if
+      end if
+    end if
+  end seq
+
+  // combinational port assignment for s_axis_ready using the live m_axis_valid
+  comb
+    s_axis_ready = (not m_axis_valid) or m_axis_ready;
+  end comb
+
+end module axis_upscale

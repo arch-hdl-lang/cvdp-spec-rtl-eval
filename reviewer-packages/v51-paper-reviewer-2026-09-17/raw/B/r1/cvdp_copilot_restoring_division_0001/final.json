@@ -1,0 +1,412 @@
+{
+  "problem": "cvdp_copilot_restoring_division_0001",
+  "top_module": "restoring_division",
+  "passed": true,
+  "row": {
+    "problem": "cvdp_copilot_restoring_division_0001",
+    "top_module": "restoring_division",
+    "candidate": "runs/2026-09/gpt5-mini-cumulative-v51/runs/sv-symmetrized/run1/cvdp_copilot_restoring_division_0001/attempt_05/restoring_division.sv",
+    "archived_first_pass": "fail",
+    "archived_final": "pass",
+    "archived_passing_attempt": "2",
+    "arch_build_ok": "True",
+    "sim_result": "pass",
+    "wall_time_s": "13.0",
+    "sv_identical": "False",
+    "outcome_changed": "False",
+    "runtime": "osvb-docker",
+    "lane": "direct-verilog",
+    "seeds": "1,2,3,4,5",
+    "seed_results": "pass,pass,pass,pass,pass",
+    "draw_dependent": "False",
+    "first_pass_multiseed": "fail,fail,fail,fail,fail",
+    "final_multiseed": "pass,pass,pass,pass,pass",
+    "passing_attempt": 4,
+    "attempts": 4,
+    "artifact_followups": 0,
+    "initial_raw_artifact": "pass",
+    "initial_final_artifact": "pass",
+    "tokens_in": 138606,
+    "tokens_out": 31704,
+    "cache_write": null,
+    "cache_read": 1750016,
+    "wall_s": 502.3
+  },
+  "attempts": [
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 0,
+        "raw_check": "pass",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "pass",
+              "sha256": "0ac10d78fc9d449179ebcf4f1cb4f854cf272a2ac26c2672f21503e9b5748abc",
+              "wall_s": 0.019352708011865616
+            },
+            "cumulative_usage": {
+              "totalTokens": 223140,
+              "inputTokens": 215384,
+              "cachedInputTokens": 183168,
+              "outputTokens": 7756,
+              "reasoningOutputTokens": 4160
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_restoring_division_0001",
+      "top_module": "restoring_division",
+      "attempt": 1,
+      "kind": "first_pass",
+      "prompt_sha256": "c3d71b9dae890b1e582e275400fa60fbec2baf3db8f33b73f1170295577c1841",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0aed8-3ea6-7983-8ab0-c3a0d5c1d1e6"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 106.0,
+      "usage": {
+        "input_tokens": 32216,
+        "output_tokens": 7756,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 183168
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "command_execution",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "command_execution",
+        "command_execution"
+      ],
+      "n_tool_calls": 13,
+      "arch_advise_calls": 0,
+      "candidate_present": true,
+      "candidate_sha256": "0ac10d78fc9d449179ebcf4f1cb4f854cf272a2ac26c2672f21503e9b5748abc",
+      "gate": {
+        "status": "fail",
+        "seed_results": "fail,fail,fail,fail,fail",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 12.9
+      }
+    },
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 0,
+        "raw_check": "pass",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "pass",
+              "sha256": "a144485f9f8ea18b9233f26386aff21abd781eb91956ae01b19c6203568ea7ac",
+              "wall_s": 0.020311292028054595
+            },
+            "cumulative_usage": {
+              "totalTokens": 413931,
+              "inputTokens": 407762,
+              "cachedInputTokens": 379776,
+              "outputTokens": 6169,
+              "reasoningOutputTokens": 1792
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_restoring_division_0001",
+      "top_module": "restoring_division",
+      "attempt": 2,
+      "kind": "repair_1",
+      "prompt_sha256": "467e0117bcd5c5d5d880cb69ab219f216af894228036d50d20cef0306823c2a0",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0aeda-0f06-7de3-b873-80d508790e08"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 90.0,
+      "usage": {
+        "input_tokens": 27986,
+        "output_tokens": 6169,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 379776
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution"
+      ],
+      "n_tool_calls": 18,
+      "arch_advise_calls": 0,
+      "candidate_present": true,
+      "candidate_sha256": "a144485f9f8ea18b9233f26386aff21abd781eb91956ae01b19c6203568ea7ac",
+      "gate": {
+        "status": "fail",
+        "seed_results": "fail,fail,fail,fail,fail",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 13.0
+      }
+    },
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 0,
+        "raw_check": "pass",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "pass",
+              "sha256": "523a0ed24f03c0759eb7adc2e1c322fb84637d688f3adfe9a14050dbf6eabcbc",
+              "wall_s": 0.01940295798704028
+            },
+            "cumulative_usage": {
+              "totalTokens": 313629,
+              "inputTokens": 307040,
+              "cachedInputTokens": 283392,
+              "outputTokens": 6589,
+              "reasoningOutputTokens": 3904
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_restoring_division_0001",
+      "top_module": "restoring_division",
+      "attempt": 3,
+      "kind": "repair_2",
+      "prompt_sha256": "35c5b436811e824937c21161fc8758deef20f58f2b4d0b88c823cbb46c32a311",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0aedb-a14b-7092-8a25-2789e7781bf7"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 84.2,
+      "usage": {
+        "input_tokens": 23648,
+        "output_tokens": 6589,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 283392
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution"
+      ],
+      "n_tool_calls": 12,
+      "arch_advise_calls": 0,
+      "candidate_present": true,
+      "candidate_sha256": "523a0ed24f03c0759eb7adc2e1c322fb84637d688f3adfe9a14050dbf6eabcbc",
+      "gate": {
+        "status": "fail",
+        "seed_results": "fail,fail,fail,fail,fail",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 13.1
+      }
+    },
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 0,
+        "raw_check": "pass",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "pass",
+              "sha256": "544f9f1fe28f8a97f750d5374926ae8f51de803fa81f1ca53c5aa0e978865ea5",
+              "wall_s": 0.019878166960552335
+            },
+            "cumulative_usage": {
+              "totalTokens": 393419,
+              "inputTokens": 389104,
+              "cachedInputTokens": 361216,
+              "outputTokens": 4315,
+              "reasoningOutputTokens": 1600
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_restoring_division_0001",
+      "top_module": "restoring_division",
+      "attempt": 4,
+      "kind": "repair_3",
+      "prompt_sha256": "d5a81697d2178b844954ba15a84e8a16fde3c500fa856df22f59c848f6551a93",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0aedd-1db5-74c3-9fd8-7bee6ec77164"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 68.2,
+      "usage": {
+        "input_tokens": 27888,
+        "output_tokens": 4315,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 361216
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution"
+      ],
+      "n_tool_calls": 16,
+      "arch_advise_calls": 0,
+      "candidate_present": true,
+      "candidate_sha256": "544f9f1fe28f8a97f750d5374926ae8f51de803fa81f1ca53c5aa0e978865ea5",
+      "gate": {
+        "status": "fail",
+        "seed_results": "fail,fail,fail,fail,fail",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 13.0
+      }
+    },
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 0,
+        "raw_check": "pass",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "pass",
+              "sha256": "21bd7ba9a1509184b4ae4eaa07ea8a147bf7d5610c4b4e4a9eb4b647ad94e069",
+              "wall_s": 0.019865458132699132
+            },
+            "cumulative_usage": {
+              "totalTokens": 576207,
+              "inputTokens": 569332,
+              "cachedInputTokens": 542464,
+              "outputTokens": 6875,
+              "reasoningOutputTokens": 2880
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_restoring_division_0001",
+      "top_module": "restoring_division",
+      "attempt": 5,
+      "kind": "repair_4",
+      "prompt_sha256": "d5edc3828a20d4736c54b769b6d5e84b380d8e789afb9f34339ef64d82f3551d",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0aede-5ad3-7680-b0d5-c23994a6f647"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 88.5,
+      "usage": {
+        "input_tokens": 26868,
+        "output_tokens": 6875,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 542464
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution"
+      ],
+      "n_tool_calls": 21,
+      "arch_advise_calls": 0,
+      "candidate_present": true,
+      "candidate_sha256": "21bd7ba9a1509184b4ae4eaa07ea8a147bf7d5610c4b4e4a9eb4b647ad94e069",
+      "gate": {
+        "status": "pass",
+        "seed_results": "pass,pass,pass,pass,pass",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 13.4
+      }
+    }
+  ]
+}

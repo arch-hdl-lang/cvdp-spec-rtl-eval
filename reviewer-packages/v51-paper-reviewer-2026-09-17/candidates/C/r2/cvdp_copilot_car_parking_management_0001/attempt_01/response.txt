@@ -1,0 +1,1 @@
+Done — I implemented car_parking_system.arch using an ARCH fsm, included asynchronous reset, space/car counters sized via $clog2(TOTAL_SPACES+1), LED logic, and seven-segment decoders (MSB=A .. LSB=G) for tens/units of both available spaces and car count. Build-checked (arch check/build) and linted with Verilator; car_parking_system.sv was emitted.

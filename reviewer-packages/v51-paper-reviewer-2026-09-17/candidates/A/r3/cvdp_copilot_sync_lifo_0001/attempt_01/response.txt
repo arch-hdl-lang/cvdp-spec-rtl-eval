@@ -1,0 +1,5 @@
+I queried arch_advise with "sync_lifo lifo stack ram push pop" (feature=true); it returned prior similar candidates and confirmed typical push/pop and reset behaviors — I used that only as confirmation.
+
+I implemented the synchronous LIFO as ./sync_lifo.arch. Design notes: parameterizable DATA_WIDTH and ADDR_WIDTH (depth = 2^ADDR_WIDTH), synchronous active-high reset (named rst in the ARCH source), one-cycle registered data_out (pipe_reg with reset), stack pointer with ADDR_WIDTH+1 bits, Vec-based memory, safe width-aware comparisons via a typed depth_val, and correct handling of push, pop, simultaneous push+pop (returns old top, writes new data into that slot, depth unchanged), overflow/underflow leave state unchanged. The file compiled cleanly (arch check + arch build_and_lint produced sync_lifo.sv).
+
+[sync_lifo.arch saved in the workspace.]

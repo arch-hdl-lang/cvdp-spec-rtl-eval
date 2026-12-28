@@ -1,0 +1,150 @@
+{
+  "problem": "cvdp_copilot_perceptron_0001",
+  "top_module": "perceptron_gates",
+  "passed": true,
+  "row": {
+    "problem": "cvdp_copilot_perceptron_0001",
+    "top_module": "perceptron_gates",
+    "candidate": "runs/2026-09/gpt5-mini-cumulative-v51/runs/arch-noretrieval/run2/cvdp_copilot_perceptron_0001/attempt_01/perceptron_gates.arch",
+    "archived_first_pass": "pass",
+    "archived_final": "pass",
+    "archived_passing_attempt": "0",
+    "arch_build_ok": "True",
+    "sim_result": "pass",
+    "wall_time_s": "3.8",
+    "sv_identical": "False",
+    "outcome_changed": "False",
+    "runtime": "osvb-docker",
+    "lane": "arch",
+    "seeds": "1,2,3,4,5",
+    "seed_results": "pass,pass,pass,pass,pass",
+    "draw_dependent": "False",
+    "first_pass_multiseed": "pass,pass,pass,pass,pass",
+    "final_multiseed": "pass,pass,pass,pass,pass",
+    "passing_attempt": 0,
+    "attempts": 0,
+    "artifact_followups": 1,
+    "initial_raw_artifact": "missing",
+    "initial_final_artifact": "pass",
+    "tokens_in": 83261,
+    "tokens_out": 26778,
+    "cache_write": null,
+    "cache_read": 1504256,
+    "wall_s": 442.5
+  },
+  "attempts": [
+    {
+      "artifact_completion": {
+        "max_followups": 2,
+        "followups_used": 1,
+        "raw_check": "missing",
+        "final_check": "pass",
+        "turns": [
+          {
+            "turn": 0,
+            "check": {
+              "status": "missing",
+              "feedback": "Required file ./perceptron_gates.arch is missing. Save the complete implementation to that file.",
+              "wall_s": 0.0
+            },
+            "cumulative_usage": {
+              "totalTokens": 17065,
+              "inputTokens": 12670,
+              "cachedInputTokens": 4608,
+              "outputTokens": 4395,
+              "reasoningOutputTokens": 4352
+            }
+          },
+          {
+            "turn": 1,
+            "check": {
+              "status": "pass",
+              "sha256": "da94196699fb48bfdc3dc2f9d47c9c294fed77781d6e36e0f32f716110782eda",
+              "wall_s": 0.014359458116814494
+            },
+            "cumulative_usage": {
+              "totalTokens": 1614295,
+              "inputTokens": 1587517,
+              "cachedInputTokens": 1504256,
+              "outputTokens": 26778,
+              "reasoningOutputTokens": 12992
+            }
+          }
+        ]
+      },
+      "problem": "cvdp_copilot_perceptron_0001",
+      "top_module": "perceptron_gates",
+      "attempt": 1,
+      "kind": "first_pass",
+      "prompt_sha256": "c714bce7d1962fa26c578ffc3a8f52ec35fcf4cf384e1c5c3d38ca3b1e4e71ee",
+      "agent_timed_out": false,
+      "codex_rc": 0,
+      "init": {
+        "type": "thread.started",
+        "thread_id": "01a0afa9-57f5-7133-8680-0608fa8d33ea"
+      },
+      "num_turns": null,
+      "duration_ms": null,
+      "duration_api_ms": null,
+      "agent_wall_s": 438.3,
+      "usage": {
+        "input_tokens": 83261,
+        "output_tokens": 26778,
+        "cache_creation_input_tokens": null,
+        "cache_read_input_tokens": 1504256
+      },
+      "model_usage_models": [],
+      "tool_calls": [
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "file_change",
+        "file_change",
+        "command_execution",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "file_change",
+        "file_change",
+        "file_change",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "command_execution",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "file_change",
+        "command_execution",
+        "command_execution"
+      ],
+      "n_tool_calls": 39,
+      "arch_advise_calls": 0,
+      "candidate_present": true,
+      "candidate_sha256": "da94196699fb48bfdc3dc2f9d47c9c294fed77781d6e36e0f32f716110782eda",
+      "gate": {
+        "status": "pass",
+        "seed_results": "pass,pass,pass,pass,pass",
+        "seeds": "1,2,3,4,5",
+        "gate_wall_s": 4.2
+      }
+    }
+  ]
+}

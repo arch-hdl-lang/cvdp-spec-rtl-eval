@@ -1,0 +1,43 @@
+//! ---
+//! spec_md: doc/specs/sync_pos_neg_edge_detector.md
+//! tags: [edge-detect, sync, reset]
+//! ---
+//!
+//! Sync positive/negative edge detector: detects rising and falling edges
+//! on a glitch-free, debounced input and emits one-cycle pulses on each
+//! detection. Reset is asynchronous active-low (`i_rstb`).
+
+/// Synchronous positive & negative edge detector.
+///
+/// Samples the input each rising i_clk; asserts the corresponding
+/// output for one clock cycle when an edge is seen.
+module sync_pos_neg_edge_detector
+  //! Detect both rising and falling transitions on i_detection_signal.
+
+  port i_clk: in Clock<SysDomain>;
+  port i_rstb: in Reset<Async, Low>;
+  port i_detection_signal: in Bool;
+
+  port o_positive_edge_detected: out Bool;
+  port o_negative_edge_detected: out Bool;
+  
+  // All registers use the asynchronous active-low reset port i_rstb by default.
+  reg default: reset i_rstb => false;
+
+  // Holds the previous sampled value of i_detection_signal.
+  reg prev: Bool;
+
+  // Combinational one-cycle pulse outputs: true only when reset is inactive
+  // and the appropriate edge condition is observed between the current input
+  // and the stored previous sample.
+  let o_positive_edge_detected = i_rstb && (i_detection_signal && !prev);
+  let o_negative_edge_detected = i_rstb && (!i_detection_signal && prev);
+
+  // Sample input at rising clock edge; prev is cleared asynchronously by i_rstb.
+  default seq on i_clk rising;
+
+  seq
+    prev <= i_detection_signal;
+  end seq
+
+end module sync_pos_neg_edge_detector

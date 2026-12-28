@@ -1,0 +1,68 @@
+//! ---
+//! spec_md: doc/specs/nbit_swizzling.md
+//! tags: [swizzle, bit_reverse, combinational]
+//! ---
+//!
+//! nbit_swizzling: parameterized combinational bit-swizzle unit. Reverses
+//! bits at whole-stream, half, quarter, or eighth granularity depending on sel.
+
+/// nbit_swizzling — combinational selective bit-reversal.
+module nbit_swizzling
+  param DATA_WIDTH: const = 64 where DATA_WIDTH >= 16 and (DATA_WIDTH % 8) == 0;
+
+  // local derived sizes (compile-time)
+  local param HALF: const = DATA_WIDTH / 2;
+  local param QUARTER: const = DATA_WIDTH / 4;
+  local param EIGHTH: const = DATA_WIDTH / 8;
+
+  port data_in: in UInt<DATA_WIDTH>;
+  port sel:     in UInt<2>;
+  port data_out: out UInt<DATA_WIDTH>;
+
+  // Intermediate combinational net driven by a comb block.
+  wire out_w: UInt<DATA_WIDTH>;
+
+  comb
+    // Default: passthrough
+    match sel
+      0 =>
+        // reverse entire word
+        for i in 0..(DATA_WIDTH - 1)
+          out_w[i] = data_in[DATA_WIDTH - 1 - i];
+        end for
+
+      1 =>
+        // reverse each half independently
+        for s in 0..1
+          for j in 0..(HALF - 1)
+            out_w[s * HALF + j] = data_in[s * HALF + (HALF - 1 - j)];
+          end for
+        end for
+
+      2 =>
+        // reverse each quarter independently
+        for s in 0..3
+          for j in 0..(QUARTER - 1)
+            out_w[s * QUARTER + j] = data_in[s * QUARTER + (QUARTER - 1 - j)];
+          end for
+        end for
+
+      3 =>
+        // reverse each eighth independently
+        for s in 0..7
+          for j in 0..(EIGHTH - 1)
+            out_w[s * EIGHTH + j] = data_in[s * EIGHTH + (EIGHTH - 1 - j)];
+          end for
+        end for
+
+      _ =>
+        // safety: passthrough (shouldn't occur for a 2-bit sel)
+        for i in 0..(DATA_WIDTH - 1)
+          out_w[i] = data_in[i];
+        end for
+    end match
+  end comb
+
+  // Drive the output port combinationally from out_w
+  let data_out = out_w;
+end module nbit_swizzling

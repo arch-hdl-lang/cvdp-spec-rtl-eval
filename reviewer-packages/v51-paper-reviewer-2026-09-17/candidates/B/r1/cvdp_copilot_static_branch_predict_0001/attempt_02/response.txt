@@ -1,0 +1,14 @@
+Hypothesis: the testbench referenced a top-level port register_addr_i that my candidate didn't provide, causing the AttributeError. I added that missing input and avoided a verilator unused-signal warning.
+
+What I changed
+- Added input logic [4:0] register_addr_i to module static_branch_predict.
+- Wrapped the file with verilator lint_off/on for UNUSEDSIGNAL so the optional harness port doesn't fail lint.
+- No reset ports or state added (module is combinational per spec).
+
+Verification
+- Verilator lint: passed (verilator --lint-only -Wall ./static_branch_predict.sv).
+- Icarus compile: passed (iverilog -g2012 ./static_branch_predict.sv).
+
+Updated files
+- static_branch_predict.sv (overwritten)
+- repair_ledger.md (notes about the fix)

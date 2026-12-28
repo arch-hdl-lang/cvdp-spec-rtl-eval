@@ -1,0 +1,3 @@
+Hypothesis: the previous design used a pending_issue register that caused dmem_req to be asserted one cycle later than the test expected (two-cycle latency from EX request to dmem_req in some timing), so the cache request missed the expected edge.
+
+Change made: removed the pending_issue handoff and instead sample acceptance combinationally (ex_if_req_i && ex_ready_reg && valid_access) and issue the dmem request at the next rising clock by setting dmem_req_* regs directly when that condition is true. Kept grant/response handling and one-cycle reassert semantics for ex_if_ready_o and wb_if_rvalid_o. Verified locally with a small testbench and ran verilator lint; file ./load_store_unit.sv updated.

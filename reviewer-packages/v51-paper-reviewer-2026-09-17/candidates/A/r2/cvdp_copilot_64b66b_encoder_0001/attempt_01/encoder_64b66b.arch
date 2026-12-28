@@ -1,0 +1,32 @@
+//! ---
+//! spec_md: doc/specs/encoder_64b66b.md
+//! tags: [64b66b, encoder, serial]
+//! refs: []
+//! ---
+//!
+//! 64b/66b encoder implementing only the pure-data encoding path (control==0).
+/// 64b/66b encoder (pure-data encoding only).
+///
+/// Accepts a 64-bit data word and an 8-bit control mask. When control==8'b00000000
+/// the encoder outputs {2'b01, data}. Otherwise it outputs {2'b10, 64'd0}.
+module encoder_64b66b
+  //! Pure-data (control==0) path implemented; control octets map to zero payload.
+
+  port clk_in: in Clock<SysDomain>;
+  port rst_in: in Reset<Async, High>;
+  port encoder_data_in: in UInt<64>;
+  port encoder_control_in: in UInt<8>;
+  port encoder_data_out: out pipe_reg<UInt<66>, 1> reset rst_in => 0;
+
+  // Combinational encoded value: header plus 64-bit payload (zeroed when control present)
+  let header: UInt<2> = (encoder_control_in == 0) ? 2'b01 : 2'b10;
+  let payload: UInt<64> = (encoder_control_in == 0) ? encoder_data_in : 0;
+  let encoded: UInt<66> = {header, payload};
+
+  default seq on clk_in rising;
+
+  seq
+    // One-cycle latency: drive the registered output with the encoded value
+    encoder_data_out <= encoded;
+  end seq
+end module encoder_64b66b

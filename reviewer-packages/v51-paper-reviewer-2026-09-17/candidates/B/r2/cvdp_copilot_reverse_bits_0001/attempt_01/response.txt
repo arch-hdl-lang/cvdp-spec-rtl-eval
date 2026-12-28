@@ -1,0 +1,1 @@
+I implemented reverse_bits as a purely combinational SystemVerilog module using logic-typed ports and an always_comb loop that assigns num_out[31-i] = num_in[i] for i=0..31. This is synthesizable, clock-free, and clearly documents intent; I used an int loop index per style guidance. The file compiles with Verilator lint and Icarus (iverilog).

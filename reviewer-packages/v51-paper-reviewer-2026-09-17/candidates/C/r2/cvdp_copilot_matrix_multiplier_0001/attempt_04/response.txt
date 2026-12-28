@@ -1,0 +1,20 @@
+Hypothesis: feedback_03 showed iverilog failing with "Malformed statement" at a generated per-bit indexing expression. The root cause was the ARCH->SV emission of many narrow-width casts inside a per-bit assignment (expressions like ($clog2(...))'(r) and similar), which produced a fragile index expression that iverilog rejected.
+
+What I changed
+- Replaced the per-bit output loop with a single element slice assignment (start +: OUTPUT_DATA_WIDTH) so the index math is simpler and avoids per-bit cast-heavy expressions.
+- Removed local let declarations inside the comb body (ARCH disallows some let forms there) and avoided per-call resize/cast at the call site by passing loop indices directly.
+- Changed helper function parameter types to UInt<32> (dot_product and hi_index) so the compiler emits cleaner argument passing and avoids generating $clog2(...)'(...) casts at call sites.
+- Kept all indexing math typed and resized inside helper functions where needed so generated SV uses explicitly-sized temporaries.
+
+Reset/clock check
+- The spec requires a combinational block with no reset; the design is purely combinational and uses no reset or clock (matches spec).
+
+Verification
+- Updated ./matrix_multiplier.arch (overwrote candidate).
+- arch check and arch build succeed and the generated matrix_multiplier.sv compiles with iverilog for representative parameter sets (so the prior iverilog "Malformed statement" failure is resolved).
+- I updated repair_ledger.md with the diagnosis and the applied repair.
+
+Files changed: matrix_multiplier.arch, repair_ledger.md.
+
+Design notes (short)
+- The module computes each C[r,c] as an immediate combinational dot product of row r of A and column c of B, supports arbitrary compatible dimensions, uses unsigned arithmetic, and sizes outputs as required by the benchmark contract.

@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+import os,sys,json,time,fcntl,subprocess
+from pathlib import Path
+BASE=Path(__file__).resolve().parent
+home=Path(os.environ.get('ARCH_LEARN_HOME','/invalid')).resolve()
+if not home.is_relative_to(BASE) or 'arch-full' not in home.parts or home.name!='learn-home':
+ raise SystemExit('Lane A store routing missing or outside private experiment root')
+real=str(BASE/'stack/bin/arch')
+store=home/'.arch/learn';store.mkdir(parents=True,exist_ok=True)
+env=dict(os.environ,HOME=str(home),ARCH_NO_LEARN='0')
+args=sys.argv[1:]
+if not args:raise SystemExit('Missing ARCH command')
+if args[0] in ('learn-clear','learn-prune'):raise SystemExit('Store clearing/pruning is not allowed within a repetition')
+with (store/'.router.lock').open('a') as lock:
+ fcntl.flock(lock,fcntl.LOCK_EX)
+ if args[0]=='advise':
+  r=subprocess.run([real,'learn-index'],env=env,capture_output=True,text=True)
+  if r.returncode:sys.stderr.write(r.stderr);raise SystemExit(r.returncode)
+ r=subprocess.run([real,*args],env=env)
+ audit_path=Path(os.environ.get('ARCH_LEARN_AUDIT',str(home.parent/'store-audit.jsonl'))).resolve()
+ if not audit_path.is_relative_to(BASE): raise SystemExit('Audit path outside experiment')
+ with audit_path.open('a') as audit:
+  audit.write(json.dumps({'time':time.time(),'command':args,'returncode':r.returncode,'store':str(store),'worker_home':os.environ.get('HOME')})+'\n')
+ raise SystemExit(r.returncode)

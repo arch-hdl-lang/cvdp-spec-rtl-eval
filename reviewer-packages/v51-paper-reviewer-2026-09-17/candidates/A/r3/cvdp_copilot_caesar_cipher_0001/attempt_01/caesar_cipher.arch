@@ -1,0 +1,44 @@
+//! ---
+//! spec_md: doc/specs/caesar_cipher.md
+//! tags: [cipher, caesar, ascii]
+//! ---
+//!
+//! Combinational 8-bit ASCII Caesar cipher. Shifts letters in A-Z or a-z by a 4-bit
+//! key (0-15) modulo 26; non-alphabetic bytes pass through unchanged.
+
+/// Combinational Caesar cipher module.
+///
+/// Shifts uppercase A-Z and lowercase a-z by `key` (0-15) using ((c - base + key) % 26) + base.
+module caesar_cipher
+  port input_char: in UInt<8>;
+  port key: in UInt<4>;
+  port output_char: out UInt<8>;
+
+  // Detect ranges (ASCII codes): 'A'=65 .. 'Z'=90, 'a'=97 .. 'z'=122
+  let is_upper: Bool = (input_char >= 65) && (input_char <= 90);
+  let is_lower: Bool = (input_char >= 97) && (input_char <= 122);
+
+  // Uppercase path: compute position 0..25, add key, reduce mod 26, then add base
+  let pos_upper: UInt<9> = unsigned(input_char) - 65;
+  let sum_upper: UInt<9> = pos_upper +% unsigned(key).resize<9>();
+  let mod_upper: UInt<9> = sum_upper % 26;
+  let out_upper: UInt<8> = (mod_upper + 65).resize<8>();
+
+  // Lowercase path
+  let pos_lower: UInt<9> = unsigned(input_char) - 97;
+  let sum_lower: UInt<9> = pos_lower +% unsigned(key).resize<9>();
+  let mod_lower: UInt<9> = sum_lower % 26;
+  let out_lower: UInt<8> = (mod_lower + 97).resize<8>();
+
+  // Conditional combinational output assigned directly to the output port
+  comb
+    if is_upper
+      output_char = out_upper;
+    elsif is_lower
+      output_char = out_lower;
+    else
+      output_char = input_char;
+    end if
+  end comb
+
+end module caesar_cipher

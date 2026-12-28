@@ -1,0 +1,8 @@
+I implemented load_store_unit.arch as an FSM (IDLE → WAIT_GRANT → WAIT_RVALID). Key decisions:
+
+- Used an fsm to capture the request/grant/response sequencing.
+- All handshakes and externally-observed one-cycle latencies (dmem_req_*, ex_if_ready_o, wb_if_*) are modeled with pipe_reg<...,1> outputs and assigned in seq so signals appear one clock after acceptance/response as required.
+- Effective address is combinational (base +% offset). Alignment and byte-enable decode (4-bit BE) follow the spec: byte/halfword/word handling + misalignment detection; misaligned or unsupported types are ignored (request not accepted).
+- Stores clear request on dmem_gnt and complete there; loads wait for dmem_rvalid_i, then present wb_if_rdata_o/wb_if_rvalid_o one cycle later and reassert ex_if_ready_o one cycle later.
+
+I ran an advice query ("fsm dmem pipe_reg ex_if_ready dmem_req" with feature=true) before finalizing; it returned only nearby examples (no external constraint changes), so it did not change the implementation. The design built cleanly (arch build + Verilator lint passed).

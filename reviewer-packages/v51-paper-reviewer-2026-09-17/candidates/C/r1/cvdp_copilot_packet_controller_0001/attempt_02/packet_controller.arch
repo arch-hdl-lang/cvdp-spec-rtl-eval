@@ -1,0 +1,183 @@
+fsm packet_controller
+  // Ports
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+
+  port rx_valid_i: in Bool;
+  port rx_data_8_i: in UInt<8>;
+  port tx_done_tick_i: in Bool;
+
+  port tx_start_o: out Bool;
+  port tx_data_8_o: out UInt<8>;
+
+  // Internal registers and wires
+
+  // Receive buffer: 8 bytes
+  reg buffer: Vec<UInt<8>, 8> reset rst => 0;
+  reg rx_count_r: UInt<$clog2(9)> reset rst => 0; // 0..8
+
+  // Response buffer: 5 bytes (2-byte header, 2-byte result, 1-byte checksum)
+  reg resp_buf: Vec<UInt<8>, 5> reset rst => 0;
+  reg tx_index_r: UInt<3> reset rst => 0; // 0..4
+
+  // Output registers
+  reg tx_start_r: Bool reset rst => false;
+  reg tx_data_8_r: UInt<8> reset rst => 0;
+
+  // Convenience wires: header, operands, opcode, incoming checksum
+  wire in_header: UInt<16>;
+  wire in_num1: UInt<16>;
+  wire in_num2: UInt<16>;
+  wire in_opcode: UInt<8>;
+  // (no direct use of incoming checksum byte wire)
+  wire sum16: UInt<16>;
+  // Combinational helpers: compute result and outgoing checksum bytes
+  wire result_val: UInt<16>;
+  wire sum4_8: UInt<8>;
+  wire chk: UInt<8>;
+
+  // Default combinational assignments visible in every state
+  default
+    comb
+      // assemble multi-byte fields (big-endian: buffer[0] is MSB of header)
+      in_header = { buffer[0], buffer[1] };
+      in_num1   = { buffer[2], buffer[3] };
+      in_num2   = { buffer[4], buffer[5] };
+      in_opcode = buffer[6];
+
+      // compute sum of all 8 received bytes into a 16-bit accumulator
+      sum16 = 0;
+      for i in 0..7
+        sum16 = sum16 + buffer[i].zext<16>();
+      end for
+
+      // Expose outputs
+      tx_start_o = tx_start_r;
+      tx_data_8_o = tx_data_8_r;
+
+      // compute result (combinational) per opcode
+      unique match in_opcode
+        8'h00 => result_val = in_num1 +% in_num2;
+        8'h01 => result_val = in_num1 -% in_num2;
+        _      => result_val = 0;
+      end match
+
+      // checksum over header + result bytes
+      sum4_8 = 8'hAB +% 8'hCD +% result_val[15:8] +% result_val[7:0];
+      chk = 0 -% sum4_8;
+    end comb
+  end default
+
+  // FSM states and reset (uses module clock)
+  default seq on clk rising;
+
+  state [S_IDLE, S_GOT_8_BYTES, S_RECV_CHECKSUM, S_BUILD_RESPONSE, S_SEND_FIRST_BYTE, S_RESPONSE_READY]
+  default state S_IDLE;
+
+  state S_IDLE
+    seq
+      // Accept incoming bytes when rx_valid_i asserted (store up to 8)
+      if rx_valid_i
+        if rx_count_r < 8
+          buffer[rx_count_r] <= rx_data_8_i;
+          rx_count_r <= rx_count_r + 1;
+        end if
+      end if
+
+      // ensure outputs idle
+      tx_start_r <= false;
+    end seq
+
+    // transition to got-8 once we've sampled 8 bytes
+    -> S_GOT_8_BYTES when rx_count_r == 8;
+  end state S_IDLE
+
+    state S_GOT_8_BYTES
+      seq
+        // If header invalid, clear and prepare to return to IDLE
+        if in_header != 16'hBACD
+          rx_count_r <= 0;
+          for i in 0..7
+            buffer[i] <= 0;
+          end for
+        end if
+      end seq
+
+      // transitions: either proceed to checksum or back to idle on bad header
+      -> S_RECV_CHECKSUM when in_header == 16'hBACD;
+      -> S_IDLE when in_header != 16'hBACD;
+    end state S_GOT_8_BYTES
+
+    state S_RECV_CHECKSUM
+      seq
+        // On checksum failure, clear buffer and count
+        if sum16[7:0] != 0
+          rx_count_r <= 0;
+          for i in 0..7
+            buffer[i] <= 0;
+          end for
+        end if
+      end seq
+
+      -> S_BUILD_RESPONSE when sum16[7:0] == 0;
+      -> S_IDLE when sum16[7:0] != 0;
+    end state S_RECV_CHECKSUM
+
+    state S_BUILD_RESPONSE
+      seq
+        // Build response bytes (big-endian)
+        resp_buf[0] <= 8'hAB; // header high
+        resp_buf[1] <= 8'hCD; // header low
+        resp_buf[2] <= result_val[15:8];
+        resp_buf[3] <= result_val[7:0];
+
+        // Compute checksum byte so that sum(resp_buf[0..4]) % 256 == 0
+        resp_buf[4] <= chk;
+
+        // prepare to send
+        tx_index_r <= 0;
+        tx_data_8_r <= 8'hAB;
+        tx_start_r <= true;
+      end seq
+
+      -> S_SEND_FIRST_BYTE;
+    end state S_BUILD_RESPONSE
+
+    state S_SEND_FIRST_BYTE
+      seq
+        // On tx_done_tick_i advance the transmit index or finish
+        if tx_done_tick_i
+          if tx_index_r < 4
+            tx_index_r <= tx_index_r + 1;
+            tx_data_8_r <= resp_buf[tx_index_r + 1];
+          else
+            // finalize and clear
+            tx_start_r <= false;
+            rx_count_r <= 0;
+          end if
+        end if
+      end seq
+
+      -> S_RESPONSE_READY when tx_done_tick_i and tx_index_r < 4;
+      -> S_IDLE when tx_done_tick_i and tx_index_r >= 4;
+    end state S_SEND_FIRST_BYTE
+
+    state S_RESPONSE_READY
+      seq
+        if tx_done_tick_i
+          if tx_index_r < 4
+            tx_index_r <= tx_index_r + 1;
+            tx_data_8_r <= resp_buf[tx_index_r + 1];
+          else
+            tx_start_r <= false;
+            rx_count_r <= 0;
+          end if
+        end if
+      end seq
+
+      // stay in this state until we've seen the final tx_done_tick_i that brings us to index >= 4
+      -> S_RESPONSE_READY when not (tx_done_tick_i and tx_index_r >= 4);
+      -> S_IDLE when tx_done_tick_i and tx_index_r >= 4;
+    end state S_RESPONSE_READY
+
+end fsm packet_controller

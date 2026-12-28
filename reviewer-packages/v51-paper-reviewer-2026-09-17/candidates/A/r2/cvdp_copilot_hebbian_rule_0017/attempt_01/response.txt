@@ -1,0 +1,3 @@
+I implemented hebb_gates.arch (top-level module hebb_gates) and verified build + Verilator lint.
+
+Design notes: I implemented the Moore FSM as a registered-state module (explicit 4-bit numeric present_state/next_state outputs) with 11 numeric states (0..10). Inputs a/b and gate_select are latched in State_1; target (±1) is derived from the latched inputs and gate_select (AND/OR/NAND/NOR) during the selection path; deltas are computed and registered in State_7 and applied to weights/bias in State_8 (updates use wrapping arithmetic so 4-bit signed modular behavior is preserved). The module counts four samples per training batch (count register) and returns to State_0 on completion. Outputs w1, w2, bias, present_state, and next_state are driven from the internal registers.

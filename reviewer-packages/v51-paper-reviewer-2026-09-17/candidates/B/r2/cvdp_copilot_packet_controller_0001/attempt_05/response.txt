@@ -1,0 +1,15 @@
+Hypothesis: the failing tests and tool errors were caused by driving outputs in both the sequential reset block and in a combinational driver (mixing non-blocking and blocking assignments). Verilator flagged BLKANDNBLK errors; this could prevent correct tx_start_o behavior so the testbench never saw the transmitter handshake.
+
+What I changed
+- Removed direct sequential assignments to the output ports in the reset branch; outputs are driven only from the combinational tx-control signals.
+- Avoided assigning the same internal signals in both always_ff and always_comb (so no blocking/non-blocking conflicts).
+- Updated repair_ledger.md with this hypothesis, the change, and next steps.
+
+Reset behavior
+- Reset remains active-high asynchronous and still initializes FSM state, counters, and buffers to safe values (state = S_IDLE, rx_count = 0, resp_idx = 0). Outputs are driven combinationally from internal tx control so they are 0 in the idle state after reset.
+
+Files modified
+- Overwrote ./packet_controller.sv with the corrected implementation.
+- Appended the repair notes to ./repair_ledger.md.
+
+I ran Verilator lint (no fatal errors). The Icarus wrapper on this host didn't accept the same CLI, but the code was adjusted to eliminate the blocking/non-blocking conflict that Verilator reported; the harness should now observe tx_start_o asserting when a valid packet is processed.

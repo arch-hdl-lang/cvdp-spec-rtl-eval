@@ -1,0 +1,113 @@
+//! ---
+//! spec_md: doc/specs/cvdp_copilot_decode_firstbit.md
+//! tags: [firstbit, priority-encoder, pipeline]
+//! refs:
+//!   - "CVDP first-bit decoder spec"
+//! ---
+//!
+//! First-bit decoder: finds the index of the least-significant set bit in
+//! a parameterized input vector. Supports optional input/output registers and
+//! a configurable number of pipeline registers (PlRegs_g). Pads non-power-of-two
+//! widths to the next power-of-two internally.
+
+/// First-bit decoder top-level
+///
+/// Parameterized first-set-bit (LSB) index encoder with optional input/output
+/// registering and pipeline depth control (PlRegs_g).
+module cvdp_copilot_decode_firstbit
+  param InWidth_g: const = 32;
+  param InReg_g: const = 1;
+  param OutReg_g: const = 1;
+  param PlRegs_g: const = 1;
+
+  // Derived local params
+  local param BinBits_c: const = $clog2(InWidth_g);
+  local param PadWidth_c: const = 1 << BinBits_c;
+
+  port Clk: in Clock<SysDomain>;
+  port Rst: in Reset<Async, High>;
+
+  port In_Data: in UInt<InWidth_g>;
+  port In_Valid: in Bool;
+
+  port Out_FirstBit: out UInt<BinBits_c>;
+  port Out_Found: out Bool;
+  port Out_Valid: out Bool;
+
+  // Internal registers for optional input registering (always declared)
+  reg in_data_r: UInt<InWidth_g> reset Rst => 0;
+  reg in_valid_r: Bool reset Rst => 0;
+
+  // Sampled signals (combinational alias)
+  let sampled_data: UInt<InWidth_g> = InReg_g == 1 ? in_data_r : In_Data;
+  let sampled_valid: Bool = InReg_g == 1 ? in_valid_r : In_Valid;
+
+  // Pad to power-of-two width on the high side
+  let padded_data: UInt<PadWidth_c> = sampled_data.resize<PadWidth_c>();
+  let comb_found: Bool = padded_data != 0;
+
+  // Combinational search for lowest set bit using a simple runtime loop
+  wire comb_idx_w: UInt<BinBits_c>;
+  wire comb_found_w: Bool;
+  wire comb_valid_w: Bool;
+
+  comb
+    comb_idx_w = 0;
+    comb_found_w = false;
+    comb_valid_w = sampled_valid;
+
+    // scan LSB to MSB and capture first set bit
+    for i in 0..PadWidth_c-1
+      if (!comb_found_w && padded_data[i])
+        comb_idx_w = i.resize<BinBits_c>();
+        comb_found_w = true;
+      end if
+    end for
+  end comb
+
+  // Stage registers: vector of depth PlRegs_g
+  reg stage_idx: Vec<UInt<BinBits_c>, PlRegs_g> reset Rst => 0;
+  reg stage_found: Vec<Bool, PlRegs_g> reset Rst => 0;
+  reg stage_valid: Vec<Bool, PlRegs_g> reset Rst => 0;
+
+  // Capture first stage and propagate through remaining stages
+  seq on Clk rising
+    stage_idx[0] <= comb_idx_w;
+    stage_found[0] <= comb_found_w;
+    stage_valid[0] <= comb_valid_w;
+
+    for s in 1..PlRegs_g-1
+      stage_idx[s] <= stage_idx[s-1];
+      stage_found[s] <= stage_found[s-1];
+      stage_valid[s] <= stage_valid[s-1];
+    end for
+  end seq
+
+  // Last stage outputs (pipe signals)
+  let pipe_idx: UInt<BinBits_c> = stage_idx[PlRegs_g-1];
+  let pipe_found: Bool = stage_found[PlRegs_g-1];
+  let pipe_valid: Bool = stage_valid[PlRegs_g-1];
+
+  // Optional output registering
+  reg out_idx_r: UInt<BinBits_c> reset Rst => 0;
+  reg out_found_r: Bool reset Rst => 0;
+  reg out_valid_r: Bool reset Rst => 0;
+
+  seq on Clk rising
+    out_idx_r <= pipe_idx;
+    out_found_r <= pipe_found;
+    out_valid_r <= pipe_valid;
+  end seq
+
+  let Out_FirstBit = OutReg_g == 1 ? out_idx_r : pipe_idx;
+  let Out_Found = OutReg_g == 1 ? out_found_r : pipe_found;
+  let Out_Valid = OutReg_g == 1 ? out_valid_r : pipe_valid;
+
+  // Register input sampling logic (if enabled)
+  seq on Clk rising
+    in_data_r <= In_Data;
+    in_valid_r <= In_Valid;
+  end seq
+
+  // Reset default when Rst asserted is handled by reg reset clauses above.
+end module cvdp_copilot_decode_firstbit

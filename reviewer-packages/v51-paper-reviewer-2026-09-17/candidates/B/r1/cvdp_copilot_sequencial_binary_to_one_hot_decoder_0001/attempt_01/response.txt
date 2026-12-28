@@ -1,0 +1,7 @@
+I implemented the sequential, parameterized binary-to-one-hot decoder in ./binary_to_one_hot_decoder_sequential.sv.
+
+Design notes:
+- Parameters: BINARY_WIDTH (default 5) and OUTPUT_WIDTH (default 32).
+- Behavior: on posedge i_clk the module samples i_binary_in and updates o_one_hot_out (sequential register). Asynchronous active-low reset (i_rstb low) clears o_one_hot_out to all zeros.
+- Out-of-range indices produce all-zero output (guarded in the generation loop).
+- Verified with Verilator lint (--lint-only -Wall). Iverilog on this environment's wrapper failed during invocation (preprocessor wrapper), but the RTL is plain Verilog-2001 compatible and should compile on a standard Icarus Verilog toolchain.

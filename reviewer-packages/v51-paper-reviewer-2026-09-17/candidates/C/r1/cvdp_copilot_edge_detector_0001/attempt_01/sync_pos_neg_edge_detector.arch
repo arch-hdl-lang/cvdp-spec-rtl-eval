@@ -1,0 +1,29 @@
+/// sync_pos_neg_edge_detector.arch
+/// Detects synchronous positive and negative edges of a debounced, glitch-free input.
+/// Outputs pulse for one clock cycle when an edge is observed. Asynchronous active-low reset.
+module sync_pos_neg_edge_detector
+  port i_clk: in Clock<SysDomain>;
+  port i_rstb: in Reset<Async, Low>;
+  port i_detection_signal: in Bool;
+  port o_positive_edge_detected: out Bool;
+  port o_negative_edge_detected: out Bool;
+
+  // stored sampled history: prev_r holds the previous-sample, curr_r holds the
+  // most-recent sampled value. Both are asynchronously reset by i_rstb (low).
+  reg prev_r: Bool reset i_rstb => 0;
+  reg curr_r: Bool reset i_rstb => 0;
+
+  // combinational edge detection: when curr is 1 and prev was 0 it's a rising
+  // edge; when curr is 0 and prev was 1 it's a falling edge. These produce
+  // one-cycle pulses because prev_r <= curr_r is updated only on the clock.
+  comb
+    o_positive_edge_detected = curr_r && not prev_r;
+    o_negative_edge_detected = prev_r && not curr_r;
+  end comb
+
+  seq on i_clk rising
+    // sample input and shift the history register
+    curr_r <= i_detection_signal;
+    prev_r <= curr_r;
+  end seq
+end module sync_pos_neg_edge_detector

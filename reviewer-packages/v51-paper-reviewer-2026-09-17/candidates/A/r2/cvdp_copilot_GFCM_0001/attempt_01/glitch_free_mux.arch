@@ -1,0 +1,87 @@
+//! ---
+//! spec_md: doc/specs/glitch_free_mux.md
+//! tags: [clock-switch, glitch-free, sync]
+//! refs:
+//!   - "Glitch-free clock switching spec"
+//! ---
+//!
+//! Glitch-free clock multiplexer that switches between clk1 and clk2 under sel.
+/// Glitch-free clock switch.
+///
+/// Disables the currently active clock on its first positive edge after sel
+/// toggles, then enables the requested clock on its first positive edge.
+module glitch_free_mux
+  port clk1: in Clock<SysDomain>;
+  port clk2: in Clock<SysDomain>;
+  port sel: in UInt<1>;
+  port rst_n: in Reset<Async, Low>;
+  port clkout: out Bool;
+
+  // Enable registers for each source. Active-high enables that let the
+  // corresponding clock propagate to clkout. Both start disabled; after
+  // reset release the chosen clock is enabled on its first rising edge.
+  reg clk1_en: Bool reset rst_n => 0;
+  reg clk2_en: Bool reset rst_n => 0;
+
+  // Per-domain sampled view of sel to detect changes that occur between
+  // domain edges. Each is updated on that domain's rising edge and used to
+  // detect "sel changed since last edge" semantics required by the spec.
+  reg sel_s1: UInt<1> reset rst_n => 0;
+  reg sel_s2: UInt<1> reset rst_n => 0;
+
+  // Combinational glitch-free output: when a source is enabled its clock
+  // drives the output. When both disabled clkout stays low (and reset
+  // forces low).
+  let clkout_comb: Bool = (rst_n == 0) ? 0 : ((clk1 & clk1_en) || (clk2 & clk2_en));
+  let clkout = clkout_comb;
+
+  // Handle events on clk1 domain.
+  seq on clk1 rising
+    // If sel changed since the previous clk1 edge and clk1 currently
+    // drives the output, disable clk1 on this edge (first edge after sel).
+    if sel != sel_s1
+      if clk1_en == true && sel == 1
+        clk1_en <= false;
+      end if
+    end if
+
+    // If no source is enabled, enable the source that matches sel on its
+    // first rising edge after reset.
+    if clk1_en == false && clk2_en == false
+      if sel == 0
+        clk1_en <= true;
+      end if
+    else
+      // If clk2 has been disabled (switch in progress) and sel now asks
+      // for clk1, enable clk1 on this clk1 rising edge.
+      if clk2_en == false && sel == 0
+        clk1_en <= true;
+      end if
+    end if
+
+    // Update sampled sel for this domain.
+    sel_s1 <= sel;
+  end seq
+
+  // Handle events on clk2 domain.
+  seq on clk2 rising
+    if sel != sel_s2
+      if clk2_en == true && sel == 0
+        clk2_en <= false;
+      end if
+    end if
+
+    if clk1_en == false && clk2_en == false
+      if sel == 1
+        clk2_en <= true;
+      end if
+    else
+      if clk1_en == false && sel == 1
+        clk2_en <= true;
+      end if
+    end if
+
+    sel_s2 <= sel;
+  end seq
+
+end module glitch_free_mux

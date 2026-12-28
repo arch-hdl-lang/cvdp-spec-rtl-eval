@@ -1,0 +1,15 @@
+Hypothesis: the jitter pulse was never observed because the output had conflicting/unclear drivers and a linted-away consumer; multiple nonblocking assignments and an unused helper caused the pulse to be optimized out or mis-timed. Fix: drive jitter_detected from a single place (clear-by-default each clk, assert only when a completed interval deviates >1), remove conflicting assignments, and keep a harmless consumer of edge_count_r to avoid UNUSEDSIGNAL warnings.
+
+What I changed
+- Rewrote the clocked logic so jitter_detected has a single, deterministic driver (one-cycle pulse on detection).
+- Left reset behavior synchronous and unchanged; all regs (prev_system_clk, seen_first_edge, edge_count, edge_count_r, jitter_detected) are cleared by rst.
+- Added a benign consumer (_edge_count_r_used) reference in the default assignment to avoid a Verilator unused-signal warning.
+
+Files updated
+- clock_jitter_detection_module.arch (complete ARCH candidate)
+- repair_ledger.md (notes of hypotheses and fixes)
+
+Build/check
+- arch check/build and verilator lint now succeed locally.
+
+I saved the corrected ./clock_jitter_detection_module.arch.

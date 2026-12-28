@@ -1,0 +1,66 @@
+module clock_jitter_detection_module
+  param JITTER_THRESHOLD: const = 5;
+
+  port clk: in Clock<SysDomain>;
+  port system_clk: in Bool;
+  port rst: in Reset<Sync, High>;
+  port jitter_detected: out pipe_reg<Bool, 1> reset rst => false;
+
+  // Counter width: allow a few extra bits beyond the threshold to avoid overflow
+  local param CNT_W: const = $clog2(JITTER_THRESHOLD + 4);
+
+  // Registers / internal state
+  reg prev_system_clk: Bool reset rst => false;
+  reg seen_first_edge: Bool reset rst => false;
+  reg edge_count: UInt<CNT_W> reset rst => 0;
+  reg edge_count_r: UInt<CNT_W> reset rst => 0;
+
+  // Synchronous logic: sample system_clk, detect rising edges, count cycles
+  seq on clk rising
+    // default clear for single-cycle pulse output
+    jitter_detected <= false;
+
+    // sample previous system clock value for edge detection
+    prev_system_clk <= system_clk;
+
+    // Rising-edge detection (sampled on clk)
+    if (not prev_system_clk) and system_clk
+      // On first observed rising edge, establish baseline and start counting
+      if not seen_first_edge
+        seen_first_edge <= true;
+        edge_count <= 0;
+      else
+        // store the measured interval (cycles counted since last edge)
+        edge_count_r <= edge_count;
+
+        // Determine whether the measured interval deviates from threshold by > 1
+        // If so, assert the output directly for one cycle.
+        if edge_count.zext<32>() > (JITTER_THRESHOLD + 1) or edge_count.zext<32>() < (JITTER_THRESHOLD - 1)
+          jitter_detected <= true;
+        end if
+
+        // reset counter and begin measuring the next interval
+        edge_count <= 0;
+      end if
+    else
+      // No edge: increment the ongoing cycle counter
+      edge_count <= edge_count +% 1;
+    end if
+
+  end seq
+
+  // consume edge_count_r to avoid unused-signal lint in downstream tools
+  seq on clk rising
+    if edge_count_r != 0
+      seen_first_edge <= seen_first_edge;
+    end if
+  end seq
+
+
+  // Documentation comment: synchronous, active-high reset clears all state
+  /// On synchronous reset all internal counters and flags are cleared. The
+  /// first observed system_clk rising edge establishes the baseline interval;
+  /// subsequent completed intervals are compared to JITTER_THRESHOLD and
+  /// produce a one-cycle jitter_detected pulse when their absolute deviation
+  /// exceeds 1 clk cycle.
+end module clock_jitter_detection_module

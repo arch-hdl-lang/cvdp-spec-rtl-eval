@@ -1,0 +1,9 @@
+I've implemented axis_upscale.arch and verified it with arch check, arch build, and Verilator lint.
+
+Design decisions (brief):
+- Single registered output stage implemented with pipe_reg ports m_axis_valid and m_axis_data (1-cycle registered outputs).
+- Handshake: s_axis_ready = !m_axis_valid || m_axis_ready, allowing accept-while-forwarding in the same cycle; registers update synchronously (active-low resetn clears outputs and drops pending data).
+- Formatting: when dfmt_enable==0 the high byte is zero and s_axis_data is passed through. When enabled, bit23 may be inverted by dfmt_type before being copied to output bit23; if dfmt_se==1 that resulting bit is replicated into bits[31:24], otherwise those bits are zero.
+- All reset behavior is synchronous active-low as requested.
+
+The file axis_upscale.arch was written and compiled to axis_upscale.sv successfully.

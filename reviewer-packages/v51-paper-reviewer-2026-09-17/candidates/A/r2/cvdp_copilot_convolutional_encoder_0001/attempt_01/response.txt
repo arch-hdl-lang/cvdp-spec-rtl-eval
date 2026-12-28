@@ -1,0 +1,9 @@
+Done — I implemented and built a K=3 rate-1/2 convolutional encoder (g1=111, g2=101) as ./convolutional_encoder.arch and successfully ran arch build + Verilator lint.
+
+Design decisions (brief):
+- Top-level ARCH module convolutional_encoder with ports clk (Clock<SysDomain>), rst (Reset<Async, High>), data_in, and two registered outputs encoded_bit1/encoded_bit2 declared as pipe_reg<UInt<1>,1> so outputs are driven synchronously with a single-cycle output latency.
+- A 2-bit shift register (shift_r) holds the previous two input bits; outputs are computed as enc1 = data_in ^ shift_r[0] ^ shift_r[1] (g1=111) and enc2 = data_in ^ shift_r[1] (g2=101). shift_r updates each clock (new state = {shift_r[0], data_in}).
+- Reset is asynchronous, active-high, and clears the shift register and output pipe_regs.
+
+Tooling note:
+- I called arch_advise with query "convolutional encoder K=3 g1=111 g2=101" (feature=true); it returned a prior similar module which I used as a style/reference for port/reset conventions and doc comments. Then I used get_construct_syntax for module/seq, wrote the ARCH file, and ran arch_build_and_lint (Verilator lint passed).

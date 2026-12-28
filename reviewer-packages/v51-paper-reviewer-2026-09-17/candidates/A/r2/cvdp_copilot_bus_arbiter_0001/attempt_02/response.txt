@@ -1,0 +1,9 @@
+Hypothesis: the FSM was inserting a CLEAR cycle when transitioning from GRANT_2 back to GRANT_1 (after req2 deasserts while req1 remains asserted), but the tests expect GRANT_1 to be asserted immediately. I changed the GRANT_2 -> next_state logic to go directly to GRANT_1 when req1 is still asserted; otherwise go to CLEAR.
+
+I ran arch_advise query "arbiter fsm priority req2" (feature=true); it returned only local matches (no prior lessons that changed the fix), so I proceeded with the direct-transition repair.
+
+Files updated:
+- cvdp_copilot_bus_arbiter.arch — GRANT_2 branch now: if not req2 then if req1 -> GRANT_1 else -> CLEAR.
+- repair_ledger.md — documents observed failure, hypothesis, and the change tried.
+
+I rebuilt (arch check / arch build) successfully; the .sv was emitted.

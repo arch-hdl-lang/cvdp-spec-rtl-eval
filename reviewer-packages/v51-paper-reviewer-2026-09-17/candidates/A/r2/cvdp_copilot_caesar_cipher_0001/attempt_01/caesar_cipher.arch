@@ -1,0 +1,37 @@
+//! ---
+//! spec_md: doc/specs/caesar_cipher.md
+//! tags: [cipher, caesar, ascii]
+//! ---
+//!
+//! Combinational Caesar cipher: shifts ASCII alphabetic characters by a 4-bit key
+//! while preserving case; non-alphabetic characters pass through unchanged.
+
+/// Combinational Caesar cipher module.
+///
+/// Shifts uppercase A-Z and lowercase a-z by `key` modulo 26; other bytes unchanged.
+module caesar_cipher
+  port input_char: in UInt<8>;
+  port key: in UInt<4>;
+  port output_char: out UInt<8>;
+
+  // Detect ranges
+  let is_upper: Bool = (input_char >= 65) && (input_char <= 90);
+  let is_lower: Bool = (input_char >= 97) && (input_char <= 122);
+
+  // Uppercase path: narrow early to bound widths; use wrapping +% to avoid width growth
+  let offset_up5: UInt<5> = (input_char - 65).resize<5>();
+  let sum_up6: UInt<6> = offset_up5.resize<6>() +% key.resize<6>();
+  let wrapped_up5: UInt<5> = (sum_up6 >= 26) ? ( (sum_up6 - 26).resize<5>() ) : sum_up6.resize<5>();
+  let final_up8: UInt<8> = (wrapped_up5.resize<8>() + 65).resize<8>();
+
+  // Lowercase path
+  let offset_lo5: UInt<5> = (input_char - 97).resize<5>();
+  let sum_lo6: UInt<6> = offset_lo5.resize<6>() +% key.resize<6>();
+  let wrapped_lo5: UInt<5> = (sum_lo6 >= 26) ? ( (sum_lo6 - 26).resize<5>() ) : sum_lo6.resize<5>();
+  let final_lo8: UInt<8> = (wrapped_lo5.resize<8>() + 97).resize<8>();
+
+  // Select output: uppercase, then lowercase, else passthrough
+  let output_char = (is_upper) ? final_up8
+                     : (is_lower) ? final_lo8
+                     : input_char;
+end module caesar_cipher

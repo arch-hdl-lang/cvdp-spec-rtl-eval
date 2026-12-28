@@ -1,0 +1,3 @@
+I've written and checked ./moving_average.arch and built the SV.
+
+Design notes: synchronous (active-high) reset clears a 8-entry circular buffer (Vec), a 16-bit sum accumulator (enough for 8×4095=32760), a 3-bit pointer, and a 4-bit sample count (saturates at 8). On each clock the module subtracts the oldest sample, adds the new sample, writes the new sample into the buffer, advances the pointer, and updates the count. The output is the integer average floor(sum/8) computed as sum >> 3 (truncated to 12 bits).

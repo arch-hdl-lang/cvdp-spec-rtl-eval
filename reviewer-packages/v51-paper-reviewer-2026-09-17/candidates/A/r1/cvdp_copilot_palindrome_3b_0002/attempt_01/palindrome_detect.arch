@@ -1,0 +1,46 @@
+//! ---
+//! spec_md: doc/specs/palindrome_detect.md
+//! tags: [palindrome, stream, detector]
+//! ---
+//!
+//! 3-bit palindrome detector.
+//!
+/// Top-level palindrome detector for a 3-bit palindrome (N=3).
+/// Emits `palindrome_detected` when three consecutive stream bits form a palindrome
+/// (bit[t] == bit[t-2]). Synchronous reset (active-high) and clocked on rising edge.
+module palindrome_detect
+  param N: const = 3;
+
+  port clk: in Clock<SysDomain>;
+  port reset: in Bool; // synchronous active-high reset
+  port bit_stream: in Bool;
+  port palindrome_detected: out Bool;
+
+  // Use the default rising-edge clock for seq blocks in this module
+  default seq on clk rising;
+
+  // 3-stage shift register to hold the latest 3 samples
+  reg shift0: Bool; // newest bit (t)
+  reg shift1: Bool; // middle bit (t-1)
+  reg shift2: Bool; // oldest bit (t-2)
+
+  // Synchronous update of the shift register with active-high reset
+  seq
+    if reset
+      shift0 <= false;
+      shift1 <= false;
+      shift2 <= false;
+    else
+      shift2 <= shift1;
+      shift1 <= shift0;
+      shift0 <= bit_stream;
+    end if
+  end seq
+
+  // Palindrome condition for length 3: first == last
+  let palindrome: Bool = (shift0 == shift2);
+
+  // Drive the output combinationally from the registered history
+  let palindrome_detected = palindrome;
+
+end module palindrome_detect

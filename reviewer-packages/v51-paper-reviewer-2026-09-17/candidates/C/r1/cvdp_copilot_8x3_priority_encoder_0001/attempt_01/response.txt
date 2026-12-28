@@ -1,0 +1,1 @@
+I implemented a combinational ARCH module that checks bits 7→0 in priority order and assigns the corresponding 3-bit code; when no bit is set it returns 3'b000. The design compiles and the generated SystemVerilog linted cleanly.

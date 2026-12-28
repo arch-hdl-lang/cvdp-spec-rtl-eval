@@ -1,0 +1,12 @@
+Repair hypothesis: valid was being driven combinationally from pre-update state (valid = running && count_r==0), which made valid assert one clock early and caused the harness timing failures. Reset behavior matched the spec (rst is active-low asynchronous and all regs have async Low resets), so I did not change reset polarity/timing.
+
+What I changed
+- Replaced the combinational valid with a registered one-cycle pulse (reg valid_r) that is set in the seq block when the algorithm finishes (running && count_r == 0) and cleared otherwise.
+- Drive outputs from the quotient/remainder registers (q_r, rem_r) instead of from pre-update next_* combinational expressions so outputs and valid become stable together after the rising edge.
+- Left asynchronous active-low resets unchanged.
+
+Tooling / evidence
+- Ran arch_advise(feature=true, query="restoring division valid timing") — only local matches returned, no external fix lessons; the change was local design judgement.
+- Rewrote ./restoring_division.arch and ran arch build + lint (arch_build_and_lint). Build and Verilator lint passed and produced restoring_division.sv.
+
+Files changed: ./restoring_division.arch (overwritten with the corrected candidate).

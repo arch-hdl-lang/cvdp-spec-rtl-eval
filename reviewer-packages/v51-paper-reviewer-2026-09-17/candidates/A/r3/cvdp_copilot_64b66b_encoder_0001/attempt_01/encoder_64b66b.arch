@@ -1,0 +1,29 @@
+//! ---
+//! spec_md: doc/specs/encoder_64b66b.md
+//! tags: [64b66b, encoder, serial]
+//! refs: []
+//! ---
+//!
+//! Pure-data 64b/66b encoder: when encoder_control_in == 8'b00000000 the output is {2'b01, data};
+//! otherwise the output is {2'b10, 64'd0}.
+
+/// 64b/66b encoder (pure-data encoding only).
+module encoder_64b66b
+  port clk_in: in Clock<SysDomain>;
+  port rst_in: in Reset<Async>;
+  port encoder_data_in: in UInt<64>;
+  port encoder_control_in: in UInt<8>;
+  port encoder_data_out: out pipe_reg<UInt<66>, 1> reset rst_in => 0;
+
+  //! Pure-data path only. Sync header=2'b01 when control==0; otherwise 2'b10 and zeroed data.
+
+  default seq on clk_in rising;
+
+  let ctrl_zero: Bool = encoder_control_in == 0;
+  let top2: UInt<2> = ctrl_zero ? 1 : 2;
+  let encoded: UInt<66> = {top2, encoder_data_in};
+
+  seq
+    encoder_data_out <= encoded;
+  end seq
+end module encoder_64b66b

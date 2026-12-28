@@ -1,0 +1,72 @@
+//! ---
+//! spec_md: doc/specs/fibonacci_series.md
+//! tags: [fibonacci, sequence, overflow]
+//! ---
+//!
+//! 32-bit Fibonacci series generator with overflow detection and automatic restart.
+//!
+/// Generates a 32-bit Fibonacci sequence (F(0)=0, F(1)=1). Detects 33-bit overflow
+/// of the sum; when overflow is detected the design raises an overflow flag one
+/// cycle later to propagate the final Fibonacci value, then restarts the series.
+module fibonacci_series
+  //! Produces the canonical Fibonacci stream. Chosen as a simple sequential
+  //! generator with explicit overflow handling and asynchronous active-high reset.
+
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;                // active-high asynchronous reset
+
+  port fib_out: out UInt<32>;       // current Fibonacci output (F(n))
+  port overflow_flag: out Bool;     // asserted one cycle after overflow detection
+
+  // State registers (asynchronous active-high reset values)
+  reg regA: UInt<32> reset rst => 0;   // holds F(n-2)
+  reg regB: UInt<32> reset rst => 1;   // holds F(n-1)
+
+  // Control flags
+  reg overflow_pending: Bool reset rst => 0; // set when overflow detected (one-cycle delay)
+  reg restart_pending: Bool reset rst => 0;  // after overflow flag asserted, restart on next cycle
+  reg overflow_flag_r: Bool reset rst => 0;  // registered view of overflow_flag
+
+  // combinational helper: 33-bit sum to detect overflow (bit 32 = carry-out)
+  let next_sum: UInt<33> = regA.resize<33>() +% regB.resize<33>();
+
+  // Output semantics: expose the current Fibonacci value F(n).
+  // We choose to present F(n) as the value in regA (F(n-2)) sampled as the
+  // canonical stream starting 0,1,1,2,... with initial fib_out = 0 after reset.
+  let fib_out = regA;
+  let overflow_flag = overflow_flag_r;
+
+  default seq on clk rising;
+
+  seq
+    // restart_pending has highest priority: perform the automatic restart
+    if restart_pending
+      regA <= 0;
+      regB <= 1;
+      overflow_flag_r <= 0;
+      restart_pending <= 0;
+      overflow_pending <= 0;
+
+    // if an overflow was detected on the previous cycle, assert the reported flag
+    elsif overflow_pending
+      // propagate the final Fibonacci value on the output by NOT updating the
+      // regA/regB pair this cycle; instead assert the overflow flag and request
+      // a restart on the following cycle.
+      overflow_flag_r <= 1;
+      restart_pending <= 1;
+      overflow_pending <= 0;
+
+    else
+      // Normal generation path
+      if next_sum[32]
+        // overflow detected: arrange to assert overflow_flag next cycle while
+        // preserving regA/regB so the final value remains observable.
+        overflow_pending <= 1;
+      else
+        // shift and store next Fibonacci value (modular 32-bit arithmetic)
+        regA <= regB;
+        regB <= next_sum[31:0];
+      end if
+    end if
+  end seq
+end module fibonacci_series

@@ -1,0 +1,3 @@
+Saved ./cvdp_copilot_perf_counters.sv and verified with Verilator lint and Icarus compile.
+
+Design summary: async active-high reset; parameterizable CNT_W (default 8); counter increments on posedge clk when cpu_trig_i is high and wraps modulo 2**CNT_W; p_count_o presents the stored count only while sw_req_i is asserted (zero otherwise); on a clock edge with sw_req_i asserted the stored count is cleared, but a simultaneous cpu_trig_i on that same edge is recorded as count = 1 for the new window.

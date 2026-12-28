@@ -1,0 +1,13 @@
+Repair hypothesis: valid packets were being treated as invalid because the chained narrow-width casts/wrapping in the checksum expression produced incorrect intermediate sizing; therefore recv_sum8 was non-zero and no response started. Reset behavior matched the spec (asynchronous, active-high), so I did not change reset.
+
+What I changed:
+- Replaced the chained 8-bit wrapping arithmetic with explicit 16-bit intermediate sums for incoming checksum and for response checksum, then truncated to 8 bits before comparing or emitting. This follows the ARCH portability rule to compute arithmetic in named typed intermediates before slicing.
+- Kept the FSM and one-cycle tx_start pulse semantics (S_IDLE → S_CHECK → S_WAIT/SEND) but made checksum computation explicit and robust.
+
+Files updated:
+- packet_controller.arch (complete ARCH source; built successfully with arch build)
+- repair_ledger.md (logged diagnosis and fix)
+
+Build status: arch check / arch build succeeded locally and packet_controller.sv was regenerated.
+
+Design notes: async active-high reset preserved; FSM uses one-cycle tx_start pulses and preloads tx_data for subsequent bytes. The checksum fix ensures valid packets are accepted and responses sent; response header is 0xABCD and result uses add/sub per opcode with wrapping semantics.

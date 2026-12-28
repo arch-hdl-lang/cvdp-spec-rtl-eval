@@ -1,0 +1,152 @@
+[
+  {
+    "function": "load_jsonl",
+    "line": 39,
+    "end_line": 45
+  },
+  {
+    "function": "parse_env",
+    "line": 48,
+    "end_line": 56
+  },
+  {
+    "function": "cocotb_python",
+    "line": 59,
+    "end_line": 70
+  },
+  {
+    "function": "check_cocotb_version",
+    "line": 73,
+    "end_line": 92
+  },
+  {
+    "function": "normalize_runner_imports",
+    "line": 95,
+    "end_line": 132
+  },
+  {
+    "function": "preserve_shadowed_cocotb_tests",
+    "line": 135,
+    "end_line": 156
+  },
+  {
+    "function": "cocotb_test_timeout_ns",
+    "line": 159,
+    "end_line": 161
+  },
+  {
+    "function": "add_cocotb_test_timeouts",
+    "line": 164,
+    "end_line": 182
+  },
+  {
+    "function": "patch_binaryvalue_compat",
+    "line": 185,
+    "end_line": 238
+  },
+  {
+    "function": "input_ports_of",
+    "line": 258,
+    "end_line": 292
+  },
+  {
+    "function": "inject_input_init",
+    "line": 331,
+    "end_line": 380
+  },
+  {
+    "function": "inject_seed",
+    "line": 394,
+    "end_line": 414
+  },
+  {
+    "function": "patch_python_harness",
+    "line": 417,
+    "end_line": 463
+  },
+  {
+    "function": "patch_python_harness_osvb",
+    "line": 466,
+    "end_line": 489
+  },
+  {
+    "function": "run_with_process_group",
+    "line": 492,
+    "end_line": 519
+  },
+  {
+    "function": "prepare_runner_main",
+    "line": 522,
+    "end_line": 533
+  },
+  {
+    "function": "build_arch",
+    "line": 536,
+    "end_line": 545
+  },
+  {
+    "function": "strip_translate_off_regions",
+    "line": 548,
+    "end_line": 587
+  },
+  {
+    "function": "apply_sv_compatibility_shims",
+    "line": 590,
+    "end_line": 612
+  },
+  {
+    "function": "strip_unsupported_if_qualifiers",
+    "line": 615,
+    "end_line": 629
+  },
+  {
+    "function": "adapt_packed_array_reads",
+    "line": 632,
+    "end_line": 799
+  },
+  {
+    "function": "copy_sv_for_sim",
+    "line": 802,
+    "end_line": 807
+  },
+  {
+    "function": "candidate_path",
+    "line": 810,
+    "end_line": 812
+  },
+  {
+    "function": "verilog_source_basenames",
+    "line": 815,
+    "end_line": 821
+  },
+  {
+    "function": "copy_harness_and_rtl",
+    "line": 824,
+    "end_line": 858
+  },
+  {
+    "function": "capture_sim_logs",
+    "line": 861,
+    "end_line": 875
+  },
+  {
+    "function": "result_record",
+    "line": 878,
+    "end_line": 913
+  },
+  {
+    "function": "evaluate_one_osvb_docker",
+    "line": 916,
+    "end_line": 1007
+  },
+  {
+    "function": "evaluate_one",
+    "line": 1010,
+    "end_line": 1085
+  },
+  {
+    "function": "main",
+    "line": 1088,
+    "end_line": 1122
+  }
+]

@@ -1,0 +1,3 @@
+I've created ./reverse_bits.arch and built it successfully.
+
+Design notes: combinational module (no clocks/reset) that maps num_out to an explicit 32-entry concatenation of num_in bits so bit 0 becomes the MSB of num_out and bit 31 becomes the LSB. I ran arch_advise("reverse bits", feature=true) — it returned similar prior examples and confirmed a simple combinational, bit-select + concat implementation. arch build & Verilator lint passed.

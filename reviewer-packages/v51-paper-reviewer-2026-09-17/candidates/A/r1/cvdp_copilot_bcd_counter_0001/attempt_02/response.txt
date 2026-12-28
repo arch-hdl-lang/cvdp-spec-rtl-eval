@@ -1,0 +1,11 @@
+Repair hypothesis: the visible outputs were 1-cycle pipelined (pipe_reg) so after the internal regs rolled from 23:59:59 to 00:00:00 the outputs still showed the old digits for one more cycle; the test samples the visible ports expecting the post-roll values immediately. Fix: make outputs plain combinational ports driven by the internal registers (let ms_hr = ms_hr_r; etc.) so the port values reflect updated regs right after the clock edge. Also tightened the hour-roll logic (explicit handling when ms_hr==2 so ls_hr counts 0..3) and removed the redundant explicit rst branch inside the seq (reset is provided by reg reset clauses).
+
+What I changed
+- bcd_counter.arch: ports ms_hr/ls_hr/ms_min/ls_min/ms_sec/ls_sec now declared as out UInt<4> and driven with let bindings to internal regs; regs keep async active-high reset via `reset rst => 0`. Sequential increment logic updated to correctly wrap seconds→minutes→hours with a proper 24-hour rollover (23→00).
+- Created repair_ledger.md recording hypothesis, changes, and evidence.
+
+Tool/advise note
+- I ran arch_advise query "bcd counter" (feature=true); it only matched the local file and did not change the repair approach.
+- write_and_check and arch_build_and_lint completed successfully and generated bcd_counter.sv.
+
+Files updated: ./bcd_counter.arch, ./repair_ledger.md.

@@ -1,0 +1,3 @@
+Done — I implemented encoder_64b66b.arch and ensured arch check passes.
+
+Design notes: I implemented a simple one-cycle-latency encoder that prepends 2'b01 when encoder_control_in == 8'b00000000 and 2'b10 with a zero payload otherwise. The output is a 1-cycle pipe_reg with an active-high asynchronous reset that clears the output to zero.

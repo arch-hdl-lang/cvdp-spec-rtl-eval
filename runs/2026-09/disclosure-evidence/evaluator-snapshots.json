@@ -1,0 +1,142 @@
+[
+  {
+    "experiment": "codex-gpt55-numbered-feedback",
+    "version": 1,
+    "observed": "not recovered",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/codex-gpt55-numbered-feedback/protocol/code/scripts/evaluate_candidate.py",
+    "sha256": "7e0d13cdec725a0896cce845253515d49365e04ac57359b8c442b1d88fd62d31"
+  },
+  {
+    "experiment": "gpt5-mini-repin-preflight-v31",
+    "version": 31,
+    "observed": "2026-09-13T18:01:05-0700",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-repin-preflight-v31/evaluator/evaluate_candidate.py",
+    "sha256": "193ce0ad23da971df2056bf655a751573c9f9cc7ac6697fb28b139b7e208c0b2"
+  },
+  {
+    "experiment": "gpt5-mini-full-high-v32",
+    "version": 32,
+    "observed": "2026-09-13T18:13:34-0700",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-full-high-v32/evaluator/evaluate_candidate.py",
+    "sha256": "193ce0ad23da971df2056bf655a751573c9f9cc7ac6697fb28b139b7e208c0b2"
+  },
+  {
+    "experiment": "deepseek-initial-evaluator-replay-v33",
+    "version": 33,
+    "observed": "not recovered",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-initial-evaluator-replay-v33/evaluator/evaluate_candidate.py",
+    "sha256": "193ce0ad23da971df2056bf655a751573c9f9cc7ac6697fb28b139b7e208c0b2"
+  },
+  {
+    "experiment": "packed-array-adapter-v34",
+    "version": 34,
+    "observed": "not recovered",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/packed-array-adapter-v34/evaluator/evaluate_candidate.py",
+    "sha256": "4c49869784b553f1654d5a24cadba81f8342091595e0645086e4ccee11b70de9"
+  },
+  {
+    "experiment": "deepseek-repair-evaluator-replay-v35",
+    "version": 35,
+    "observed": "not recovered",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/deepseek-repair-evaluator-replay-v35/evaluator/evaluate_candidate.py",
+    "sha256": "193ce0ad23da971df2056bf655a751573c9f9cc7ac6697fb28b139b7e208c0b2"
+  },
+  {
+    "experiment": "gpt5-mini-perceptron-no-patch-v39",
+    "version": 39,
+    "observed": "2026-09-14T11:14:37-0700",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-perceptron-no-patch-v39/evaluator/evaluate_candidate.py",
+    "sha256": "193ce0ad23da971df2056bf655a751573c9f9cc7ac6697fb28b139b7e208c0b2"
+  },
+  {
+    "experiment": "gpt5-mini-A-high-no-patch-v40",
+    "version": 40,
+    "observed": "2026-09-14T11:36:34-0700",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-A-high-no-patch-v40/evaluator/evaluate_candidate.py",
+    "sha256": "193ce0ad23da971df2056bf655a751573c9f9cc7ac6697fb28b139b7e208c0b2"
+  },
+  {
+    "experiment": "gpt5-mini-restoring-reset-abc-v46",
+    "version": 46,
+    "observed": "2026-09-15T08:00:20-0700",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-restoring-reset-abc-v46/evaluator/evaluate_candidate.py",
+    "sha256": "193ce0ad23da971df2056bf655a751573c9f9cc7ac6697fb28b139b7e208c0b2"
+  },
+  {
+    "experiment": "gpt5-mini-restoring-reset-concat-A-v47",
+    "version": 47,
+    "observed": "2026-09-15T08:53:08-0700",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-restoring-reset-concat-A-v47/evaluator/evaluate_candidate.py",
+    "sha256": "193ce0ad23da971df2056bf655a751573c9f9cc7ac6697fb28b139b7e208c0b2"
+  },
+  {
+    "experiment": "gpt5-mini-restoring-reset-parser-A-v48",
+    "version": 48,
+    "observed": "2026-09-15T11:59:04-0700",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-restoring-reset-parser-A-v48/evaluator/evaluate_candidate.py",
+    "sha256": "193ce0ad23da971df2056bf655a751573c9f9cc7ac6697fb28b139b7e208c0b2"
+  },
+  {
+    "experiment": "gpt5-mini-restoring-v48-lockfix-A-v49",
+    "version": 49,
+    "observed": "2026-09-15T14:50:14-0700",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-restoring-v48-lockfix-A-v49/evaluator/evaluate_candidate.py",
+    "sha256": "193ce0ad23da971df2056bf655a751573c9f9cc7ac6697fb28b139b7e208c0b2"
+  },
+  {
+    "experiment": "gpt5-mini-artifact-pilot-v50",
+    "version": 50,
+    "observed": "2026-09-15T22:22:05-0700",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-artifact-pilot-v50/evaluator/evaluate_candidate.py",
+    "sha256": "193ce0ad23da971df2056bf655a751573c9f9cc7ac6697fb28b139b7e208c0b2"
+  },
+  {
+    "experiment": "gpt5-mini-full-artifact-check-v50",
+    "version": 50,
+    "observed": "2026-09-15T22:56:20-0700",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/gpt5-mini-full-artifact-check-v50/evaluator/evaluate_candidate.py",
+    "sha256": "193ce0ad23da971df2056bf655a751573c9f9cc7ac6697fb28b139b7e208c0b2"
+  },
+  {
+    "experiment": "matrix-zext-retest-v50",
+    "version": 50,
+    "observed": "not recovered",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/matrix-zext-retest-v50/evaluator/evaluate_candidate.py",
+    "sha256": "acf405018d38b3b349d61ee572f5d94df0047989ffbf68c046d7c797ad6c9faf"
+  },
+  {
+    "experiment": "prbs-A-r2-compound-adapter-retest-v50",
+    "version": 50,
+    "observed": "not recovered",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/prbs-A-r2-compound-adapter-retest-v50/evaluator/evaluate_candidate.py",
+    "sha256": "1ddff1a03c071e7077f21da47c07e460da4dadec7edbe4181d297f7b93de74cd"
+  },
+  {
+    "experiment": "qam-function-adapter-retest-v50",
+    "version": 50,
+    "observed": "not recovered",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/qam-function-adapter-retest-v50/evaluator/evaluate_candidate.py",
+    "sha256": "acf405018d38b3b349d61ee572f5d94df0047989ffbf68c046d7c797ad6c9faf"
+  },
+  {
+    "experiment": "v50-A-adder-feedback-diagnostic",
+    "version": 50,
+    "observed": "not recovered",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/v50-A-adder-feedback-diagnostic/evaluator/evaluate_candidate.py",
+    "sha256": "0f0454aa2ae5d0513e3fbbaa12bb713b01ffe6464c1666d3e63ff8c142626d79"
+  },
+  {
+    "experiment": "v50-C-tooling-diagnostic",
+    "version": 50,
+    "observed": "not recovered",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs/2026-09/v50-C-tooling-diagnostic/evaluator/evaluate_candidate.py",
+    "sha256": "acf405018d38b3b349d61ee572f5d94df0047989ffbf68c046d7c797ad6c9faf"
+  },
+  {
+    "experiment": "gpt5-mini-cumulative-v51",
+    "version": 51,
+    "observed": "2026-09-17T00:58:04-0700",
+    "path": "/Users/shuqingzhao/github/cvdp-v51-codex/runs/2026-09/gpt5-mini-cumulative-v51/evaluator/evaluate_candidate.py",
+    "sha256": "73392f9c6f86d675bdfe239d1a56b8beeb0fb79e82620ac13b9833b7077fe765"
+  }
+]

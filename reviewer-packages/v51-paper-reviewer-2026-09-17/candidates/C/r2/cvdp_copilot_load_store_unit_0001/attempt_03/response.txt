@@ -1,0 +1,14 @@
+Hypothesis: the previous design relied on mixed @1/pipe_reg scheduling and direct port assignments which led to inconsistent next-cycle vs same-cycle updates in generated SV; the evaluator saw the dmem request timing different than expected. I fixed the timing by making the one-cycle latencies explicit with internal registers.
+
+What I changed
+- Added internal ex_ready_r and dmem_req_r registers and drive the exported ports from those registers.
+- On acceptance: latch request fields and set issue_req_r; update ex_ready_r so the external ready changes one cycle later.
+- In SEND_REQ: explicitly set dmem_req_r <= issue_req_r so dmem_* ports present the request one cycle after acceptance.
+- AFTER_GNT / WAIT_RVALID clear dmem_req_r and restore ex_ready_r per the spec; wb outputs still follow the one-cycle latency rule.
+
+Sanity checks
+- arch check/load_store_unit.arch: OK
+- arch build -o load_store_unit.sv load_store_unit.arch: OK
+- verilator --lint-only -Wall load_store_unit.sv: no errors
+
+I updated repair_ledger.md with the hypothesis and changes.

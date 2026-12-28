@@ -1,0 +1,34 @@
+//! ---
+//! spec_md: doc/specs/binary_to_one_hot_decoder_sequential.md
+//! tags: [decoder, onehot, sequential]
+//! ---
+//!
+//! Sequential binary-to-one-hot decoder. Samples i_binary_in on the rising
+//! edge of i_clk and updates a registered one-hot output vector on the same
+//! rising edge. Active-low asynchronous reset clears the output to zeros.
+
+/// Sequential binary-to_one_hot decoder.
+module binary_to_one_hot_decoder_sequential
+  param BINARY_WIDTH: const = 5;
+  param OUTPUT_WIDTH: const = 32;
+
+  //! Samples on rising i_clk; async active-low reset (i_rstb) clears output.
+  port i_clk: in Clock<SysDomain>;
+  port i_rstb: in Reset<Async, Low>;
+  port i_binary_in: in UInt<BINARY_WIDTH>;
+  port o_one_hot_out: out pipe_reg<UInt<OUTPUT_WIDTH>, 1> reset i_rstb => 0;
+
+  // internal combinational one-hot generation
+  // produce a one-hot with bit i_binary_in set when in-range, else zero
+  let base_one: UInt<OUTPUT_WIDTH> = 1.resize<OUTPUT_WIDTH>();
+  let idx_wide: UInt<OUTPUT_WIDTH> = i_binary_in.resize<OUTPUT_WIDTH>();
+  let one_hot_val: UInt<OUTPUT_WIDTH> =
+    (idx_wide < OUTPUT_WIDTH) ? (base_one << idx_wide) : 0;
+
+  default seq on i_clk rising;
+
+  seq
+    // sample input & update registered output on the same rising edge
+    o_one_hot_out <= one_hot_val;
+  end seq
+end module binary_to_one_hot_decoder_sequential

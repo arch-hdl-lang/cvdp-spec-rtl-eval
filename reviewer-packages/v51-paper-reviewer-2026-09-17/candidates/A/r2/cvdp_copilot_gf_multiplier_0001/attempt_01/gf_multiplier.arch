@@ -1,0 +1,51 @@
+//! ---
+//! spec_md: doc/specs/gf_multiplier.md
+//! tags: [gf, finite-field, combinational]
+//! ---
+//!
+//! 4-bit GF(2^4) multiplier using irreducible polynomial x^4 + x + 1 (0b10011).
+//! Combinational, produces result whenever inputs change.
+
+/// 4-bit GF(2^4) multiplier using irreducible polynomial x^4 + x + 1.
+///
+/// Computes result = A * B in GF(2^4) with polynomial reduction; combinational.
+module gf_multiplier
+  port A: in UInt<4>;
+  port B: in UInt<4>;
+  port result: out UInt<4>;
+
+  // initial multiplicand and running result
+  let m0: UInt<4> = A;
+  let r0: UInt<4> = 0;
+
+  // iteration 0 (LSB)
+  let mask0: UInt<4> = {4{unsigned(B[0])}};
+  let r1: UInt<4> = r0 ^ (m0 & mask0);
+  let m0_5: UInt<5> = {m0, 0};
+  let m0_5_mask: UInt<5> = {5{unsigned(m0_5[4])}};
+  let m0_5_red: UInt<5> = m0_5 ^ (0b10011 & m0_5_mask);
+  let m1: UInt<4> = m0_5_red[3:0];
+
+  // iteration 1
+  let mask1: UInt<4> = {4{unsigned(B[1])}};
+  let r2: UInt<4> = r1 ^ (m1 & mask1);
+  let m1_5: UInt<5> = {m1, 0};
+  let m1_5_mask: UInt<5> = {5{unsigned(m1_5[4])}};
+  let m1_5_red: UInt<5> = m1_5 ^ (0b10011 & m1_5_mask);
+  let m2: UInt<4> = m1_5_red[3:0];
+
+  // iteration 2
+  let mask2: UInt<4> = {4{unsigned(B[2])}};
+  let r3: UInt<4> = r2 ^ (m2 & mask2);
+  let m2_5: UInt<5> = {m2, 0};
+  let m2_5_mask: UInt<5> = {5{unsigned(m2_5[4])}};
+  let m2_5_red: UInt<5> = m2_5 ^ (0b10011 & m2_5_mask);
+  let m3: UInt<4> = m2_5_red[3:0];
+
+  // iteration 3 (MSB)
+  let mask3: UInt<4> = {4{unsigned(B[3])}};
+  let r4: UInt<4> = r3 ^ (m3 & mask3);
+
+  // final result
+  let result = r4;
+end module gf_multiplier

@@ -1,0 +1,3 @@
+Repair hypothesis: the interval count was off-by-one versus the test harness (I used exclusive counting). I changed the measured interval to be inclusive: measured_interval = edge_count + 1, and use that for comparison and for edge_count_r. Reset remains synchronous and clears state; jitter_detected is a one-cycle pulse asserted when measured_interval is outside [JITTER_THRESHOLD-1, JITTER_THRESHOLD+1]. I also added repair_ledger.md recording the change.
+
+I updated ./clock_jitter_detection_module.sv accordingly and verified with Verilator lint.

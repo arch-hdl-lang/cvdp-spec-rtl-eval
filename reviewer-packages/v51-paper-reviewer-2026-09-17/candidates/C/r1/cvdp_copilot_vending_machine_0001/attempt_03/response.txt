@@ -1,0 +1,7 @@
+Repair hypothesis: the DISPENSING/RETURN_CHANGE path produced spurious change pulses when payment was insufficient because pending_change was computed with wrapping subtraction (-%), causing a nonzero wrapped value when coins_accum < price_r. That made the FSM think change existed and pulse return_change/dispense incorrectly (observed in feedback_02).
+
+Reset check: rst is asynchronous active-high in the design (port Reset<Async, High> and reg ... reset rst => ...). That matches the specification, so I did not change reset behavior.
+
+Fix implemented: compute pending_change only when coins_accum >= price_r and use non-wrapping subtraction, otherwise set pending_change to 0. This avoids wrap-around creating a false nonzero change. I updated vending_machine.arch accordingly and recorded the diagnosis and change in repair_ledger.md.
+
+Verification: arch check reports OK and arch build produced vending_machine.sv (verilator lint produced an unrelated sync/async warning about rst in generated assertions). Please run the black-box evaluator; if it still fails I'll iterate further.

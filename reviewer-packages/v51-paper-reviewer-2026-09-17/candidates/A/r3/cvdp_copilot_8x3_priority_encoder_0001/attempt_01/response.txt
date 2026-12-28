@@ -1,0 +1,8 @@
+Done. I queried arch_advise for "priority encoder" (feature search) before coding; it returned prior similar entries but did not change the implementation approach.
+
+Design decisions:
+- Combinational module (no clock/reset) so output updates immediately.
+- Small helper function highest_index(i: UInt<8>) -> UInt<3> performs MSB-first priority check using a chained ternary expression for simple, Icarus-friendly synthesis.
+- Output defaults to 3'b000 when no input bits are set.
+
+The ARCH source is saved as ./priority_encoder_8x3.arch and builds cleanly to priority_encoder_8x3.sv.

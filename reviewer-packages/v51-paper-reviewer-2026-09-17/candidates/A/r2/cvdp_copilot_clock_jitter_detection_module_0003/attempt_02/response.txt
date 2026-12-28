@@ -1,0 +1,16 @@
+Hypothesis: the original failed because the compiler split the port pipe_reg output into a separate sequential process, creating a timing/race that prevented the one-cycle pulse from appearing at the harness-expected cycle. I also noticed the code stored the new interval before doing the comparison (ordering mismatch with the spec saying the previous interval is compared).
+
+What I changed
+- Replaced the pipe_reg output with a plain out Bool wired to an internal reg (jitter_reg) so the pulse register is driven directly by the module's sequential logic (avoid a compiler-generated separate pipe process).
+- Adjusted the compare order: on a rising system_clk, compare the previously stored interval (edge_count_r) to JITTER_THRESHOLD (tolerance ±1), then capture the newly completed interval into edge_count_r and reset the cycle counter.
+- Kept synchronous active-high reset (rst) and ensured all state is cleared on reset.
+
+Build status
+- arch build completed successfully (wrote clock_jitter_detection_module.sv).
+- I ran a small local Icarus simulation that shows a one-cycle jitter pulse when an out-of-tolerance interval is injected.
+
+Files updated
+- clock_jitter_detection_module.arch (overwritten)
+- repair_ledger.md (added notes of hypothesis and attempted fixes)
+
+If you want, I can run the canonical arch build-and-lint or iterate further if the black-box harness still fails.

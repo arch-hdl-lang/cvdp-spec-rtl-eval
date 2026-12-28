@@ -1,0 +1,1 @@
+I implemented a simple 64b/66b encoder in encoder_64b66b.sv. It uses an async active-high reset, registers the 66-bit output with one-cycle latency, and selects {2'b01, data} when encoder_control_in == 8'b00000000; otherwise it outputs {2'b10, 64'h0}. The file compiles with iverilog and passes verilator --lint-only.

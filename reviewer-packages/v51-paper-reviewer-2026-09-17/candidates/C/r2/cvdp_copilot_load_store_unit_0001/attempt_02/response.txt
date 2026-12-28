@@ -1,0 +1,5 @@
+Hypothesis: the original design drove the dmem_* outputs in the same cycle the EX request was accepted, but the spec requires those signals to appear one cycle later and to be cleared one cycle after grant. That mismatch caused the harness to observe stale/incorrect dmem_req_o and dmem_req_addr_o timing.
+
+Change made: added an internal issue_req_r flag and drove the dmem_* outputs from issue_req_r plus the latched req_* registers so the outward request signals appear one cycle after acceptance and drop one cycle after grant. Kept the FSM and read-pack logic; preserved asynchronous active-low reset semantics.
+
+Status: arch check/build succeed (load_store_unit.sv produced) and verilator lint passes. Files updated: load_store_unit.arch, repair_ledger.md.

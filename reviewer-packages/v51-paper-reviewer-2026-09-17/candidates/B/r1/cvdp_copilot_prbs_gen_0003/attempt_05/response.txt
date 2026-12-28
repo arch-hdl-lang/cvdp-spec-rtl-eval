@@ -1,0 +1,7 @@
+Repair hypothesis: the generator/checker was packing generated bits MSB-first into data_out while the testbench expects the first-generated PRBS bit at data_out[0] (index 0). The reset behavior matched the spec (synchronous active‑high, registers and data_out initialized to all ones), so I did not change reset.
+
+Change made: swapped the internal packing and input mapping so compute_prbs_steps() records the first-generated bit at gen[0] and compares incoming bits as in_vec[j] (index 0 = first step). In checker mode the LFSR is shifted with the received bits to stay synchronized; in generator mode the LFSR advances by the generated feedback bits. Updated file: ./cvdp_prbs_gen.sv (overwritten).
+
+Local checks: verilator --lint-only passed and iverilog -g2012 compiles the module successfully.
+
+Design decisions: synchronous active-high reset to all ones; feedback computed as MSB xor tap and inserted at MSB; output vector index 0 corresponds to the earliest-generated bit to match the testbench ordering.

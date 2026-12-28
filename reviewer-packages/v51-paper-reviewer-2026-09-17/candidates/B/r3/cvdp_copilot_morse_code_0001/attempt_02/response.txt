@@ -1,0 +1,7 @@
+Hypothesis: two letter encodings used the wrong bit orientation (N and U) so the right‑aligned binary patterns didn't match the spec (tests expected N = 2 (0b10) and U = 1 (0b001) but the file produced 0b1 and 0b10). Reset check: module is purely combinational and has no reset input (spec allows no reset), so reset handling is correct.
+
+Repair made: swapped the two constants to match the spec table (N -> 10'b0000000010, U -> 10'b0000000001). I updated repair_ledger.md to record the change.
+
+Verification: verilator --lint-only ran cleanly and iverilog -g2012 compiles the file successfully.
+
+Design notes: outputs are combinational (always_comb) and morse_out is right-aligned within 10 bits; unsupported inputs default to zero length and zero code.

@@ -1,0 +1,73 @@
+//! ---
+//! spec_md: doc/specs/qam16_mapper_interpolated.md
+//! tags: [qam16, mapper, interpolation]
+//! ---
+//!
+//! QAM16 mapper with pairwise interpolation. Maps N 4-bit symbols (MSB->I, LSB->Q)
+//! into signed OUT_WIDTH-bit samples and inserts interpolated samples between every
+//! pair (mean of the two samples). Combinational, no clock or reset.
+
+/// QAM16 mapper with interpolated samples (combinational).
+module qam16_mapper_interpolated
+  param N: const = 4;
+  param IN_WIDTH: const = 4;
+  param OUT_WIDTH: const = 3;
+
+  port bits: in UInt<N * IN_WIDTH>;
+
+  local param PAIRS: const = N / 2;
+  local param OUT_ITEMS: const = N + PAIRS;
+  local param OUT_BITS: const = OUT_ITEMS * OUT_WIDTH;
+
+  port I: out UInt<OUT_BITS>;
+  port Q: out UInt<OUT_BITS>;
+
+  /// Map 2-bit pair to SInt amplitude: 00->-3, 01->-1, 10->1, 11->3
+  function map2(b: UInt<2>) -> SInt<OUT_WIDTH>
+    if b == 0
+      return -3;
+    elsif b == 1
+      return -1;
+    elsif b == 2
+      return 1;
+    else
+      return 3;
+    end if
+  end function map2
+
+  function interp_mean2(ba: UInt<2>, bb: UInt<2>) -> SInt<OUT_WIDTH>
+    let sum: SInt<OUT_WIDTH + 1> = map2(ba).sext<OUT_WIDTH + 1>() +% map2(bb).sext<OUT_WIDTH + 1>();
+    return (sum >> 1).trunc<OUT_WIDTH>();
+  end function interp_mean2
+
+  // Working nets for assembled packed outputs
+  wire outI_w: UInt<OUT_BITS>;
+  wire outQ_w: UInt<OUT_BITS>;
+
+  comb
+    // initialize
+    outI_w = 0;
+    outQ_w = 0;
+
+    // For each pair (a,b) = (2*p, 2*p+1) produce [Ia, Iinterp, Ib]
+    for p in 0..PAIRS-1
+      // symbol indices
+      // assign Ia and Qa (item index = p*3)
+      outI_w[OUT_BITS - 1 - (p * 3) * OUT_WIDTH : OUT_BITS - ((p * 3) + 1) * OUT_WIDTH] = unsigned(map2(bits[((2 * p) + 1) * IN_WIDTH - 1 : (2 * p) * IN_WIDTH][IN_WIDTH - 1 : IN_WIDTH - 2]));
+      outQ_w[OUT_BITS - 1 - (p * 3) * OUT_WIDTH : OUT_BITS - ((p * 3) + 1) * OUT_WIDTH] = unsigned(map2(bits[(2 * p) * IN_WIDTH + 1 : (2 * p) * IN_WIDTH]));
+
+      // interpolated values: arithmetic mean of the two samples (item index = p*3+1)
+      outI_w[OUT_BITS - 1 - ((p * 3) + 1) * OUT_WIDTH : OUT_BITS - (((p * 3) + 1) + 1) * OUT_WIDTH] = unsigned(interp_mean2(bits[((2 * p) + 1) * IN_WIDTH - 1 : ((2 * p) + 1) * IN_WIDTH - 2], bits[((2 * p) + 2) * IN_WIDTH - 1 : ((2 * p) + 2) * IN_WIDTH - 2]));
+      outQ_w[OUT_BITS - 1 - ((p * 3) + 1) * OUT_WIDTH : OUT_BITS - (((p * 3) + 1) + 1) * OUT_WIDTH] = unsigned(interp_mean2(bits[(2 * p) * IN_WIDTH + 1 : (2 * p) * IN_WIDTH], bits[((2 * p) + 1) * IN_WIDTH + 1 : ((2 * p) + 1) * IN_WIDTH]));
+
+      // assign Ib and Qb (item index = p*3+2)
+      outI_w[OUT_BITS - 1 - ((p * 3) + 2) * OUT_WIDTH : OUT_BITS - (((p * 3) + 2) + 1) * OUT_WIDTH] = unsigned(map2(bits[((2 * p) + 2) * IN_WIDTH - 1 : ((2 * p) + 2) * IN_WIDTH - 2]));
+      outQ_w[OUT_BITS - 1 - ((p * 3) + 2) * OUT_WIDTH : OUT_BITS - (((p * 3) + 2) + 1) * OUT_WIDTH] = unsigned(map2(bits[((2 * p) + 1) * IN_WIDTH + 1 : ((2 * p) + 1) * IN_WIDTH]));
+
+    end for
+  end comb
+
+  // Drive module outputs
+  let I = outI_w;
+  let Q = outQ_w;
+end module qam16_mapper_interpolated

@@ -1,0 +1,3 @@
+Hypothesis: the tester saw m_axis_valid assert without a prior accepted input because the registered outputs were driving the pre-update stage register (zero-cycle bypass). Fix: when accepting an input, capture formatted into the stage AND directly drive the next-cycle pipe_reg outputs (m_axis_data@1/m_axis_valid@1) so the accepted beat appears on the registered outputs next cycle. Also clear stage and m_axis_valid@1 when the master accepts.
+
+I updated axis_upscale.arch accordingly (synchronous active-low reset, single-stage register, direct next-cycle drive on accept). The file compiles (arch check/build wrote axis_upscale.sv). repair_ledger.md updated with the hypothesis, actions, and evidence.

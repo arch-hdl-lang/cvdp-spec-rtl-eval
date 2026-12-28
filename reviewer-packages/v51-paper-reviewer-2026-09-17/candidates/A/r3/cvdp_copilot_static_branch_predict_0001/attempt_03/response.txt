@@ -1,0 +1,8 @@
+Repair hypothesis: the testbench expects the immediate-derived target PC to be observable even when a branch is predicted not-taken; my previous candidate zeroed predict_branch_pc_o unless predict_taken==1. I updated the design to always compute and expose the target PC whenever fetch_valid_i is set and the instruction is a branch or jump. I also fixed a Verilator lint issue by decoding opcode into a 7-bit value before comparing to 7'h63/7'h6F/7'h67.
+
+What I changed:
+- predict_branch_pc_o now = fetch_pc_i +% branch_imm when fetch_valid_i && (is_branch || is_jal || is_jalr), otherwise 0.
+- Added let opcode: UInt<7> = instr[6:0] to avoid width-expansion warnings.
+- Ledger updated with hypothesis and fixes. 
+
+No state or reset was required by the spec (combinational predictor), so no reset signals were added. The updated file static_branch_predict.arch compiles cleanly.

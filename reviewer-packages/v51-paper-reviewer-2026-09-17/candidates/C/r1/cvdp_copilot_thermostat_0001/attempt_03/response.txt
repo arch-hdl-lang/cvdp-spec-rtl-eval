@@ -1,0 +1,5 @@
+Repair hypothesis: outputs (including o_fan) were being computed from the current state_r while o_state was being driven from the computed next-state (ns_code). That produced a 1-cycle inconsistency where o_state indicated AMBIENT but the registered outputs still reflected the previous heating/cooling state (fan stuck high). Reset timing and polarity matched the spec (async active-low, FSM and outputs forced to AMBIENT/0 on reset).
+
+Change made: compute ns_code first inside the combinational block, then derive the next-cycle heater/aircon/fan signals from ns_code so that o_state@1 and the registered outputs update consistently on the same clock edge. Kept the fault/disable overrides and async reset behavior unchanged.
+
+I updated ./thermostat.arch and verified with `arch check` and `arch build` (thermostat.sv written).

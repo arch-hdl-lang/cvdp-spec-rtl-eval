@@ -1,0 +1,8 @@
+I implemented the controller in ./data_bus_controller.arch.
+
+Design decisions:
+- One-entry buffered pipeline gives a 1-cycle latency: accepted master data is latched into an internal buffer and presented to the slave the next cycle.
+- Masters' ready (m0_read/m1_read) is derived from s_read but gated by buffer occupancy; when both masters assert valid in the same cycle the AFINITY param (0 → m0, 1 → m1) selects which master is accepted and the other is ignored.
+- s_valid/s_data present the buffered transaction; buffer is cleared when s_read && s_valid completes the handshake.
+
+The ARCH file compiled and linted successfully.

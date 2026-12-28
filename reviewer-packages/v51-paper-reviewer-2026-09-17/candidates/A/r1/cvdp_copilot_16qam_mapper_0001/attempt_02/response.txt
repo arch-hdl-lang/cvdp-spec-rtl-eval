@@ -1,0 +1,7 @@
+Repair hypothesis: the mapping helper produced wrong signed values (producing +1 instead of -3) due to how the unary-minus and .sext expression was written and how temporary lets were used inside comb. I replaced the map function with explicit signed literal returns (-3, -1, 1, 3) and simplified symbol extraction to direct slices (avoiding illegal untyped let declarations inside comb). I updated qam16_mapper_interpolated.arch, added a short repair_ledger.md entry, and confirmed arch check / arch build_and_lint pass.
+
+Files changed:
+- qam16_mapper_interpolated.arch (updated mapping and extraction)
+- repair_ledger.md (notes)
+
+Build: arch build + lint passed and qam16_mapper_interpolated.sv/.archi were written.

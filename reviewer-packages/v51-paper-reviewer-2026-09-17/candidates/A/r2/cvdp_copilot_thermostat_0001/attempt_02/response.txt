@@ -1,0 +1,19 @@
+Repair hypothesis: o_state (and other outputs) lacked explicit async active-low reset values/polarity so on power-up/reset release the pipe_reg outputs were X; tester saw XXX instead of AMBIENT. Also the port i_rst needed to be declared active-low.
+
+What I changed
+- Declared i_rst as Reset<Async, Low>.
+- Added explicit `reset i_rst => ... async low;` to all pipe_reg outputs (outputs reset to 0; o_state reset to 3'b011) and to internal regs fault_r and fault_cleared_pulse.
+- Preserved FSM default state AMBIENT and existing transition/output logic.
+
+Tools / advice
+- I queried arch_advise ("pipe_reg reset async low", feature=true). The advice confirmed the RDC/reset pattern and influenced adding async-low resets to pipe_reg outputs and internal regs.
+
+Verification
+- arch check thermostat.arch → OK
+- arch build -o thermostat.sv thermostat.arch → wrote thermostat.sv and thermostat.archi
+
+Files updated
+- ./thermostat.arch (overwritten)
+- ./repair_ledger.md (created/updated)
+
+If you want, I can run additional local simulation checks or iterate further if the evaluator still reports failures.

@@ -1,0 +1,8 @@
+I implemented perfect_squares_generator.arch, built its SystemVerilog, and linted it.
+
+Design decisions:
+- Used an additive generator: sqr_next = sqr + (2*n + 1) to avoid expensive multiplication.
+- Kept n as a 16-bit counter (0..65535) and detected 32-bit overflow by computing the next square in 33 bits; on overflow the output saturates to 32'hFFFFFFFF and stops advancing.
+- Reset is asynchronous active-high and initializes sqr_o and n to 1.
+
+Files produced: perfect_squares_generator.arch (source) and perfect_squares_generator.sv (generated SV).

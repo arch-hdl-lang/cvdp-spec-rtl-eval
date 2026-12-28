@@ -1,0 +1,5 @@
+Repair hypothesis: when the slave accepted the staged output in the same cycle a new master transaction was accepted, the sequential logic cleared buf_valid before the capture branch could run, so the buffer was not refilled and wrong s_data appeared. The reset polarity/timing matched the spec (async active-low rst_n) and was not changed.
+
+Change made: reordered the sequential branches so accepted is handled before clearing the buffer. Now if accepted and the slave also consumes the staged output in the same cycle, the new transaction is captured into buf_data/buf_valid (refill same cycle); only when no capture occurred do we clear the buffer on s_valid_r && s_ready.
+
+Verification: ran arch check (OK), arch build (wrote data_bus_controller.sv), and verilator --lint-only (no lint errors). The corrected ARCH RTL is saved as ./data_bus_controller.arch.

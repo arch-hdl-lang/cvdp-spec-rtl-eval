@@ -1,0 +1,1 @@
+I implemented GP.sv as a purely combinational module: o_generate = i_A & i_B, o_propagate = i_A | i_B, and o_Cout = o_generate | (o_propagate & i_Cin). No clock or reset is used since the GP cell is combinational. Verilator lint and Icarus compilation succeeded locally.

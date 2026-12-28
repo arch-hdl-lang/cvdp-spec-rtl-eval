@@ -1,0 +1,6 @@
+Done — I implemented and type-checked glitch_free_mux.arch and built the SystemVerilog.
+
+Design decisions (brief):
+- Handshake-style per-clock enables (clk1_en, clk2_en) updated only on each clock's rising edge so switching happens only at clock boundaries.
+- Two-stage synchronizers for sel and remote enable signals to cross domains safely.
+- clkout is the OR of gated clocks; during a switch both enables are briefly low so output stays low (no glitch). Reset (rst_n = 0) forces clkout low.

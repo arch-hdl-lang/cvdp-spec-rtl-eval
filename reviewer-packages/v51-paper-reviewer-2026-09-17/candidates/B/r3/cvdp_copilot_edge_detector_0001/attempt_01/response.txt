@@ -1,0 +1,1 @@
+I implemented a two-stage synchronizer that samples the (glitch-free, debounced) input and generates one-clock-cycle pulses for rising and falling edges. The design uses an asynchronous active-low reset (i_rstb) which clears internal state and outputs. File saved as ./sync_pos_neg_edge_detector.sv; it lints with Verilator and compiles with Icarus (SystemVerilog -g2012).

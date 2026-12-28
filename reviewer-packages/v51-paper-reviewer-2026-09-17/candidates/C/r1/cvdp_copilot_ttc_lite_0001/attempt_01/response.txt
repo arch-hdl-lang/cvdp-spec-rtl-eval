@@ -1,0 +1,9 @@
+I've implemented ttc_counter_lite.arch and verified it with arch check and arch build.
+
+Design decisions (brief):
+- Implemented as an ARCH module with regs for count, match, reload, control bits (enable, interval_mode, interrupt_enable) and a sticky interrupt flag.
+- Counter is 32-bit; matching compares lower 16 bits (count[15:0] == match_value[15:0]) per spec. When enabled the counter increments (wrapping). On a match: in interval mode the counter reloads to reload_value; otherwise it advances to the match value and then holds. Interrupt is set on a match when interrupt_enable is set and remains sticky until cleared by a write to the status register (addr 0x4). All registers reset on active-high async reset.
+- AXI-lite simple register interface: reads via axi_read_en/axi_addr, writes via axi_write_en/axi_addr/axi_wdata using synchronous writes. Control bits mapping: bit0=enable, bit1=interval_mode, bit2=interrupt_enable.
+- Used ARCH module/comb/seq constructs and a small combinational wire (next_count) for clean sequencing and Icarus/Verilator friendliness.
+
+The ARCH source file is ./ttc_counter_lite.arch (built to ttc_counter_lite.sv).

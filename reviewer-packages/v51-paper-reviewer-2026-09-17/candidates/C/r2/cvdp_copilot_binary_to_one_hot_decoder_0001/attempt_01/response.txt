@@ -1,0 +1,3 @@
+I've created and checked ./binary_to_one_hot_decoder.arch and built lint-clean SystemVerilog.
+
+Design decisions: combinational module with parameters BINARY_WIDTH=5 and OUTPUT_WIDTH=32 (defaults). I used ARCH's onehot(binary_in) sized to OUTPUT_WIDTH so an out-of-range binary_in yields all-zero output. The output is a combinational port with no clock or reset.

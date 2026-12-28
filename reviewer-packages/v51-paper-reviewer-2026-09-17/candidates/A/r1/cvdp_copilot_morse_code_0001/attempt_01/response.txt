@@ -1,0 +1,7 @@
+Done — I implemented a combinational ARCH module that maps uppercase ASCII (A–Z) and digits (0–9) to right-aligned 10-bit Morse code plus a 4-bit length.
+
+Design notes:
+- Immediate combinational outputs: morse_out (10 bits) and morse_length (4 bits) update via a comb block on ascii_in.
+- Dot = 0, Dash = 1; sequences are right-aligned in morse_out; morse_length indicates valid bit count.
+- Unknown inputs produce morse_out = 0 and morse_length = 0.
+- File: ./morse_encoder.arch (compiled and linted successfully).

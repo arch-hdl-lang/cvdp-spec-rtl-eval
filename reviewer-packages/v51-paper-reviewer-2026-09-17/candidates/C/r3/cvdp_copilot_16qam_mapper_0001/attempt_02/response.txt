@@ -1,0 +1,8 @@
+Hypothesis: the original design used (symbol >> 2) and (symbol & 3) on a 4-bit expression, so the match saw a 4-bit value (0..15) and the unique case(0..3) left many values unhandled — producing wrong I mappings and simulator warnings. I also tightened interpolation intermediate widths per the spec (sum needs OUT_WIDTH+1 bits).
+
+What I changed
+- Extract MSBs as a 2-bit slice bits[i*IN_WIDTH + 2 +: 2] and LSBs as bits[i*IN_WIDTH +: 2] so unique matches cover 0..3 exactly.
+- Use an AVG_W = OUT_WIDTH + 1 intermediate width for the sum/average, compute average with explicit wider arithmetic, then resize when packing into OUT_WIDTH fields.
+- Added repair_ledger.md describing the diagnosis and changes.
+
+I ran arch check and arch build; the generated SV linted cleanly with verilator. The updated ARCH source is saved as ./qam16_mapper_interpolated.arch.

@@ -1,0 +1,3 @@
+Done — I saved ./restoring_division.arch and verified it compiles.
+
+Design notes: I implemented a registered, bit-serial restoring-division FSM using a single clocked seq block (default clock on clk rising) and an asynchronous active-low reset (rst: Reset<Async, Low>). The internal remainder is WIDTH+1 bits to detect borrow, subtraction is performed with an extra-wide intermediate to catch the borrow, and quotient bits are written at the indexed position each cycle. The module accepts start only when idle and pulses valid high for one cycle on completion. I built the SystemVerilog output and linted it with Verilator.

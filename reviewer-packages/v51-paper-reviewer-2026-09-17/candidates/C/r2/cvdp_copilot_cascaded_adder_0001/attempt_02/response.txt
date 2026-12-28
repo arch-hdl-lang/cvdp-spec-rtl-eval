@@ -1,0 +1,3 @@
+Diagnosis/hypothesis: the combinational and register-for loops used `for i in 0..IN_DATA_NS` while ARCH `0..N` is inclusive; that indexed one past the vector (out-of-bounds), producing Xs that propagated into the sum. Reset behavior matched the spec (async active-low rst_n) and did not need changing.
+
+Fix applied: changed both loops to iterate 0..(IN_DATA_NS - 1) so indices run 0..N-1. Saved the corrected ./cascaded_adder.arch and added a short repair_ledger.md describing the failure and fix. I ran `arch check` and `arch build` successfully and linted the generated SV with Verilator.

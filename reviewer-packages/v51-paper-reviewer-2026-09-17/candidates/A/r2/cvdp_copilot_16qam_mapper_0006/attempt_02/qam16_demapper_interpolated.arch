@@ -1,0 +1,133 @@
+//! ---
+//! spec_md: doc/specs/qam16_demapper_interpolated.md
+//! tags: [qam16, demapper, 16qam, interpolation]
+//! ---
+//!
+//! 16-QAM demapper with interpolated-value error detection.
+//!
+/// QAM16 demapper (combinational).
+///
+/// Converts packed I/Q samples (signed IN_WIDTH-bit segments) into N OUT_WIDTH-bit symbols
+/// and raises an error flag when interpolated samples differ from the average of their
+/// surrounding mapped samples by more than ERROR_THRESHOLD.
+module qam16_demapper_interpolated
+  param N: const = 4;
+  param OUT_WIDTH: const = 4;
+  param IN_WIDTH: const = 3;
+
+  // total number of input samples (mapped + interpolated)
+  local param M: const = N + (N / 2);
+  local param BITS_W: const = N * OUT_WIDTH;
+
+  //! Implementation notes: input is packed as M contiguous signed IN_WIDTH-bit lanes.
+  //! The per-group layout for each pair (2 mapped symbols) is: mapped_a, interp, mapped_b
+
+  port I: in UInt<M * IN_WIDTH>;
+  port Q: in UInt<M * IN_WIDTH>;
+  port bits: out UInt<BITS_W>;
+  port error_flag: out Bool;
+
+  // threshold for interpolation error (unsigned magnitude compare). Tune as required.
+  local param ERROR_THRESHOLD: const = 1;
+
+  // Map a signed IN_WIDTH value to a 2-bit code according to the QAM16 amplitude levels:
+  // -3 -> 0, -1 -> 1, 1 -> 2, 3 -> 3. Values in-between map to the nearest level.
+  function map_level(v: SInt<IN_WIDTH>) -> UInt<2>
+    if v <= -(1 << (IN_WIDTH - 1)) + 1
+      // extreme negative (safety) -> -3 code
+      return 0;
+    elsif v < 0
+      // negative: if <= -2 -> -3 else -1
+      if v <= -2
+        return 0;
+      else
+        return 1;
+      end if
+    elsif v == 0
+      // zero is closer to +1 than -1 in typical slicer; map to +1
+      return 2;
+    else
+      // positive: if >= 2 -> +3 else +1
+      if v >= 2
+        return 3;
+      else
+        return 2;
+      end if
+    end if
+  end function map_level
+
+  // combinational implementation
+  wire bits_w: UInt<BITS_W>;
+  wire error_w: Bool;
+
+  // temporaries reused inside the loop
+  wire tmp_mappedA: SInt<IN_WIDTH>;
+  wire tmp_mappedB: SInt<IN_WIDTH>;
+  wire tmp_interpI: SInt<IN_WIDTH>;
+  wire tmp_mappedA_q: SInt<IN_WIDTH>;
+  wire tmp_mappedB_q: SInt<IN_WIDTH>;
+  wire tmp_interpQ: SInt<IN_WIDTH>;
+
+  wire tmp_sum_i: SInt<IN_WIDTH + 1>;
+  wire tmp_expected_i: SInt<IN_WIDTH + 1>;
+  wire tmp_sum_q: SInt<IN_WIDTH + 1>;
+  wire tmp_expected_q: SInt<IN_WIDTH + 1>;
+  wire tmp_diff_i: SInt<IN_WIDTH + 1>;
+  wire tmp_abs_i: SInt<IN_WIDTH + 1>;
+  wire tmp_diff_q: SInt<IN_WIDTH + 1>;
+  wire tmp_abs_q: SInt<IN_WIDTH + 1>;
+
+  wire tmp_symA: UInt<OUT_WIDTH>;
+  wire tmp_symB: UInt<OUT_WIDTH>;
+
+  comb
+      // initialize outputs
+      bits_w = 0;
+      error_w = false;
+
+      // iterate over groups: each group covers two mapped symbols and one interpolated sample
+      for g in 0..(N/2 - 1)
+
+        // compute offsets (packed little-endian lane order: lane 0 at LSB)
+        tmp_mappedA = signed(I[((g * 3) * IN_WIDTH) +: IN_WIDTH]);
+        tmp_mappedB = signed(I[((g * 3 + 2) * IN_WIDTH) +: IN_WIDTH]);
+        tmp_interpI  = signed(I[((g * 3 + 1) * IN_WIDTH) +: IN_WIDTH]);
+
+        tmp_mappedA_q = signed(Q[((g * 3) * IN_WIDTH) +: IN_WIDTH]);
+        tmp_mappedB_q = signed(Q[((g * 3 + 2) * IN_WIDTH) +: IN_WIDTH]);
+        tmp_interpQ  = signed(Q[((g * 3 + 1) * IN_WIDTH) +: IN_WIDTH]);
+
+        // compute expected interpolated values (use signed width IN_WIDTH+1)
+        tmp_sum_i = tmp_mappedA.sext<IN_WIDTH + 1>() +% tmp_mappedB.sext<IN_WIDTH + 1>();
+        tmp_expected_i = tmp_sum_i >> 1;
+
+        tmp_sum_q = tmp_mappedA_q.sext<IN_WIDTH + 1>() +% tmp_mappedB_q.sext<IN_WIDTH + 1>();
+        tmp_expected_q = tmp_sum_q >> 1;
+
+        tmp_diff_i = tmp_interpI.sext<IN_WIDTH + 1>() -% tmp_expected_i;
+        tmp_abs_i = tmp_diff_i < 0 ? -tmp_diff_i : tmp_diff_i;
+
+        tmp_diff_q = tmp_interpQ.sext<IN_WIDTH + 1>() -% tmp_expected_q;
+        tmp_abs_q = tmp_diff_q < 0 ? -tmp_diff_q : tmp_diff_q;
+
+        if unsigned(tmp_abs_i) > unsigned(ERROR_THRESHOLD).resize<IN_WIDTH + 1>() || unsigned(tmp_abs_q) > unsigned(ERROR_THRESHOLD).resize<IN_WIDTH + 1>()
+          error_w = true;
+        end if
+
+        // form symbols for mapped A and B: bits[3:2]=I_code, bits[1:0]=Q_code
+        tmp_symA = (unsigned(map_level(tmp_mappedA)) << 2) | unsigned(map_level(tmp_mappedA_q)).resize<OUT_WIDTH>();
+        tmp_symB = (unsigned(map_level(tmp_mappedB)) << 2) | unsigned(map_level(tmp_mappedB_q)).resize<OUT_WIDTH>();
+
+        // place into bits_w at the correct chunk (lane 0 -> lowest OUT_WIDTH bits)
+        bits_w = bits_w | (unsigned(tmp_symA).resize<BITS_W>() << ((g * 2) * OUT_WIDTH));
+        bits_w = bits_w | (unsigned(tmp_symB).resize<BITS_W>() << (((g * 2) + 1) * OUT_WIDTH));
+
+      end for
+
+  end comb
+
+  // drive outputs
+  let bits = bits_w;
+  let error_flag = error_w;
+
+end module qam16_demapper_interpolated

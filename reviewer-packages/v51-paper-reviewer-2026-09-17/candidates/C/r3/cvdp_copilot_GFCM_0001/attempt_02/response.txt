@@ -1,0 +1,1 @@
+I inspected feedback_01.txt and the previous ARCH source, hypothesized the comb-selection expression could produce glitches, updated the output selection to choose the whole clock port (mutually exclusive) and re-built. I've recorded the change in repair_ledger.md. The new source compiles and lints; please run the full evaluator.

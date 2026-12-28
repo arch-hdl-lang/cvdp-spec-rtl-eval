@@ -1,0 +1,38 @@
+{
+  "max_followups": 2,
+  "followups_used": 1,
+  "raw_check": "missing",
+  "final_check": "pass",
+  "turns": [
+    {
+      "turn": 0,
+      "check": {
+        "status": "missing",
+        "feedback": "Required file ./binary_to_one_hot_decoder.sv is missing. Save the complete implementation to that file.",
+        "wall_s": 0.0
+      },
+      "cumulative_usage": {
+        "totalTokens": 10591,
+        "inputTokens": 8753,
+        "cachedInputTokens": 0,
+        "outputTokens": 1838,
+        "reasoningOutputTokens": 1600
+      }
+    },
+    {
+      "turn": 1,
+      "check": {
+        "status": "pass",
+        "sha256": "239c9cad96fdec03e6b7b6d1b124509cf5d09abfe3fbc2e6eaa090b8cf908070",
+        "wall_s": 0.020235000178217888
+      },
+      "cumulative_usage": {
+        "totalTokens": 163875,
+        "inputTokens": 157060,
+        "cachedInputTokens": 142208,
+        "outputTokens": 6815,
+        "reasoningOutputTokens": 4672
+      }
+    }
+  ]
+}

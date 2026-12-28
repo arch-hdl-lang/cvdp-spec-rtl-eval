@@ -1,0 +1,7 @@
+Hypothesis: tests expect each generated bit to be the next-state MSB (the feedback bit) rather than the LFSR's current MSB. Evidence: failures showed only the first (MSB) bit flipped (e.g. Got 10101010 vs Expected 00101010) which matches emitting current MSB instead of the new feedback bit (for an all-ones seed feedback = 0).
+
+Reset check: I verified reset matches the spec — synchronous active-high; lfsr_reg and data_out are initialized to all ones on rst.
+
+Change made: in compute_prbs_steps() I now compute fb_local = msb ^ tap, shift tmpf with fb_local inserted at the MSB, and emit fb_local into the generated vector (MSB-first packing). This produces the feedback-driven bit stream the tests expect. Kept synchronous reset and checker/generator output logic unchanged.
+
+Files updated: ./cvdp_prbs_gen.sv (compiled with verilator lint; iverilog -g2012 builds successfully).

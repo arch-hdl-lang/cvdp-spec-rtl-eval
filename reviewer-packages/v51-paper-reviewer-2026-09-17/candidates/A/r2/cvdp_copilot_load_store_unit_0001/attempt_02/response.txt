@@ -1,0 +1,10 @@
+Hypothesis: the test failure “ready should deasserted sequentially” meant ex_if_ready_o stayed asserted when it should deassert for one cycle after the EX request is accepted. Fix: in the SEND state I now deassert ex_if_ready_o (was erroneously left true), so ready is asserted in IDLE, accepted when ex_if_req_i arrives, then deasserted next cycle while the request is sent to dcache, and reasserted after transaction completion.
+
+What I changed
+- load_store_unit.arch: SEND state now sets ex_if_ready_o = false (previously true). All other protocol handling preserved (request capture on the cycle of acceptance, dmem_req_o driven in SEND, rvalid -> WB with one-cycle latency).
+
+Checks and notes
+- Called arch_advise query "ready deasserted sequentially" (no prior lesson that affected this fix).
+- arch build + lint succeeded and wrote load_store_unit.sv.
+
+I updated repair_ledger.md with the hypothesis, change tried, and evidence.

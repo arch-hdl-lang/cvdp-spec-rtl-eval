@@ -1,0 +1,1 @@
+File ./binary_to_one_hot_decoder.sv overwritten with a combinational implementation. Design: parameterized BINARY_WIDTH and OUTPUT_WIDTH; generate-for creates one_hot_out[i] = (binary_in == i) for each output bit so out-of-range inputs naturally produce all zeros. Verilator lint passes locally.

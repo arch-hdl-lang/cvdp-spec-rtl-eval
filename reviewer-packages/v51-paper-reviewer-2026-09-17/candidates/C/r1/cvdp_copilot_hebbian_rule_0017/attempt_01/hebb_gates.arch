@@ -1,0 +1,235 @@
+/// Hebbian training FSM for two-input logical gates
+/// Implements a Moore FSM that trains 4-bit signed weights (w1, w2) and bias
+/// using the Hebbian rule over four bipolar samples per gate (inputs -1 or +1).
+/// Reset is asynchronous active-low. The FSM exposes present_state and
+/// a predicted next_state as 4-bit outputs.
+
+fsm hebb_gates
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, Low>;
+  port start: in Bool;
+  port a: in SInt<4>;
+  port b: in SInt<4>;
+  port gate_select: in UInt<2>;
+
+  port w1: out SInt<4>;
+  port w2: out SInt<4>;
+  port bias: out SInt<4>;
+
+  port present_state: out UInt<4>;
+  port next_state: out UInt<4>;
+
+  // Internal datapath registers
+  reg x1: SInt<4> reset rst => 0;
+  reg x2: SInt<4> reset rst => 0;
+
+  reg w1_r: SInt<4> reset rst => 0;
+  reg w2_r: SInt<4> reset rst => 0;
+  reg bias_r: SInt<4> reset rst => 0;
+
+  // sample iteration counter (0..3)
+  param ITER_W: const = 2;
+  reg iter: UInt<ITER_W> reset rst => 0;
+
+  // Deltas computed in state 7
+
+  // helper combinational expressions (wrapped to 4-bit modular arithmetic)
+  let d1: SInt<4> = signed(x1) *% signed(target_reg);
+  let d2: SInt<4> = signed(x2) *% signed(target_reg);
+  let db: SInt<4> = target_reg;
+
+  // temporary delta registers
+  reg delta_w1_r: SInt<4> reset rst => 0;
+  reg delta_w2_r: SInt<4> reset rst => 0;
+  reg delta_b_r:  SInt<4> reset rst => 0;
+
+  // target register to carry target across cycle boundary
+  reg target_reg: SInt<4> reset rst => 0;
+
+  // Default combinational assignments applied before each state's body
+  state [State_0, State_1, State_2, State_3, State_4, State_5, State_6, State_7, State_8, State_9, State_10]
+  default state State_0;
+
+  default
+    comb
+      // present_state: numeric encoding of current state (direct enum-to-bits)
+      present_state = state_r;
+
+      // map outputs to internal regs
+      w1 = w1_r;
+      w2 = w2_r;
+      bias = bias_r;
+
+      // default next_state prediction: hold
+      next_state = present_state;
+
+    end comb
+  end default
+
+  // State_0: Reset state. Initialize regs on the rising edge and wait for start.
+  state State_0
+    seq on clk rising
+      // ensure weights/bias/iter cleared on state 0 clock
+      w1_r <= 0;
+      w2_r <= 0;
+      bias_r <= 0;
+      iter <= 0;
+      x1 <= 0;
+      x2 <= 0;
+      target_reg <= 0;
+      delta_w1_r <= 0;
+      delta_w2_r <= 0;
+      delta_b_r <= 0;
+    end seq
+
+    // predict next state when start asserted
+    comb
+      next_state = start ? 1 : 0;
+    end comb
+
+    -> State_1 when start;
+  end state State_0
+
+  // State_1: Capture inputs x1,x2 on clock edge; then progress to State_2.
+  state State_1
+    seq on clk rising
+      x1 <= a;
+      x2 <= b;
+    end seq
+
+    comb
+      next_state = 2;
+    end comb
+
+    -> State_2;
+  end state State_1
+
+  // States 2..6: target selection path (serially traversed); final target computed in State_6
+  state State_2
+    comb
+      next_state = 3;
+    end comb
+    -> State_3;
+  end state State_2
+
+  state State_3
+    comb
+      next_state = 4;
+    end comb
+    -> State_4;
+  end state State_3
+
+  state State_4
+    comb
+      next_state = 5;
+    end comb
+    -> State_5;
+  end state State_4
+
+  state State_5
+    comb
+      next_state = 6;
+    end comb
+    -> State_6;
+  end state State_5
+
+  // State_6: Determine target based on gate_select and captured inputs x1,x2
+  state State_6
+    comb
+      // next will advance to compute state
+      next_state = 7;
+    end comb
+
+    // compute and store target into target_reg on the rising edge
+    seq on clk rising
+      if (x1 == 1) and (x2 == 1)
+        // both +1
+        match gate_select
+          0 => target_reg <= 1;  // AND: 1
+          1 => target_reg <= 1;  // OR: 1
+          2 => target_reg <= -1; // NAND: 0 -> -1
+          3 => target_reg <= -1; // NOR: 0 -> -1
+        end match
+      elsif (x1 == 1) or (x2 == 1)
+        // one +1, one -1
+        match gate_select
+          0 => target_reg <= -1; // AND
+          1 => target_reg <= 1;  // OR
+          2 => target_reg <= 1;  // NAND
+          3 => target_reg <= -1; // NOR
+        end match
+      else
+        // both -1
+        match gate_select
+          0 => target_reg <= -1; // AND
+          1 => target_reg <= -1; // OR
+          2 => target_reg <= 1;  // NAND
+          3 => target_reg <= 1;  // NOR
+        end match
+      end if
+    end seq
+
+    -> State_7;
+  end state State_6
+
+  // State_7: Compute deltas (delta_w1, delta_w2, delta_b)
+  state State_7
+    seq on clk rising
+      // store deltas into temp regs so update in State_8 uses them
+      delta_w1_r <= d1;
+      delta_w2_r <= d2;
+      delta_b_r  <= db;
+    end seq
+
+    comb
+      next_state = 8;
+    end comb
+
+    -> State_8;
+  end state State_7
+
+  // State_8: Update weights and bias using modular wrapping arithmetic
+  state State_8
+    seq on clk rising
+      // wrapping add (modular 4-bit signed arithmetic)
+      w1_r <= w1_r +% delta_w1_r;
+      w2_r <= w2_r +% delta_w2_r;
+      bias_r <= bias_r +% delta_b_r;
+    end seq
+
+    comb
+      next_state = 9;
+    end comb
+
+    -> State_9;
+  end state State_8
+
+  // State_9: Loop check; if not finished go to capture (State_1) else finish
+  state State_9
+    seq on clk rising
+      iter <= iter +% 1;
+    end seq
+
+    comb
+      // if iter reached 3 (0..3 => four samples), go to State_10 next
+      if iter == 3
+        next_state = 10;
+      else
+        next_state = 1;
+      end if
+    end comb
+
+    -> State_10 when iter == 3;
+    -> State_1 when not (iter == 3);
+  end state State_9
+
+  // State_10: Completed batch; return to initial state (State_0)
+  state State_10
+    comb
+      next_state = 0;
+    end comb
+
+    -> State_0;
+  end state State_10
+
+end fsm hebb_gates

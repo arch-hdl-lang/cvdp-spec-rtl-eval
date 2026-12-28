@@ -1,0 +1,3 @@
+Repair hypothesis: the FSM stayed in CLEAR whenever req2 deasserted from GRANT_2, delaying restoration of grant1; the test expected GRANT_2 -> GRANT_1 immediately when req2 falls and req1 remains asserted. Reset behavior matched the spec (async active-high, default IDLE, grants deasserted on reset).
+
+Change made: modified GRANT_2 transitions so it goes -> GRANT_1 when not req2 && req1, and -> CLEAR only when neither request is active. Kept outputs driven from the computed state_next (grant_next helpers) so grants update per the next-state semantics. I ran arch_advise (feature=true) and rebuilt; arch check/build succeed and the updated file is ./cvdp_copilot_bus_arbiter.arch.

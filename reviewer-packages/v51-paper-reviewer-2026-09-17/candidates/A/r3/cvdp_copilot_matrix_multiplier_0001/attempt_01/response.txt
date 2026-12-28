@@ -1,0 +1,5 @@
+I wrote a parameterized combinational matrix multiplier in ./matrix_multiplier.arch and built it successfully.
+
+Design notes: combinational module matrix_multiplier with params ROW_A, COL_A, ROW_B, COL_B, INPUT_DATA_WIDTH, and OUTPUT_DATA_WIDTH (default = 2*INPUT_DATA_WIDTH + $clog2(COL_A)). Inputs matrix_a/matrix_b and output matrix_c are flattened packed UInt vectors (LSB holds element (0,0) per the problem example). The comb block uses nested runtime for-loops to compute each c[r][c] = sum_k a[r,k]*b[k,c], accumulating into an internal Vec<Vec<...>> and writing slices back into matrix_c so outputs update immediately on input changes. I avoided declarations inside loop bodies and used expression part-selects (the compiler hoists them).
+
+I queried arch_advise ("matrix multiplier combinational", feature=true) — returned prior examples that confirmed the flattening/ordering and combinational implementation; that influenced the chosen element ordering and packing.

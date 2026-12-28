@@ -1,0 +1,3 @@
+I've implemented fibonacci_series.sv as a single SystemVerilog module.
+
+Design decisions: reg_a/reg_b hold F(n-2)/F(n-1); a 33-bit combinational sum detects overflow (sum[32]). On overflow detection the module delays one cycle via overflow_pending so the current (last-valid) fib_out (reg_b) is visible for that cycle; on the following clock overflow_flag is asserted and the sequence restarts (reg_a=0, reg_b=1, fib_out=0). Asynchronous active-high reset initializes the sequence and clears the flag. The file compiles with verilator --lint-only and iverilog -g2012.

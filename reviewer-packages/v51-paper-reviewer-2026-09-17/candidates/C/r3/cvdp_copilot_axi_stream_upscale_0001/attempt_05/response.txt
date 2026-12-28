@@ -1,0 +1,5 @@
+Repair hypothesis: the DUT failed because it always captured accepted inputs into the output register, producing the upscaled data one cycle later, while the evaluator expected a zero-cycle pass-through when the downstream was ready in the same cycle. Reset behavior matched the spec (active-low synchronous) and was not the root cause.
+
+Change made: implemented a combinational zero-cycle pass-through: m_axis_valid = m_valid_r || (accept_in && m_axis_ready) and m_axis_data selects stored data or next_data when bypassing. The sequential register now only captures when accept_in && !m_axis_ready, and clears on stored-beat acceptance. This preserves a single registered output stage while allowing immediate forward when downstream ready.
+
+I rebuilt and linted the generated SystemVerilog (arch build; verilator lint-only). The updated ARCH file is saved as ./axis_upscale.arch.

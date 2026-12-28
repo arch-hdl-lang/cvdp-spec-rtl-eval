@@ -1,0 +1,3 @@
+Hypothesis: the combinational popcount loop iterated one too many (0..20), causing an out-of-range bit access (dif[20]) which produced X values that propagated to next_out and made data_out X after reset. Reset polarity/timing were already correct (rst_n is async active-low and sequential registers are reset to 0), so I did not change reset behavior.
+
+Change: fixed the comb loop range to 0..19 (20 bits). Rebuilt and linted; arch check/build and Verilator lint pass. Edited repair_ledger.md recording the diagnosis and fix.

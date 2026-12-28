@@ -1,0 +1,3 @@
+Created priority_encoder_8x3.arch and verified it builds cleanly.
+
+Design choices: simple combinational module; an if/elsif priority chain checks bits 7→0 and drives out with the matching 3-bit index; defaults to 3'b000 when no inputs are set.

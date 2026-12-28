@@ -1,0 +1,35 @@
+//! ---
+//! spec_md: doc/specs/convolutional_encoder.md
+//! tags: [convolutional, encoder, k3]
+//! ---
+//!
+//! Convolutional encoder with constraint length K=3 using generators g1=111 and g2=101.
+/// Serial-input convolutional encoder (K=3). Produces two encoded bits per input bit.
+module convolutional_encoder
+  //! Implements a rate-1/2 convolutional encoder. g1(x)=x^2 + x + 1 (111), g2(x)=x^2 + 1 (101).
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+  port data_in: in UInt<1>;
+  port encoded_bit1: out pipe_reg<UInt<1>, 1> reset rst => 0;
+  port encoded_bit2: out pipe_reg<UInt<1>, 1> reset rst => 0;
+
+  /// Shift register holding the previous two input bits.
+  reg shift_r: UInt<2> reset rst => 0;
+
+  // Combinational helpers: sample current and previous bits for encoding
+  let cur: UInt<1> = data_in;
+  let sr0: UInt<1> = shift_r[0];
+  let sr1: UInt<1> = shift_r[1];
+
+  let enc1: UInt<1> = cur ^ sr0 ^ sr1;
+  let enc2: UInt<1> = cur ^ sr1;
+
+  default seq on clk rising;
+  seq
+    encoded_bit1 <= enc1;
+    encoded_bit2 <= enc2;
+
+    // Update shift register: oldest <= previous, newest <= current
+    shift_r <= { shift_r[0], cur };
+  end seq
+end module convolutional_encoder

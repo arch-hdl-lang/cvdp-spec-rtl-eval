@@ -1,0 +1,141 @@
+/// Packet controller FSM: receives 8-byte packets, validates header/checksum,
+/// computes response (header 0xABCD + 16-bit result + checksum) and transmits 5-byte response.
+fsm packet_controller
+  /// Parameters: none
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+
+  port rx_valid_i: in Bool;
+  port rx_data_8_i: in UInt<8>;
+  port tx_done_tick_i: in Bool;
+
+  port tx_start_o: out Bool;
+  port tx_data_8_o: out UInt<8>;
+
+  // registers and storage
+  // receive buffer for 8 bytes
+  reg rx_count: UInt<4> reset rst => 0;
+  reg buffer: Vec<UInt<8>, 8> reset rst => 0;
+  reg rx_reset_flag: Bool reset rst => 0;
+
+  // response buffer (5 bytes)
+  reg resp_buf: Vec<UInt<8>, 5> reset rst => 0;
+  reg tx_index: UInt<3> reset rst => 0; // 0..4
+  reg tx_active: Bool reset rst => 0;
+  reg tx_data_reg: UInt<8> reset rst => 0;
+
+  // default clock for sequential blocks
+  default seq on clk rising;
+
+  // derived combinational helpers
+  let hdr16: UInt<16> = { buffer[0], buffer[1] };
+  let num1: UInt<16> = { buffer[2], buffer[3] };
+  let num2: UInt<16> = { buffer[4], buffer[5] };
+  let opcode: UInt<8> = buffer[6];
+  // sum of 8 bytes computed with a wider intermediate then truncated to 8 bits
+  let recv_sum16: UInt<16> = buffer[0].resize<16>() + buffer[1].resize<16>() + buffer[2].resize<16>() + buffer[3].resize<16>() + buffer[4].resize<16>() + buffer[5].resize<16>() + buffer[6].resize<16>() + buffer[7].resize<16>();
+  let recv_sum8: UInt<8> = recv_sum16[7:0];
+
+  // Variant of the receive checksum that accounts for the freshly arriving
+  // final byte when rx_valid_i is asserted and rx_count==7. This lets the
+  // FSM decide the packet validity in the same cycle the last byte arrives.
+  let recv_sum16_final: UInt<16> = (rx_valid_i && rx_count == 7) ? (buffer[0].resize<16>() + buffer[1].resize<16>() + buffer[2].resize<16>() + buffer[3].resize<16>() + buffer[4].resize<16>() + buffer[5].resize<16>() + buffer[6].resize<16>() + rx_data_8_i.resize<16>()) : recv_sum16;
+  let recv_sum8_final: UInt<8> = recv_sum16_final[7:0];
+
+  // result computation helpers
+  let add_res: UInt<16> = num1 +% num2;
+  let sub_res: UInt<16> = num1 -% num2;
+  let result16: UInt<16> = (opcode == 8'h00) ? add_res : (opcode == 8'h01) ? sub_res : 16'd0;
+  // response checksum computed with a wider intermediate then truncated
+  let resp_sum16: UInt<16> = 8'hAB.resize<16>() + 8'hCD.resize<16>() + result16[15:8].resize<16>() + result16[7:0].resize<16>();
+  let resp_sum8: UInt<8> = resp_sum16[7:0];
+  let resp_checksum: UInt<8> = (0.resize<8>() -% resp_sum8);
+
+
+  // FSM states: combine response build into the receive state so the
+  // transmit start pulse can be presented immediately on the cycle the
+  // final RX byte is accepted. This avoids an extra-cycle delay that the
+  // tests sensitive to timing observed previously.
+  state [S_IDLE, S_SEND, S_WAIT] default state S_IDLE;
+
+  state S_IDLE
+    seq
+      if rx_reset_flag
+        rx_count <= 0;
+        rx_reset_flag <= false;
+      elsif rx_valid_i
+        // store incoming byte; if this is the final (8th) byte, compute
+        // checksum using the freshly arriving byte and start the response
+        // in the same clock edge by assembling response fields here.
+        if rx_count != 7
+          buffer[rx_count] <= rx_data_8_i;
+          rx_count <= rx_count + 1;
+        else
+          // final byte: write it and compute checksum including rx_data_8_i
+          buffer[7] <= rx_data_8_i;
+          rx_count <= rx_count + 1; // roll to 8 (will be cleared by rx_reset_flag)
+
+          // decide validity using the combinational helper that includes the
+          // arriving final byte when appropriate
+          if hdr16 == 16'hBACD and recv_sum8_final == 8'd0
+            // build response bytes immediately so tx_start can pulse this
+            // same cycle the final byte is accepted
+            resp_buf[0] <= 8'hAB;
+            resp_buf[1] <= 8'hCD;
+            resp_buf[2] <= result16[15:8];
+            resp_buf[3] <= result16[7:0];
+            resp_buf[4] <= resp_checksum;
+
+            tx_index <= 0;
+            tx_data_reg <= 8'hAB;
+            tx_active <= true;
+            // next state will begin wait/handshake for remaining bytes
+          else
+            rx_reset_flag <= true;
+          end if
+        end if
+      end if
+    end seq
+
+    // transition to WAIT when we've just triggered a response or an error
+    -> S_WAIT when rx_count == 8;
+  end state S_IDLE
+
+  state S_WAIT
+    seq
+      // clear the one-cycle start pulse
+      tx_active <= false;
+
+      // when transmitter finishes a byte, either prepare next byte or finish
+      if tx_done_tick_i
+        if tx_index == 4
+          // last byte transmitted; mark receive buffer reset for next packet
+          tx_index <= 0;
+          rx_reset_flag <= true;
+        else
+          // preload next byte and advance index; SEND will pulse tx_active
+          tx_data_reg <= resp_buf[tx_index + 1];
+          tx_index <= tx_index + 1;
+        end if
+      end if
+    end seq
+
+    -> S_IDLE when rx_reset_flag and true;
+    -> S_SEND when tx_done_tick_i and tx_index != 4;
+  end state S_WAIT
+
+  state S_SEND
+    seq
+      // present preloaded byte and pulse tx_start for one cycle
+      tx_active <= true;
+      // tx_data_reg already preloaded by WAIT state (or by IDLE for first byte)
+    end seq
+
+    -> S_WAIT when true;
+  end state S_SEND
+
+  // outputs
+  let tx_start_o = tx_active;
+  let tx_data_8_o = tx_data_reg;
+
+end fsm packet_controller

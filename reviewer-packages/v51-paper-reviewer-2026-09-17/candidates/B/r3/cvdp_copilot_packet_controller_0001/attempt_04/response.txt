@@ -1,0 +1,3 @@
+Hypothesis: the response header byte order was reversed (tests expected first byte 0xAB but the DUT sent 0xCD first). Reset behavior already matched the spec (active‑high asynchronous reset).
+
+Change made: swapped response header byte order so the response is emitted MSB-first (resp_buf[0] = 8'hAB; resp_buf[1] = 8'hCD) and recomputed the checksum accordingly. Verified with verilator lint and iverilog compile (warnings only). Updated repair_ledger.md.

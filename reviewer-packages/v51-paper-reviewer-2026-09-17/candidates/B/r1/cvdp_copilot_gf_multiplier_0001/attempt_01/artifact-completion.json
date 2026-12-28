@@ -1,0 +1,38 @@
+{
+  "max_followups": 2,
+  "followups_used": 1,
+  "raw_check": "missing",
+  "final_check": "pass",
+  "turns": [
+    {
+      "turn": 0,
+      "check": {
+        "status": "missing",
+        "feedback": "Required file ./gf_multiplier.sv is missing. Save the complete implementation to that file.",
+        "wall_s": 0.0
+      },
+      "cumulative_usage": {
+        "totalTokens": 11513,
+        "inputTokens": 8993,
+        "cachedInputTokens": 0,
+        "outputTokens": 2520,
+        "reasoningOutputTokens": 2048
+      }
+    },
+    {
+      "turn": 1,
+      "check": {
+        "status": "pass",
+        "sha256": "c58df273433adb40f2f92ccfe41cb4063f23028350b371f46ee8f803ca3e65ad",
+        "wall_s": 0.020757124992087483
+      },
+      "cumulative_usage": {
+        "totalTokens": 32914,
+        "inputTokens": 29165,
+        "cachedInputTokens": 18688,
+        "outputTokens": 3749,
+        "reasoningOutputTokens": 2560
+      }
+    }
+  ]
+}

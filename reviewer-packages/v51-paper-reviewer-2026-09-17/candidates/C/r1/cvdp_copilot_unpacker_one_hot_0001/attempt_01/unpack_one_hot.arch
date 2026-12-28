@@ -1,0 +1,78 @@
+// unpack_one_hot.arch
+// ARCH implementation of a flexible unpacker per spec
+module unpack_one_hot
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+  port sign: in UInt<1>;
+  port size: in UInt<1>;
+  port one_hot_selector: in UInt<3>;
+  port source_reg: in UInt<256>;
+  // destination_reg is a registered output, reset to zero
+  port destination_reg: out pipe_reg<UInt<512>, 1> reset rst => 0;
+
+  // combinational next-value temporary
+  wire next: UInt<512>;
+  // typed zero for upper half assignment
+  let zero256: UInt<256> = 0;
+  comb
+    // default initialize to zero
+    next = 0;
+
+    // Selector is one-hot: use numeric values (1,2,4)
+    unique match one_hot_selector
+      // 3'b001 -> 1-bit segments -> expand to 8-bit lanes (64 lanes)
+      1 =>
+        for j in 0..63
+          if sign == 1
+            // sign-extend the 1-bit signed value to 8 bits
+            next[j * 8 +: 8] = unsigned(signed(source_reg[j]).sext<8>());
+          else
+            next[j * 8 +: 8] = source_reg[j].zext<8>();
+          end if
+        end for
+
+      // 3'b010 -> 2-bit segments -> expand to 8-bit lanes (64 lanes)
+      2 =>
+        for j in 0..63
+          if sign == 1
+            next[j * 8 +: 8] = unsigned(signed(source_reg[j * 2 +: 2]).sext<8>());
+          else
+            next[j * 8 +: 8] = source_reg[j * 2 +: 2].zext<8>();
+          end if
+        end for
+
+      // 3'b100 -> decimal 4: size-dependent behavior
+      4 =>
+        if size == 1
+          // size=1: treat each 8-bit source segment as 16-bit destination (32 lanes)
+          for j in 0..31
+            if sign == 1
+              next[j * 16 +: 16] = unsigned(signed(source_reg[j * 8 +: 8]).sext<16>());
+            else
+              next[j * 16 +: 16] = source_reg[j * 8 +: 8].zext<16>();
+            end if
+          end for
+        else
+          // size=0: treat each 4-bit source segment as 8-bit destination (64 lanes)
+          for j in 0..63
+            if sign == 1
+              next[j * 8 +: 8] = unsigned(signed(source_reg[j * 4 +: 4]).sext<8>());
+            else
+              next[j * 8 +: 8] = source_reg[j * 4 +: 4].zext<8>();
+            end if
+          end for
+        end if
+
+      // default: direct assign source_reg into lower half of destination, upper bits zero
+      _ =>
+        // combine upper zeros with source into full 512-bit word
+        next = { zero256, source_reg };
+    end match
+  end comb
+
+  // Register the computed next value into the output (1-cycle latency)
+  default seq on clk rising;
+  seq on clk rising
+    destination_reg@1 <= next;
+  end seq
+end module unpack_one_hot

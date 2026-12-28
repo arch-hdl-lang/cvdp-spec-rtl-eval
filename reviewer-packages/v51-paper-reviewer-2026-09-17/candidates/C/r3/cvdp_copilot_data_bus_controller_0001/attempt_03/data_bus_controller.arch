@@ -1,0 +1,146 @@
+/// Data Bus Controller
+/// - Two masters (m0, m1) -> single slave arbitration
+/// - Ready/valid handshake; AFINITY chooses winner on same-cycle contention
+/// - FIFO-less, first-come-first-served across cycles; one-cycle pipeline latency
+fsm data_bus_controller
+  param AFINITY: const = 0 where AFINITY == 0 or AFINITY == 1;
+
+  port clk:  in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+
+  // Master 0
+  port m0_ready: out Bool;          // advertised ready to m0
+  port m0_valid: in Bool;
+  port m0_data: in UInt<32>;
+
+  // Master 1
+  port m1_ready: out Bool;          // advertised ready to m1
+  port m1_valid: in Bool;
+  port m1_data: in UInt<32>;
+
+  // Slave
+  port s_ready: in Bool;            // slave ready
+  port s_valid: out Bool;          // driven when data available to slave
+  port s_data: out UInt<32>;       // data to slave
+
+  // Internal registers
+  // delivery pipeline register
+  reg data_r: UInt<32> reset rst_n => 0;
+
+  // Track rising edges of master valids so we can enforce first-come-first-served
+  reg m0_prev: Bool reset rst_n => false;
+  reg m1_prev: Bool reset rst_n => false;
+
+  // Small 2-entry arrival queue (owners: 0=none,1=m0,2=m1)
+  reg q0_owner: UInt<2> reset rst_n => 0; // oldest
+  reg q0_data: UInt<32> reset rst_n => 0;
+  reg q1_owner: UInt<2> reset rst_n => 0; // next
+  reg q1_data: UInt<32> reset rst_n => 0;
+
+  // combinational helpers: current immediate-choice when no queued requests
+  let immediate_m0: Bool = (m0_valid and not m1_valid) or (m0_valid and m1_valid and (AFINITY == 0));
+  let immediate_m1: Bool = (m1_valid and not m0_valid) or (m0_valid and m1_valid and (AFINITY == 1));
+
+  // detect rising edges (uses prev registers)
+  let rise0: Bool = m0_valid and not m0_prev;
+  let rise1: Bool = m1_valid and not m1_prev;
+
+  state [IDLE, SEND]
+  default state IDLE;
+
+  default
+    comb
+      // defaults for all states
+      m0_ready = false;
+      m1_ready = false;
+      s_valid = false;
+      s_data = 0;
+    end comb
+  end default
+
+  state IDLE
+    comb
+      // forward slave's ready to masters only for the selected requester
+      // If there is a queued oldest request, present ready only to that owner when slave is ready.
+      m0_ready = s_ready and ((q0_owner == 1) or (q0_owner == 0 and immediate_m0));
+      m1_ready = s_ready and ((q0_owner == 2) or (q0_owner == 0 and immediate_m1));
+    end comb
+    // Accept on clock edge when slave is ready and either a queued request exists
+    // or an immediate master is selected. We also update arrival queue on master valid rising edges
+    -> SEND when s_ready and ((q0_owner != 0) or (m0_valid and immediate_m0) or (m1_valid and immediate_m1));
+
+    seq on clk rising
+      // track previous valid to detect rising edges
+      m0_prev <= m0_valid;
+      m1_prev <= m1_valid;
+
+      // enqueue arrivals (but when both rise same cycle, follow AFINITY and do not enqueue loser)
+      if (rise0 or rise1)
+        if (rise0 and rise1)
+          // simultaneous arrival: enqueue only winner per AFINITY
+          if (AFINITY == 0)
+            // m0 wins
+            if (q0_owner == 0)
+              q0_owner <= 1; q0_data <= m0_data;
+            elsif (q1_owner == 0)
+              q1_owner <= 1; q1_data <= m0_data;
+            end if
+          else
+            // m1 wins
+            if (q0_owner == 0)
+              q0_owner <= 2; q0_data <= m1_data;
+            elsif (q1_owner == 0)
+              q1_owner <= 2; q1_data <= m1_data;
+            end if
+          end if
+        elsif (rise0)
+          if (q0_owner == 0)
+            q0_owner <= 1; q0_data <= m0_data;
+          elsif (q1_owner == 0)
+            q1_owner <= 1; q1_data <= m0_data;
+          end if
+        elsif (rise1)
+          if (q0_owner == 0)
+            q0_owner <= 2; q0_data <= m1_data;
+          elsif (q1_owner == 0)
+            q1_owner <= 2; q1_data <= m1_data;
+          end if
+        end if
+      end if
+      // If slave ready and we are accepting, select oldest queued request if present,
+      // otherwise select an immediate master per arbitration.
+      if (s_ready)
+        if (q0_owner != 0)
+          // deliver queued oldest
+          if (q0_owner == 1)
+            data_r <= q0_data;
+          else
+            data_r <= q0_data;
+          end if
+          // shift queue
+          q0_owner <= q1_owner;
+          q0_data  <= q1_data;
+          q1_owner <= 0;
+          q1_data  <= 0;
+        else
+          // no queued requests: accept immediate winner
+          if (m0_valid and immediate_m0) data_r <= m0_data;
+          elsif (m1_valid and immediate_m1) data_r <= m1_data;
+          end if
+        end if
+      end if
+    end seq
+  end state IDLE
+
+  state SEND
+    comb
+      s_valid = true;
+      s_data = data_r;
+    end comb
+
+    // Wait for slave to accept (handshake complete), then return to IDLE
+    -> IDLE when s_valid and s_ready;
+
+  end state SEND
+
+end fsm data_bus_controller

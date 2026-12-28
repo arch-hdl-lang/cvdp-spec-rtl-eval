@@ -1,0 +1,3 @@
+Saved ./morse_encoder.sv and verified with verilator and iverilog.
+
+Design decisions: purely combinational encoder (always_comb) that right-aligns the Morse sequence in morse_out LSBs with morse_length indicating valid bits; dot encoded as 0, dash as 1; handles uppercase A–Z and digits 0–9; unsupported inputs default to zeros.

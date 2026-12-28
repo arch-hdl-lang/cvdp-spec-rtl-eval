@@ -1,0 +1,1 @@
+Hypothesis: the testbench expects the slave ready port to be named s_ready (and masters' ready ports named m0_ready/m1_ready). The candidate used s_read/m0_read/m1_read, causing the AttributeError. I renamed those ports and updated internal signals; reset behavior was already asynchronous active-low and correct. I linted with Verilator and compiled with Icarus — both succeed.

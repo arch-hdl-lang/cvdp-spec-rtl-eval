@@ -1,0 +1,111 @@
+//! ---
+//! spec_md: doc/specs/ttc_counter_lite.md
+//! tags: [timer, axi_lite, interrupt]
+//! ---
+//!
+//! Lightweight timer/counter with AXI-Lite register interface.
+
+/// Lightweight timer/counter with AXI-Lite register-based control, interval mode,
+/// reload, and interrupt status.
+module ttc_counter_lite
+  //! Implements a minimal AXI-Lite mapped TTC (timer/counter) with
+  //! - 16-bit internal counter (exposed in lower 16 bits of 32-bit registers)
+  //! - Match, reload, control, and status registers
+  //! - Interval mode (reload on match) and non-interval hold-on-match
+
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+
+  port axi_addr: in UInt<4>;
+  port axi_wdata: in UInt<32>;
+  port axi_write_en: in Bool;
+  port axi_read_en: in Bool;
+
+  port axi_rdata: out UInt<32>;
+  port interrupt: out Bool;
+
+  local param CNT_W: const = 16;
+
+  // Internal registers
+  reg count_r: UInt<CNT_W> reset reset => 0;
+  reg match_value_r: UInt<CNT_W> reset reset => 0;
+  reg reload_value_r: UInt<CNT_W> reset reset => 0;
+
+  // Control bits
+  reg ctrl_enable: Bool reset reset => false;
+  reg ctrl_interval: Bool reset reset => false;
+  reg ctrl_intr_en: Bool reset reset => false;
+
+  // Latched interrupt status (set on match, cleared by writing status reg)
+  reg interrupt_status: Bool reset reset => false;
+
+  // Pack control bits into 32-bit read value using small-arithmetic then resize
+  let ctrl_bits_small: UInt<3> =
+    ((ctrl_enable ? 1 : 0).resize<3>()) +%
+    (((ctrl_interval ? 1 : 0).resize<3>()) << 1) +%
+    (((ctrl_intr_en ? 1 : 0).resize<3>()) << 2);
+  let ctrl_bits: UInt<32> = ctrl_bits_small.resize<32>();
+
+  // Read datapath (combinational)
+  let read_data: UInt<32> =
+    (axi_addr == 0) ? count_r.resize<32>() :
+    (axi_addr == 1) ? match_value_r.resize<32>() :
+    (axi_addr == 2) ? reload_value_r.resize<32>() :
+    (axi_addr == 3) ? ctrl_bits :
+    (axi_addr == 4) ? ( (interrupt_status ? 1 : 0).resize<32>() ) :
+    (0).resize<32>();
+
+  let axi_rdata = (axi_read_en ? read_data : (0).resize<32>());
+
+  // Interrupt output: asserted when an interrupt is pending and interrupts are enabled
+  let interrupt = interrupt_status && ctrl_intr_en;
+
+  // Sequential behavior: register writes and counter update
+  default seq on clk rising;
+
+  seq
+    // Handle AXI-lite writes (simple single-cycle write strobes)
+    if axi_write_en
+      // Write match value (addr 1)
+      if axi_addr == 1
+        match_value_r <= axi_wdata[15:0];
+      end if
+
+      // Write reload value (addr 2)
+      if axi_addr == 2
+        reload_value_r <= axi_wdata[15:0];
+      end if
+
+      // Write control register (addr 3)
+      if axi_addr == 3
+        // bit0: enable, bit1: interval_mode, bit2: interrupt_enable
+        ctrl_enable <= (axi_wdata[0] != 0);
+        ctrl_interval <= (axi_wdata[1] != 0);
+        ctrl_intr_en <= (axi_wdata[2] != 0);
+      end if
+
+      // Write status register clears interrupt (addr 4)
+      if axi_addr == 4
+        interrupt_status <= false;
+      end if
+    end if
+
+    // Counter update
+    if ctrl_enable
+      if count_r == match_value_r
+        // match occurred
+        interrupt_status <= true;
+        if ctrl_interval
+          count_r <= reload_value_r;
+        else
+          // hold at match value (do not increment)
+          count_r <= count_r;
+        end if
+      else
+        // increment (modular)
+        count_r <= count_r +% (1).resize<CNT_W>();
+      end if
+    end if
+  end seq
+
+end module ttc_counter_lite

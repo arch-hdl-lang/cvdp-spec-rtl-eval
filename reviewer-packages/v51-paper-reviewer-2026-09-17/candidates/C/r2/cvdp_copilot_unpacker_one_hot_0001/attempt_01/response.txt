@@ -1,0 +1,8 @@
+I implemented unpack_one_hot.arch (top-level ARCH module unpack_one_hot). Design choices:
+
+- Combinational module: destination_reg is produced combinationally from source_reg, one_hot_selector, sign, and size.
+- Selector mapping: one-hot cases choose (src_w,out_w) as specified; default copies source_reg into low 256 bits of destination_reg (upper bits zero).
+- Safe indexing: for each supported src_w (1,2,4,8) and out_w (8,16) I expanded lanes explicitly to avoid runtime variable-width hoists; each source element is sign- or zero-extended into its destination lane.
+- Used explicit concatenations for sign- and zero-extension to keep widths explicit and simulator-friendly.
+
+File saved: ./unpack_one_hot.arch.

@@ -1,0 +1,3 @@
+Repair hypothesis: the FSM loaded inputs in IDLE and only began the first subtract on the following rising edge, so the final valid pulse occurred one cycle later than the tester expects. I fixed timing by making the programmed iteration count one less for WIDTH>1 (CYCLES = WIDTH-1, keep CYCLES=1 for WIDTH==1) so the algorithm completes one cycle earlier and the valid output is a single-cycle pulse.
+
+What I changed: updated restoring_division.arch to use CYCLES = (WIDTH > 1 ? WIDTH-1 : 1), left the restoring-division datapath and single-cycle valid semantics intact, and ensured IDLE drives outputs low. arch check/build succeeded and verilator --lint-only produced no warnings.

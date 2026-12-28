@@ -1,0 +1,10 @@
+Done — I implemented qam16_demapper_interpolated.arch, type-checked it, and built + linted the generated SV successfully.
+
+Design notes:
+- Combinational module (no clock/reset). Parameters: N (default 4), OUT_WIDTH=4, IN_WIDTH=3, ERROR_THRESHOLD (default 1).
+- Inputs I/Q are packed signed samples (M = N + N/2 samples). A helper function `sample(...)` uses variable part-select to extract signed samples.
+- Interpolated expected value = arithmetic mean of surrounding mapped samples using IN_WIDTH+1 extended arithmetic; absolute deviation computed and compared to a typed threshold (THR) to set error_flag.
+- Mapping from sample level to 2-bit codes uses map_level: -3→00, -1→01, 1→10, 3→11; concatenated I then Q produce 4-bit symbol segments that are packed into bits (first mapped symbol becomes the MSB chunk).
+- Icarus/Verilator compatibility: avoided .reverse and set explicit widths/casts, used .sext/.zext and sized constants to silence width warnings.
+
+The source file is saved as ./qam16_demapper_interpolated.arch.

@@ -1,0 +1,51 @@
+module sync_lifo
+  param DATA_WIDTH: const = 8;
+  param ADDR_WIDTH: const = 3;
+  local param DEPTH: const = 1 << ADDR_WIDTH;
+  local param PTR_W: const = $clog2(DEPTH + 1);
+
+  port clock: in Clock<SysDomain>;
+  port reset: in Reset<Sync, High>;
+  port write_en: in Bool;
+  port read_en: in Bool;
+  port data_in: in UInt<DATA_WIDTH>;
+  port empty: out Bool;
+  port full: out Bool;
+  port reg data_out: out UInt<DATA_WIDTH> reset reset => 0;
+
+  // storage and pointer
+  reg sp: UInt<PTR_W> reset reset => 0;
+  reg mem: Vec<UInt<DATA_WIDTH>, DEPTH> reset reset => 0;
+
+  // status flags (combinational)
+  let empty = sp == 0;
+  let full  = sp == depth_val;
+
+  // qualified enables: only act when not full/empty respectively
+  let can_push: Bool = write_en and not full;
+  let can_pop:  Bool = read_en and not empty;
+  // typed constants sized to pointer width to avoid width-expansion warnings
+  let one: UInt<PTR_W> = 1;
+  let zero: UInt<PTR_W> = 0;
+  // compute typed depth at pointer width to avoid widening/truncation
+  let depth_val: UInt<PTR_W> = one << ADDR_WIDTH;
+
+  default seq on clock rising;
+
+  seq
+    // read the current top (pre-update) when a pop is requested
+    if can_pop
+      // index is sp - 1 (safe because can_pop => sp > 0)
+      data_out <= mem[sp -% one];
+    end if
+
+    // write new item to the current top position when pushing
+    if can_push
+      mem[sp] <= data_in;
+    end if
+
+    // update stack pointer: increment for push, decrement for pop
+    sp <= sp +% (can_push ? one : zero) -% (can_pop ? one : zero);
+  end seq
+
+end module sync_lifo

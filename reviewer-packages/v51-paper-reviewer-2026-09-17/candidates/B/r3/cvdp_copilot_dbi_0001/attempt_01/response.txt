@@ -1,0 +1,3 @@
+Implemented dbi_enc.sv and verified it compiles with Verilator and Icarus.
+
+Design notes: asynchronous active-low reset clears internal registers and outputs to zero. Input is split into two 20-bit groups; each group is XORed with the previous cycle's transmitted group (previous data_out) and the number of differing bits is counted with $countones. If count > 10 that group's dbi control bit is set and that group is inverted for transmission. data_out and dbi_cntrl are registered on clk; prev_data is the registered data_out for the next comparison.

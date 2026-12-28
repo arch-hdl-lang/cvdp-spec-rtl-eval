@@ -1,0 +1,28 @@
+/// Convolutional encoder (constraint length K=3)
+/// g1 = 111 (x^2 + x + 1) -> encoded_bit1
+/// g2 = 101 (x^2 + 1)       -> encoded_bit2
+module convolutional_encoder
+  // Single clock domain, asynchronous active-high reset
+  port clk:  in Clock<SysDomain>;
+  port rst:  in Reset<Async, High>;
+  port data_in: in Bit;                // serial input bit
+  port encoded_bit1: out Bit;          // g1 output (111)
+  port encoded_bit2: out Bit;          // g2 output (101)
+
+  // Shift-register holds previous 2 bits: {sr[1], sr[0]}
+  reg shift_r: UInt<2> reset rst => 0;
+
+  // Combinational encoder outputs: compute from current input and history
+  comb
+    // encoded_bit1 = data_in xor sr[0] xor sr[1]
+    encoded_bit1 = data_in ^ shift_r[0] ^ shift_r[1];
+    // encoded_bit2 = data_in xor sr[1]
+    encoded_bit2 = data_in ^ shift_r[1];
+  end comb
+
+  // Update shift register on rising clock: store latest input and retain history
+  seq on clk rising
+    // shift register: new state = {data_in, sr[1]} (most recent at msb)
+    shift_r <= {data_in, shift_r[1]};
+  end seq
+end module convolutional_encoder

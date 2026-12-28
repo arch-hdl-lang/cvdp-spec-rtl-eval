@@ -1,0 +1,9 @@
+I implemented data_bus_controller.arch and type-checked it successfully.
+
+Design decisions (brief):
+- Combinational grant chooses the only-valid master or uses parameter AFINITY when both valid simultaneously.
+- Masters' ready outputs (m0_read/m1_read) mirror the slave's s_read when that master is the granted one.
+- When a master is accepted (m*_valid && m*_read), its 32-bit data is captured into a 1-cycle pipeline register; s_valid and s_data present the captured transaction one cycle later, meeting the one-cycle latency requirement.
+- Reset is asynchronous active-low per spec.
+
+The file saved as ./data_bus_controller.arch.

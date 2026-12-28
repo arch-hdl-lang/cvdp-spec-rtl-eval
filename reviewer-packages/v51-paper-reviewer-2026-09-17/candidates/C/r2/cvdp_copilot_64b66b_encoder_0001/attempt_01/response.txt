@@ -1,0 +1,1 @@
+I implemented encoder_64b66b.arch per the spec: 64-bit data + 8-bit control in, 66-bit registered output with 1-cycle latency, async active-high reset. When control == 8'b00000000 the output is {2'b01, data}; otherwise {2'b10, 64'b0}. The design checks and builds (arch check/build) and linted with Verilator successfully.

@@ -1,0 +1,18 @@
+Repair hypothesis: the failing runs were caused by variable/constant part-selects inside procedural/comb logic (e.g. data_in[i*8 +: 8]) which Icarus cannot handle; that produced the warnings in feedback_01 and left many case branches effectively not applied, so outputs remained passthrough for some sel values. Reset behavior: the spec requires purely combinational logic (no reset); current design has no reset and matches that requirement.
+
+What I changed
+- Replaced byte part-selects with shift-and-mask extraction ((data_in >> (N*8)) & 255) to avoid variable part-selects.
+- Built the per-byte mapping inline (compute source byte index from sel and i) and bit-reversed each byte with a small reverse8() function.
+- Reassembled the word by shifting widened bytes into place and OR-ing (no variable part-select writes).
+- Replaced the shift-based sections computation with an explicit unique match mapping sel->{1,2,4,8} to avoid shift-width/zext issues.
+- Moved the port drive (let data_out = out_w) to module scope (out_w is driven by comb).
+
+Tooling note (arch_advise): I ran arch_advise on the observed compiler message to guide the repair; returned lessons reinforced avoiding unexpected lets inside comb and paying attention to width-resize/shifts — that guided the explicit sel→sections mapping and avoiding .zext hacks.
+
+Files updated
+- Overwrote ./nbit_swizzling.arch with the corrected combinational implementation.
+- Added repair_ledger.md summarizing the diagnosis and changes.
+
+Build status
+- arch check nbit_swizzling.arch: OK
+- arch build produced nbit_swizzling.sv successfully (the lint step reported Verilator width-expansion warnings, but the generated SV avoids the Icarus-only variable part-select problem that caused the original failures).

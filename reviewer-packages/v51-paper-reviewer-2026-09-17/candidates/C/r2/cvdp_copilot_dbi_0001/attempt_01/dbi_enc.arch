@@ -1,0 +1,67 @@
+// Data Bus Inversion (DBI) encoder
+// Splits 40-bit input into two 20-bit groups. For each group, if the
+// number of bit differences versus the previous transmitted codeword
+// exceeds 10, the group is inverted and the corresponding control bit
+// is asserted. Previous codeword is the last transmitted data_out.
+
+module dbi_enc
+  port clk: in Clock<SysDomain>;
+  // active-low asynchronous reset
+  port rst_n: in Reset<Async, Low>;
+
+  port data_in: in UInt<40>;
+  // registered outputs: 1-cycle registered view (synchronized)
+  port data_out: out pipe_reg<UInt<40>, 1> reset rst_n => 0;
+  port dbi_cntrl: out pipe_reg<UInt<2>, 1> reset rst_n => 0;
+
+  // default reset for internal regs (async, active-low per rst_n)
+  reg default: reset rst_n => 0;
+
+  // previous transmitted codeword (stored for next comparison)
+  reg prev_r: UInt<40>;
+
+  // wires/lets for combinational logic
+  let g1_in: UInt<20> = data_in[39:20];
+  let g0_in: UInt<20> = data_in[19:0];
+
+  let g1_prev: UInt<20> = prev_r[39:20];
+  let g0_prev: UInt<20> = prev_r[19:0];
+
+  let dif1: UInt<20> = g1_in ^ g1_prev;
+  let dif0: UInt<20> = g0_in ^ g0_prev;
+
+  // encoded groups (invert when control bit asserted) and outputs are driven
+  // from the sequential block below after the per-group control logic.
+  wire cnt1: UInt<5>;
+  wire cnt0: UInt<5>;
+
+  let ctrl1: Bool = cnt1 > 10;
+  let ctrl0: Bool = cnt0 > 10;
+
+  let out_g1: UInt<20> = ctrl1 ? ~g1_in : g1_in;
+  let out_g0: UInt<20> = ctrl0 ? ~g0_in : g0_in;
+
+  let next_out: UInt<40> = { out_g1, out_g0 };
+  let next_ctrl: UInt<2> = { ctrl1, ctrl0 };
+
+  // Combinational: compute popcounts into cnt1/cnt0
+  comb
+    cnt1 = 0;
+    cnt0 = 0;
+    for i in 0..20
+      cnt1 = cnt1 +% dif1[i].resize<5>();
+      cnt0 = cnt0 +% dif0[i].resize<5>();
+    end for
+  end comb
+
+  // Sequential: register outputs and update previous codeword
+  default seq on clk rising;
+  seq
+    // pipe_reg outputs: write with @1 to indicate 1-cycle registered output
+    data_out@1 <= next_out;
+    dbi_cntrl@1 <= next_ctrl;
+
+    // store transmitted codeword for next comparison
+    prev_r <= next_out;
+  end seq
+end module dbi_enc

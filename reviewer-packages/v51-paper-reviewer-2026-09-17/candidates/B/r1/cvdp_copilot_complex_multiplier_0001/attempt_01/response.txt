@@ -1,0 +1,1 @@
+I implemented a two-stage pipeline: stage-1 registers capture the inputs on clk; stage-2 computes and registers the results from the previous-stage inputs, giving a one-clock latency. Arithmetic is signed: 16-bit inputs, 32-bit outputs. The design uses an asynchronous active-low reset (arst_n) that clears registers. Verilator lint and Icarus compile checks passed locally.

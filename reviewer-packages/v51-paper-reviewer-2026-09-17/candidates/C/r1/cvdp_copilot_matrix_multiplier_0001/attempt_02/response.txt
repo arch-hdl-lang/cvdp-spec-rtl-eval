@@ -1,0 +1,5 @@
+Repair hypothesis: ARCH `for` ranges are inclusive, so my original loops (0..ROW_A, 0..COL_B, 0..COL_A) iterated one past the last valid index and produced out-of-range part-selects that propagated X into outputs. I verified reset/clock: the design is combinational (no reset signals), matching the spec.
+
+Change made: constrained all runtime for-ranges to 0..(N-1) (r, cb, k) so indices stay within valid bounds. Saved updated candidate at ./matrix_multiplier.arch, ran `arch check` and `arch build -o matrix_multiplier.sv` (both succeed) and linted with Verilator.
+
+Design notes: combinational matrix multiplier; flattened row-major inputs; accumulator width = 2*INPUT_DATA_WIDTH + $clog2(COL_A) as required; outputs update combinationally.

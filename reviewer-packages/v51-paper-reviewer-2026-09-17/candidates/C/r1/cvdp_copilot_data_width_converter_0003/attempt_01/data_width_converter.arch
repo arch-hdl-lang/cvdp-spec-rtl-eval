@@ -1,0 +1,56 @@
+module data_width_converter
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async, High>;
+  port data_in: in UInt<32>;
+  port data_valid: in Bool;
+
+  port o_data_out: out UInt<128>;
+  port o_data_out_valid: out Bool;
+
+  // registers reset by the external asynchronous active-high `reset` signal
+  reg default: reset reset => 0;
+
+  // index of next write (0..3)
+  reg idx_r: UInt<2>;
+
+  // four 32-bit holding registers for the incoming words
+  reg buf0_r: UInt<32>;
+  reg buf1_r: UInt<32>;
+  reg buf2_r: UInt<32>;
+
+  // output register and valid flag
+  reg out_r: UInt<128>;
+  reg out_valid_r: Bool;
+
+  // expose registered outputs as plain out ports (driven from regs)
+  let o_data_out = out_r;
+  let o_data_out_valid = out_valid_r;
+
+  // clocked behavior: capture words on data_valid; emit a 128-bit word
+  // when the fourth (idx == 3) valid word arrives. Output valid is pulsed
+  // for one cycle. On reset all registers clear to zero.
+  default seq on clk rising;
+
+  seq
+    // default: deassert the valid flag unless a complete packet is produced
+    out_valid_r <= false;
+
+    if data_valid
+      unique if idx_r == 0
+        buf0_r <= data_in;
+        idx_r <= 1;
+      elsif idx_r == 1
+        buf1_r <= data_in;
+        idx_r <= 2;
+      elsif idx_r == 2
+        buf2_r <= data_in;
+        idx_r <= 3;
+      else
+        out_r <= {buf0_r, buf1_r, buf2_r, data_in};
+        out_valid_r <= true;
+        idx_r <= 0;
+      end if
+    end if
+  end seq
+
+end module data_width_converter

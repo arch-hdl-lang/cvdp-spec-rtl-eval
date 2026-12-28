@@ -1,0 +1,49 @@
+//! ---
+//! spec_md: doc/specs/gf_multiplier.md
+//! tags: [gf, finite-field, combinational]
+//! ---
+//!
+//! 4-bit Galois Field multiplier GF(2^4) using irreducible polynomial x^4 + x + 1 (0b10011).
+
+/// 4-bit GF(2^4) multiplier. Computes product = A * B in GF(2^4) with polynomial x^4 + x + 1.
+module gf_multiplier
+  port A: in UInt<4>;
+  port B: in UInt<4>;
+  port result: out UInt<4>;
+
+  //! Uses a shift-and-xor algorithm: for each bit of B (LSB..MSB) conditionally XOR
+  //! the current multiplicand into the running result, then shift the multiplicand
+  //! left by one and reduce by the irreducible polynomial 5'b10011 whenever the
+  //! shifted value has its MSB set.
+
+  // 5-bit representation of the irreducible polynomial x^4 + x + 1 = b10011 (decimal 19)
+  let poly5: UInt<5> = 19;
+
+  // Stage 0: initialize multiplicand (5 bits) and result (4 bits)
+  let mul0: UInt<5> = A.zext<5>();
+  let res0: UInt<4> = 0;
+
+  // Step for B[0]
+  let res1: UInt<4> = (B[0] == 1) ? (res0 ^ mul0[3:0]) : res0;
+  let shifted0_full: UInt<6> = mul0.zext<6>() << 1;                 // widen before shift
+  let shifted0: UInt<5> = shifted0_full[4:0];
+  let mul1: UInt<5> = (shifted0[4] == 1) ? (shifted0 ^ poly5) : shifted0;
+
+  // Step for B[1]
+  let res2: UInt<4> = (B[1] == 1) ? (res1 ^ mul1[3:0]) : res1;
+  let shifted1_full: UInt<6> = mul1.zext<6>() << 1;
+  let shifted1: UInt<5> = shifted1_full[4:0];
+  let mul2: UInt<5> = (shifted1[4] == 1) ? (shifted1 ^ poly5) : shifted1;
+
+  // Step for B[2]
+  let res3: UInt<4> = (B[2] == 1) ? (res2 ^ mul2[3:0]) : res2;
+  let shifted2_full: UInt<6> = mul2.zext<6>() << 1;
+  let shifted2: UInt<5> = shifted2_full[4:0];
+  let mul3: UInt<5> = (shifted2[4] == 1) ? (shifted2 ^ poly5) : shifted2;
+
+  // Step for B[3]
+  let res4: UInt<4> = (B[3] == 1) ? (res3 ^ mul3[3:0]) : res3;
+
+  // Drive the output combinationally
+  let result = res4;
+end module gf_multiplier

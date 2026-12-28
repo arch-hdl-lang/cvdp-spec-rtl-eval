@@ -1,0 +1,3 @@
+I searched ARCH guidance for module/seq syntax and queried arch_advise (feature=true) for timer/AXI-lite patterns (it returned a relevant prior module and influenced layout). I then wrote and type-checked ./ttc_counter_lite.arch — it compiles cleanly.
+
+Design notes: synchronous (async-active-high reset sampled into regs via rst), 32-bit count/match/reload registers, control bits (bit0 enable, bit1 interval mode, bit2 interrupt enable) in a control register, interrupt set on match when enabled and cleared by writing bit0=1 to status (addr 4). AXI reads/writes use axi_addr (0..4) and axi_rdata/axi_wdata as specified.

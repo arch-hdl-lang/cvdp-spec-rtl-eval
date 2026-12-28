@@ -1,0 +1,1 @@
+Hypothesis: the harness failed because a signal read early in simulation was X (uninitialized). I set safe default initial values for internal registers and the output (while keeping the required synchronous active-high reset) and suppressed Verilator's PROCASSINIT warnings around those initializers. Verilator lint now passes and the file parses with Icarus.

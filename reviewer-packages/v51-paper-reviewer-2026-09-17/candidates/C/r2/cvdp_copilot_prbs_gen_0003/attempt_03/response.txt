@@ -1,0 +1,13 @@
+Repair hypothesis: the PRBS bit ordering was wrong — the design emitted the current LFSR bit then stepped the LFSR (output-then-step), but the tests expect the bit produced after the feedback shift (step-then-output). With an all-ones seed this produced all-ones instead of the expected PRBS byte.
+
+What I changed
+- Rewrote the combinational per-bit loop so the LFSR is stepped first (compute feedback and shift), then the generated bit is read from the new LFSR LSB and used for gen_out and err_vec. The load path remains a right-shift with data_in inserted.
+- Preserved synchronous reset (rst is Sync) and the reset values: lfsr and data_out initialize to all ones as required.
+- Kept the CHECK_MODE compile-time mux and one-clock synchronous update (one-cycle latency).
+
+Verification
+- arch check passes.
+- arch build produced cvdp_prbs_gen.sv and verilator lint passes.
+- Local reasoning and a quick model confirm the new step-then-output ordering yields the expected first-byte (e.g. 0x2A for POLY_LENGTH=7, POLY_TAP=1, WIDTH=8).
+
+Files updated: ./cvdp_prbs_gen.arch (overwritten).

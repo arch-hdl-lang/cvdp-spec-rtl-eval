@@ -1,0 +1,8 @@
+Repair hypothesis: the harness read outputs the same cycle the division finished, but the original used 1-cycle pipe_reg outputs so valid/outputs were produced a cycle later (observed as X). I changed outputs to plain combinational ports computed from pre-update state so valid is high in the same cycle the final quotient/remainder are available. I also widened the q bit to W bits to satisfy Verilator width rules.
+
+What I changed:
+- Outputs (quotient, remainder, valid) are now combinational and driven from pre-update next_q/next_rem so the final result and valid are visible the finishing cycle.
+- Kept reset as asynchronous active-low (Reset<Async, Low>) and preserved async resets on internal regs.
+- Fixed Verilator WIDTHEXPAND by zext-ing the 1-bit quotient bit to W bits before OR.
+
+I called arch_advise (feature=true) with a timing/construct query; it returned local matches and did not change the fix approach. arch build + lint now pass. The updated candidate is saved as ./restoring_division.arch and repair_ledger.md records the change.

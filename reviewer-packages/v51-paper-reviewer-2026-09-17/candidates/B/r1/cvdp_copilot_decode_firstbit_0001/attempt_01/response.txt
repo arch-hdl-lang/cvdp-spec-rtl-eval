@@ -1,0 +1,6 @@
+Implemented a parameterized first-bit decoder (module cvdp_copilot_decode_firstbit) that:
+- Pads the input to the next power-of-two internally and uses a simple LSB-to-MSB scan to find the lowest set bit (returns index and found flag; index width = $clog2(InWidth_g) with a minimum of 1).
+- Supports optional input registration (InReg_g), optional output registration (OutReg_g), and a configurable pipeline depth (PlRegs_g) that shifts the (index, found, valid) tokens through PlRegs_g stages to increase latency.
+- Uses an asynchronous active-high reset to clear all pipeline and output registers; when no bit is set Out_Found=0 and Out_FirstBit=0.
+
+Source saved to ./cvdp_copilot_decode_firstbit.sv — it lint-checks with verilator and compiles with Icarus (iverilog).

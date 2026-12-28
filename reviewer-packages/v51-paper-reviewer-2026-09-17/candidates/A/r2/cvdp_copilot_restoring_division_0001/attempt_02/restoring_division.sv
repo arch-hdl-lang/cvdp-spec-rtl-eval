@@ -1,0 +1,133 @@
+//! ---
+//! spec_md: doc/specs/restoring_division.md
+//! tags: [arithmetic, division, restoring]
+//! ---
+//!
+//! Restoring-division implementation in ARCH HDL. Multi-cycle, radix-2
+//! restoring algorithm producing quotient and remainder for unsigned operands.
+/// Restoring-division top-level module.
+///
+/// Implements the classical shift-subtract-restore algorithm over WIDTH
+/// cycles (one quotient bit produced per cycle). Inputs are sampled on
+/// start; outputs are presented with valid asserted for the same cycle
+/// the final quotient/remainder are produced.
+module restoring_division #(
+  parameter int WIDTH = 6,
+  localparam int W = WIDTH,
+  localparam int COUNT_W = $clog2(W)
+) (
+  input logic clk,
+  input logic rst,
+  input logic start,
+  input logic [WIDTH-1:0] dividend,
+  input logic [WIDTH-1:0] divisor,
+  output logic [WIDTH-1:0] quotient,
+  output logic [WIDTH-1:0] remainder,
+  output logic valid
+);
+
+  logic [0:0] next_bit;
+  logic [W + 1-1:0] rem_shift;
+  logic [W + 1-1:0] div_ext;
+  logic [W + 2-1:0] diff;
+  logic [0:0] q_bit;
+  logic [W-1:0] q_bit_w;
+  logic [W-1:0] next_q;
+  logic [W-1:0] next_rem;
+  // Ports
+  // active-low asynchronous reset
+  // Outputs are combinational views of the computed final values when
+  // the last iteration completes; valid is asserted the same cycle.
+  //! Internal parameters and state
+  /// Shift-register holding the remaining dividend bits (MSB available at [W-1]).
+  logic [W-1:0] dividend_shift;
+  /// Stored divisor (W bits)
+  logic [W-1:0] divisor_reg;
+  /// Running remainder (W bits)
+  logic [W-1:0] rem_r;
+  /// Accumulating quotient (W bits)
+  logic [W-1:0] q_r;
+  /// Iteration counter (counts down from W-1 to 0)
+  logic [COUNT_W-1:0] count_r;
+  /// Running flag
+  logic running;
+  // Combinational helpers sampled from the current registers (pre-update).
+  assign next_bit = dividend_shift[W - 1];
+  assign rem_shift = {rem_r, next_bit};
+  assign div_ext = (W + 1)'($unsigned(divisor_reg));
+  // subtraction of two (W+1)-bit numbers yields (W+2)-bit result
+  assign diff = rem_shift - div_ext;
+  // next quotient bit (computed from pre-update state)
+  assign q_bit = diff[W + 1] == 0 ? 1 : 0;
+  assign q_bit_w = W'($unsigned(q_bit));
+  assign next_q = q_r << 1 | q_bit_w;
+  assign next_rem = diff[W + 1] == 0 ? diff[W - 1:0] : rem_shift[W - 1:0];
+  // Drive outputs combinationally: when running and on the final iteration
+  // (count_r == 0) the next_q/next_rem are the final results and valid is true.
+  assign valid = running && count_r == 0;
+  assign quotient = valid ? next_q : 0;
+  assign remainder = valid ? next_rem : 0;
+  // Default clock for sequential logic in this module
+  always_ff @(posedge clk or negedge rst) begin
+    if ((!rst)) begin
+      count_r <= 0;
+      dividend_shift <= 0;
+      divisor_reg <= 0;
+      q_r <= 0;
+      rem_r <= 0;
+      running <= 1'b0;
+    end else begin
+      // The registers above have async active-low reset declared; keep
+      // an explicit guard for other stateful actions.
+      if (!rst) begin
+        dividend_shift <= 0;
+        divisor_reg <= 0;
+        rem_r <= 0;
+        q_r <= 0;
+        count_r <= 0;
+        running <= 1'b0;
+      end
+      if (rst) begin
+        if (!running) begin
+          // Idle: accept a new division when start asserted
+          if (start) begin
+            dividend_shift <= dividend;
+            divisor_reg <= divisor;
+            rem_r <= 0;
+            q_r <= 0;
+            // load iteration count: W-1
+            count_r <= COUNT_W'(W - 1);
+            running <= 1'b1;
+          end
+        end else begin
+          // One iteration of restoring division per clock
+          if (diff[W + 1] == 0) begin
+            // subtraction non-negative: quotient bit = 1; keep diff as new remainder
+            q_r <= q_r << 1 | q_bit_w;
+            rem_r <= diff[W - 1:0];
+          end else begin
+            // subtraction negative: quotient bit = 0; restore previous remainder
+            q_r <= q_r << 1 | 0;
+            rem_r <= rem_shift[W - 1:0];
+          end
+          // shift dividend window (consume MSB)
+          dividend_shift <= dividend_shift << 1;
+          // finish condition: last iteration when count_r == 0
+          if (count_r == 0) begin
+            // leave running false; outputs are driven combinationally above
+            running <= 1'b0;
+          end else begin
+            count_r <= COUNT_W'(count_r - 1);
+          end
+        end
+      end
+    end
+  end
+  // synopsys translate_off
+  // Auto-generated safety assertions (bounds / divide-by-zero)
+  _auto_bound_bitsel_0: assert property (@(posedge clk) disable iff (!rst) (((rst) && (!(!running))) |-> (int'(W + 1) < (0))))
+    else $fatal(1, "BOUNDS VIOLATION: restoring_division._auto_bound_bitsel_0");
+  // synopsys translate_on
+
+endmodule
+

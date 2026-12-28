@@ -1,0 +1,265 @@
+module perceptron_gates
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+  port x1: in SInt<4>;
+  port x2: in SInt<4>;
+  port learning_rate: in Bool;
+  port threshold: in SInt<4>;
+  port gate_select: in UInt<2>;
+
+  // registered outputs (1-cycle visible)
+  port percep_w1: out pipe_reg<SInt<4>, 1> reset rst_n => 0;
+  port percep_w2: out pipe_reg<SInt<4>, 1> reset rst_n => 0;
+  port percep_bias: out pipe_reg<SInt<4>, 1> reset rst_n => 0;
+  port present_addr: out pipe_reg<UInt<4>, 1> reset rst_n => 0;
+  port stop: out pipe_reg<Bool, 1> reset rst_n => false;
+  port input_index: out pipe_reg<UInt<3>, 1> reset rst_n => 0;
+  port y_in: out pipe_reg<SInt<4>, 1> reset rst_n => 0;
+  port y: out pipe_reg<SInt<4>, 1> reset rst_n => 0;
+  port prev_percep_wt_1: out pipe_reg<SInt<4>, 1> reset rst_n => 0;
+  port prev_percep_wt_2: out pipe_reg<SInt<4>, 1> reset rst_n => 0;
+  port prev_percep_bias: out pipe_reg<SInt<4>, 1> reset rst_n => 0;
+
+  // internal state registers
+  reg addr_r: UInt<4> reset rst_n => 0;
+  reg w1_r: SInt<4> reset rst_n => 0;
+  reg w2_r: SInt<4> reset rst_n => 0;
+  reg b_r: SInt<4> reset rst_n => 0;
+  reg stop_r: Bool reset rst_n => false;
+  reg idx_r: UInt<3> reset rst_n => 0;
+  reg y_in_r: SInt<4> reset rst_n => 0;   // small-width accumulation (bipolar)
+  
+  reg y_r: SInt<4> reset rst_n => 0;     // -1,0,1
+
+  // updates and previous-update trackers (SInt<4>)
+  reg wt1_update_r: SInt<4> reset rst_n => 0;
+  reg wt2_update_r: SInt<4> reset rst_n => 0;
+  reg bias_update_r: SInt<4> reset rst_n => 0;
+  reg prev_wt1_update_r: SInt<4> reset rst_n => 0;
+  reg prev_wt2_update_r: SInt<4> reset rst_n => 0;
+  reg prev_bias_update_r: SInt<4> reset rst_n => 0;
+
+  // prev weights (historical snapshot)
+  reg prev_w1_r: SInt<4> reset rst_n => 0;
+  reg prev_w2_r: SInt<4> reset rst_n => 0;
+  reg prev_b_r: SInt<4> reset rst_n => 0;
+
+  default seq on clk rising;
+
+  // Microcode sequencer: advance addr unless stopped; hold at 5 when stopped
+  seq
+    if not rst_n
+      addr_r <= 0;
+    else
+      if not stop_r
+        if addr_r == 5
+          addr_r <= 0;
+        else
+          addr_r <= addr_r +% 1;
+        end if
+      else
+        addr_r <= 5; // hold at final microcode address when stopped
+      end if
+    end if
+  end seq
+
+  // Combinational microcode action decoder
+  // intermediate wires computed by comb
+  wire next_w1: SInt<4>;
+  wire next_w2: SInt<4>;
+  wire next_b: SInt<4>;
+  wire next_idx: UInt<3>;
+  wire next_stop: Bool;
+  wire next_y_in: SInt<4>;
+  wire next_y_out: SInt<4>;
+  wire next_wt1_update: SInt<4>;
+  wire next_wt2_update: SInt<4>;
+  wire next_bias_update: SInt<4>;
+
+  // helper: compute raw sum in small bipolar width (inputs restricted to ±1)
+  let mul1: SInt<4> = (signed(x1) * signed(w1_r)).trunc<4>();
+  let mul2: SInt<4> = (signed(x2) * signed(w2_r)).trunc<4>();
+  let sum_raw: SInt<4> = mul1 +% mul2 +% b_r;
+
+  // target wire
+  wire target_w: SInt<4>;
+
+  comb
+    // defaults
+    next_w1 = w1_r;
+    next_w2 = w2_r;
+    next_b  = b_r;
+    next_idx = idx_r;
+    next_stop = stop_r;
+    next_y_in = y_in_r;
+    next_y_out = y_r;
+    next_wt1_update = 0;
+    next_wt2_update = 0;
+    next_bias_update = 0;
+    target_w = 0;
+
+    if addr_r == 0
+      // Action 0: Initialize weights, bias, counters
+      next_w1 = 0;
+      next_w2 = 0;
+      next_b  = 0;
+      next_idx = 0;
+      next_stop = false;
+    elsif addr_r == 1
+      // Action 1: Compute y_in and y
+      next_y_in = sum_raw;
+      if sum_raw > signed(threshold)
+        next_y_out = 1;
+      elsif sum_raw == signed(threshold)
+        next_y_out = 0;
+      else
+        next_y_out = -1;
+      end if
+    elsif addr_r == 2
+      // Action 2: Select target based on gate_select and input_index
+      if gate_select == 0
+        if idx_r == 0
+          target_w = 1;
+        end if
+        if idx_r == 1
+          target_w = -1;
+        end if
+        if idx_r == 2
+          target_w = -1;
+        end if
+        if idx_r == 3
+          target_w = -1;
+        end if
+      elsif gate_select == 1
+        if idx_r == 0
+          target_w = 1;
+        end if
+        if idx_r == 1
+          target_w = 1;
+        end if
+        if idx_r == 2
+          target_w = 1;
+        end if
+        if idx_r == 3
+          target_w = -1;
+        end if
+      elsif gate_select == 2
+        if idx_r == 0
+          target_w = 1;
+        end if
+        if idx_r == 1
+          target_w = 1;
+        end if
+        if idx_r == 2
+          target_w = 1;
+        end if
+        if idx_r == 3
+          target_w = -1;
+        end if
+      else
+        // gate_select == 3
+        if idx_r == 0
+          target_w = 1;
+        end if
+        if idx_r == 1
+          target_w = -1;
+        end if
+        if idx_r == 2
+          target_w = -1;
+        end if
+        if idx_r == 3
+          target_w = -1;
+        end if
+      end if
+    elsif addr_r == 3
+      // Action 3: Compute weight/bias updates when y != target
+      if y_r != target_w
+        if learning_rate
+            next_wt1_update = (signed(x1) * signed(target_w)).trunc<4>();
+            next_wt2_update = (signed(x2) * signed(target_w)).trunc<4>();
+            next_bias_update = signed(target_w);
+        else
+          next_wt1_update = 0;
+          next_wt2_update = 0;
+          next_bias_update = 0;
+        end if
+        next_w1 = w1_r +% next_wt1_update;
+        next_w2 = w2_r +% next_wt2_update;
+        next_b  = b_r  +% next_bias_update;
+      else
+        next_wt1_update = 0;
+        next_wt2_update = 0;
+        next_bias_update = 0;
+      end if
+    elsif addr_r == 4
+      // Action 4: Compare current updates with previous updates for convergence
+      if (wt1_update_r == prev_wt1_update_r) and (wt2_update_r == prev_wt2_update_r) and (bias_update_r == prev_bias_update_r)
+        next_stop = true;
+      else
+        next_stop = false;
+      end if
+    elsif addr_r == 5
+      // Action 5: Finalize updates and prepare for the next epoch
+      next_idx = idx_r +% 1;
+      if next_idx == 4
+        next_idx = 0;
+      end if
+    end if
+  end comb
+
+  // Sequential commit: write registers and outputs
+  seq
+    // commit new state values computed by comb
+    // Note: keep explicit order to ensure proper sampling
+    w1_r <= next_w1;
+    w2_r <= next_w2;
+    b_r  <= next_b;
+    idx_r <= next_idx;
+    stop_r <= next_stop;
+
+    // Update recorded updates only when action 3 produced them
+    wt1_update_r <= next_wt1_update;
+    wt2_update_r <= next_wt2_update;
+    bias_update_r <= next_bias_update;
+
+    // prev-update capture in action 5 non-stopping path
+    if addr_r == 5
+      // capture snapshot of current perceptron weights before finalizing
+      prev_w1_r <= w1_r;
+      prev_w2_r <= w2_r;
+      prev_b_r  <= b_r;
+      // move current updates into prev updates for next comparison
+      prev_wt1_update_r <= wt1_update_r;
+      prev_wt2_update_r <= wt2_update_r;
+      prev_bias_update_r <= bias_update_r;
+    end if
+
+    // y and y_in registers update on action 1
+    if addr_r == 1
+      y_in_r <= next_y_in;
+      // normalize y_in to ±1 for output since interface expects bipolar
+      if next_y_out > 0
+        y_r <= 1;
+      elsif next_y_out == 0
+        y_r <= 0;
+      else
+        y_r <= -1;
+      end if
+    end if
+
+    // present_addr driven to reflect current instruction address
+    present_addr@1 <= addr_r;
+    percep_w1@1 <= w1_r;
+    percep_w2@1 <= w2_r;
+    percep_bias@1 <= b_r;
+    stop@1 <= stop_r;
+    input_index@1 <= idx_r;
+    // expose thresholded y as y_in port (signed 4-bit bipolar)
+    y_in@1 <= y_r;
+    y@1 <= y_r;
+    prev_percep_wt_1@1 <= prev_w1_r;
+    prev_percep_wt_2@1 <= prev_w2_r;
+    prev_percep_bias@1 <= prev_b_r;
+  end seq
+
+end module perceptron_gates

@@ -1,0 +1,15 @@
+Repair hypothesis: the fan signal used an any_active wire computed in the default comb block, which evaluated before state-specific combs set the next_* signals — so any_active stayed false and o_fan missed state-driven activity.
+
+What I changed
+- Replaced use of any_active with an explicit OR of the next_* signals (next_h_full || next_h_med || next_h_low || next_c_full || next_c_med || next_c_low) combined with i_fan_on in each state's seq assignment so o_fan reflects the intended state activity.
+- Left reset semantics unchanged: i_rst is asynchronous active-low and all pipe_reg outputs and fault_latched use async reset per the spec.
+
+Checks performed
+- Called arch_advise(feature=true, query="fsm") as required (no prior lesson changed the fix).
+- Wrote and type-checked thermostat.arch and ran arch_build_and_lint — build succeeded and Verilator lint passed.
+
+Files updated
+- thermostat.arch (fixed fan logic)
+- repair_ledger.md (notes, hypothesis, and actions)
+
+Design decisions: keep outputs as 1-cycle pipe_reg per spec; compute fan from the same next_* signals that drive heater/aircon outputs so fan follows any state-driven output or the user i_fan_on, while i_fault and i_enable still override outputs.

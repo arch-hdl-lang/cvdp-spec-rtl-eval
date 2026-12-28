@@ -1,0 +1,26 @@
+[
+  {
+    "label": "cvdp-original-and-claude",
+    "path": "/Users/shuqingzhao/github/cvdp-spec-rtl-eval/runs"
+  },
+  {
+    "label": "cvdp-codex-gpt55-history",
+    "path": "/private/tmp/task5-codex-gpt55-cvdp/runs"
+  },
+  {
+    "label": "cvdp-deepseek-mini-history",
+    "path": "/private/tmp/task5-deepseek-cvdp/runs"
+  },
+  {
+    "label": "cvdp-v51",
+    "path": "/Users/shuqingzhao/github/cvdp-v51-codex/runs/2026-09/gpt5-mini-cumulative-v51/runs"
+  },
+  {
+    "label": "verilogeval-original",
+    "path": "/Users/shuqingzhao/github/verilogeval-rerun-results/artifacts"
+  },
+  {
+    "label": "verilogeval-task5",
+    "path": "/Users/shuqingzhao/github/verilogeval-rerun-results/runs"
+  }
+]

@@ -1,0 +1,3 @@
+Repair hypothesis: the test harness expected a probe port named register_addr_i which my first candidate lacked; I added register_addr_i: in UInt<7> (unused) to match the waveform example and avoid the AttributeError. I kept the design purely combinational and unchanged otherwise.
+
+I updated static_branch_predict.arch (added register_addr_i) and created repair_ledger.md noting the change. The file compiles and passes Verilator lint; static_branch_predict.sv and .archi were emitted.

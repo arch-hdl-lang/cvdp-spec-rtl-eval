@@ -1,0 +1,3 @@
+Saved ./caesar_cipher.arch and verified with `arch check` (no errors).
+
+Design decisions: fully combinational ARCH module; detect ASCII ranges, compute 0..25 positions, add key in a widened intermediate, conditionally subtract 26 to wrap, and remap to ASCII; non-letters pass through unchanged.

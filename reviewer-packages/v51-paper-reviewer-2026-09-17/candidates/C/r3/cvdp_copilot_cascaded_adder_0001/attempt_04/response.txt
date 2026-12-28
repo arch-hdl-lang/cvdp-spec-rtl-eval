@@ -1,0 +1,5 @@
+Repair hypothesis: the evaluator failures were caused by sized casts / constant part-selects emitted inside always_comb (from the earlier shift+trunc / sized-cast lowering). Icarus reported "constant selects in always_* processes are not currently supported" and the DUT produced all-zero outputs. I preserved the async active-low reset (matches spec) and avoided changing reset timing.
+
+What I changed: replaced the extraction idiom with variable-start part-selects and explicit intermediate wires (elt_bits, elt_w) and accumulate with wrapping +% so the generated SV avoids the problematic sized-cast/select patterns. I rebuilt to verify: arch check OK and arch build produced cascaded_adder.sv (verilator lint clean).
+
+Design notes: two-cycle latency (input register + output register), async active-low rst_n that clears outputs, parameterized IN_DATA_WIDTH / IN_DATA_NS, output width sized to hold full sum (IN_DATA_WIDTH + $clog2(IN_DATA_NS)).

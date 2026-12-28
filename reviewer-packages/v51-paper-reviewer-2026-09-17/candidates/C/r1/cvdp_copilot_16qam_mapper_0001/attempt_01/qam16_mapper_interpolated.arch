@@ -1,0 +1,42 @@
+module qam16_mapper_interpolated
+  param N: const = 4 where N >= 2 and (N & 1) == 0;
+  param IN_WIDTH: const = 4;
+  param OUT_WIDTH: const = 3;
+  param PAIRS: const = N / 2;
+
+  // Packed input bits and packed outputs (dependent on N and OUT_WIDTH)
+  port bits: in UInt<N*IN_WIDTH>;
+  port I: out UInt<(N+PAIRS)*OUT_WIDTH>;
+  port Q: out UInt<(N+PAIRS)*OUT_WIDTH>;
+
+  // outputs are driven by the mapping loop below (combinational)
+
+  // map each input symbol into i_sym/q_sym vectors
+  wire i_sym: Vec<SInt<OUT_WIDTH>, N>;
+  wire q_sym: Vec<SInt<OUT_WIDTH>, N>;
+
+  comb
+    for i in 0..N-1
+      // extract msb/lsb and map to signed levels
+      i_sym[i] = (bits[(i * IN_WIDTH) +: IN_WIDTH][IN_WIDTH - 1 : IN_WIDTH - 2] == 0) ? -3 :
+                  (bits[(i * IN_WIDTH) +: IN_WIDTH][IN_WIDTH - 1 : IN_WIDTH - 2] == 1) ? -1 :
+                  (bits[(i * IN_WIDTH) +: IN_WIDTH][IN_WIDTH - 1 : IN_WIDTH - 2] == 2) ? 1 : 3;
+      q_sym[i] = (bits[(i * IN_WIDTH) +: IN_WIDTH][1:0] == 0) ? -3 :
+                  (bits[(i * IN_WIDTH) +: IN_WIDTH][1:0] == 1) ? -1 :
+                  (bits[(i * IN_WIDTH) +: IN_WIDTH][1:0] == 2) ? 1 : 3;
+    end for
+  end comb
+
+  // pack outputs and compute interpolations
+  comb
+    for p in 0..PAIRS-1
+      I[((p * 3 + 0) * OUT_WIDTH) +: OUT_WIDTH] = unsigned(i_sym[p * 2]);
+      I[((p * 3 + 2) * OUT_WIDTH) +: OUT_WIDTH] = unsigned(i_sym[p * 2 + 1]);
+      I[((p * 3 + 1) * OUT_WIDTH) +: OUT_WIDTH] = unsigned(((signed(i_sym[p * 2]) + signed(i_sym[p * 2 + 1])) / 2)[OUT_WIDTH - 1 : 0]);
+
+      Q[((p * 3 + 0) * OUT_WIDTH) +: OUT_WIDTH] = unsigned(q_sym[p * 2]);
+      Q[((p * 3 + 2) * OUT_WIDTH) +: OUT_WIDTH] = unsigned(q_sym[p * 2 + 1]);
+      Q[((p * 3 + 1) * OUT_WIDTH) +: OUT_WIDTH] = unsigned(((signed(q_sym[p * 2]) + signed(q_sym[p * 2 + 1])) / 2)[OUT_WIDTH - 1 : 0]);
+    end for
+  end comb
+end module qam16_mapper_interpolated

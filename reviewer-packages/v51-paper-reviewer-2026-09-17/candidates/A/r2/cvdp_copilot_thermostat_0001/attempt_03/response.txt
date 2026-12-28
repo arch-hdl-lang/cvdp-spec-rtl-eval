@@ -1,0 +1,10 @@
+Repair hypothesis: COOL_FULL was missing the symmetric transition logic present in the other states, making the FSM sticky or able to appear as COOL_FULL when COOL_MED was expected. I first verified reset/initialization was correct (async active-low reset, outputs and o_state reset to AMBIENT) and then added the full seq + transition list to COOL_FULL so it matches other states (fault-clear, disable, cold-priority, hot-priority, ambient).
+
+What I changed
+- Restored/confirmed asynchronous active-low reset on all regs and pipe_reg outputs (o_state reset = AMBIENT, outputs reset = 0).
+- Fixed COOL_FULL state: added the same seq behavior and ordered transitions as the other states (fault clear, not i_enable, full_cold -> HEAT_FULL, medium_cold -> HEAT_MED, low_cold -> HEAT_LOW, full_hot -> COOL_FULL, medium_hot -> COOL_MED, low_hot -> COOL_LOW, not any_temp -> AMBIENT).
+- Updated repair_ledger.md with the hypothesis, action, and evidence.
+
+Tool note: I ran arch_advise (feature=true) with query "fsm transitions" before finalizing; it returned matches referencing the current FSM doc but did not change the chosen fix.
+
+Build status: arch check/build succeed and thermostat.sv was emitted.

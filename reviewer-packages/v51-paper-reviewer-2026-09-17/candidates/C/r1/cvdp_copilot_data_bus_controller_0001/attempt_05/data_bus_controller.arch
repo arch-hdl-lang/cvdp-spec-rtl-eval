@@ -1,0 +1,157 @@
+module data_bus_controller
+  param AFINITY: const = 0 where AFINITY == 0 or AFINITY == 1;
+
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+
+  port m0_ready: out Bool;
+  port m0_valid: in Bool;
+  port m0_data: in UInt<32>;
+
+  port m1_ready: out Bool;
+  port m1_valid: in Bool;
+  port m1_data: in UInt<32>;
+
+  port s_ready: in Bool;
+  port s_valid: out Bool;
+  port s_data: out UInt<32>;
+
+  default seq on clk rising;
+
+  // internal buffer and staging registers
+  reg buf_valid: Bool reset rst_n => false;
+  reg buf_data: UInt<32> reset rst_n => 0;
+
+  reg s_valid_r: Bool reset rst_n => false;
+  reg s_data_r: UInt<32> reset rst_n => 0;
+
+  // combinational selection and ready/accept signals
+  wire sel_m0: Bool;
+  wire can_accept: Bool;
+  wire selected_data: UInt<32>;
+  wire accepted: Bool;
+
+  // pending-request tracking to implement first-come-first-served
+  reg prev_m0_valid: Bool reset rst_n => false;
+  reg prev_m1_valid: Bool reset rst_n => false;
+
+  reg pending0: Bool reset rst_n => false;
+  reg pending1: Bool reset rst_n => false;
+  reg pending0_data: UInt<32> reset rst_n => 0;
+  reg pending1_data: UInt<32> reset rst_n => 0;
+
+  // small arrival counter to timestamp request order; 8 bits is ample
+  reg arrival_ctr: UInt<8> reset rst_n => 0;
+  reg time0: UInt<8> reset rst_n => 0;
+  reg time1: UInt<8> reset rst_n => 0;
+
+  comb
+    // decide which master to service when both present
+    // prefer any pending requests (first-come-first-served), otherwise
+    // service live valids with AFINITY tie-break when simultaneous.
+    if pending0 || pending1
+      if pending0 && !pending1
+        sel_m0 = true;
+      elsif !pending0 && pending1
+        sel_m0 = false;
+      else
+        // both pending: compare timestamps, tie-break with AFINITY
+        if time0 < time1
+          sel_m0 = true;
+        elsif time1 < time0
+          sel_m0 = false;
+        else
+          sel_m0 = (AFINITY == 0) ? true : false;
+        end if
+      end if
+    else
+      if m0_valid && !m1_valid
+        sel_m0 = true;
+      elsif !m0_valid && m1_valid
+        sel_m0 = false;
+      elsif m0_valid && m1_valid
+        sel_m0 = (AFINITY == 0) ? true : false;
+      else
+        sel_m0 = false;
+      end if
+    end if
+
+    // only accept when slave is ready and either the buffer is empty
+    // or the currently-staged output will be consumed by the slave this cycle.
+    // This allows one-slot throughput when the slave accepts and a new
+    // master transaction arrives in the same cycle.
+    can_accept = (!buf_valid) || (s_valid_r && s_ready);
+
+    // master ready outputs: reflect slave ready when this master would be selected and buffer available
+    // ready should not depend on master's valid; it indicates capacity to accept
+    // master ready must follow slave's readiness (dependent on s_ready)
+    m0_ready = s_ready && can_accept && sel_m0;
+    m1_ready = s_ready && can_accept && (!sel_m0);
+
+    // what data would be captured if accepted now: if the selected master
+    // has a pending latched sample use that, otherwise use live input.
+    if sel_m0
+      selected_data = pending0 ? pending0_data : m0_data;
+    else
+      selected_data = pending1 ? pending1_data : m1_data;
+    end if
+
+    // accepted this cycle if selected master is presented and ready
+    accepted = (m0_ready && m0_valid) || (m1_ready && m1_valid);
+  end comb
+
+  seq
+    // stage the output: s_valid_r and s_data_r reflect buffer from previous cycle
+    s_valid_r <= buf_valid;
+    s_data_r <= buf_data;
+    // capture incoming transaction into buffer when accepted.
+    // prioritize capturing a new incoming transaction in the same
+    // cycle the slave consumes the previously staged output so the
+    // one-slot pipeline can be refilled without losing throughput.
+    if accepted
+      // capture incoming transaction into buffer
+      buf_valid <= true;
+      buf_data <= selected_data;
+    elsif s_valid_r && s_ready
+      // slave consumed staged output and no new incoming was accepted
+      buf_valid <= false;
+    end if
+
+    // detect rising edges of master valids to record arrival order and
+    // latch pending data so FCFS arbitration can prefer earlier arrivals.
+    prev_m0_valid <= m0_valid;
+    prev_m1_valid <= m1_valid;
+
+    if (m0_valid && !prev_m0_valid)
+      // new assertion from m0: latch time and sample data
+      time0 <= arrival_ctr;
+      arrival_ctr <= arrival_ctr +% 1;
+      pending0_data <= m0_data;
+      pending0 <= true;
+    end if
+
+    if (m1_valid && !prev_m1_valid)
+      time1 <= arrival_ctr;
+      arrival_ctr <= arrival_ctr +% 1;
+      pending1_data <= m1_data;
+      pending1 <= true;
+    end if
+
+    // clear pending when that master completes an accepted handshake
+    if (m0_valid && m0_ready)
+      // m0 will be accepted this cycle if valid & ready; clear pending
+      pending0 <= false;
+    end if
+
+    if (m1_valid && m1_ready)
+      pending1 <= false;
+    end if
+  end seq
+
+  // output ports driven from staged registers (one-cycle latency)
+  comb
+    s_valid = s_valid_r;
+    s_data = s_data_r;
+  end comb
+
+end module data_bus_controller

@@ -1,0 +1,10 @@
+I implemented unpack_one_hot.arch and built/checked it.
+
+Design decisions:
+- Combinational module: destination_reg is computed from inputs with no clock/reset (spec didn't require sequencing).
+- Selector semantics: interpret each case as choosing an input-element width (1,2,4,8) and an output-element width (8 or 16). The number of lanes is derived from the output width so the 512-bit destination is fully populated; the source_reg lower bits are consumed as needed (cases consuming 256 bits use the full source).
+- Sign-extension implemented by bit-replication of the MSB; zero-extension uses explicit zero replication (avoids width mismatches).
+- Default (wildcard) match places the 256-bit source into the low half of the 512-bit destination.
+
+Files written:
+- ./unpack_one_hot.arch (top-level module unpack_one_hot).

@@ -1,0 +1,62 @@
+/// Matrix multiplier: combinational, parameterized sizes, unsigned inputs.
+module matrix_multiplier
+  param ROW_A: const = 4;
+  param COL_A: const = 4;
+  param ROW_B: const = 4 where ROW_B == COL_A;
+  param COL_B: const = 4;
+  param INPUT_DATA_WIDTH: const = 8;
+  // Default output width sized to hold sum of COL_A products of INPUT_DATA_WIDTH*INPUT_DATA_WIDTH
+  param OUTPUT_DATA_WIDTH: const = 2 * INPUT_DATA_WIDTH + $clog2(COL_A);
+
+  port matrix_a: in UInt< ROW_A * COL_A * INPUT_DATA_WIDTH >;
+  port matrix_b: in UInt< ROW_B * COL_B * INPUT_DATA_WIDTH >;
+  port matrix_c: out UInt< ROW_A * COL_B * OUTPUT_DATA_WIDTH >;
+
+  // Helper: compute a single dot-product for row `r` and column `c`.
+  function dot_product(r: UInt<$clog2(ROW_A)>, c: UInt<$clog2(COL_B)>) -> UInt<OUTPUT_DATA_WIDTH>
+    // accumulator sized to the declared output width
+    let acc: UInt<OUTPUT_DATA_WIDTH> = 0;
+
+    for k in 0..COL_A - 1
+      // index into flattened matrix_a for element A[r][k]
+      let idx_a: UInt<$clog2(ROW_A * COL_A)> = (COL_A - 1 - k) * ROW_A + (ROW_A - 1 - r);
+      let hi_a: UInt<$clog2(ROW_A * COL_A * INPUT_DATA_WIDTH)> = ROW_A * COL_A * INPUT_DATA_WIDTH - 1 - idx_a * INPUT_DATA_WIDTH;
+      let lo_a: UInt<$clog2(ROW_A * COL_A * INPUT_DATA_WIDTH)> = hi_a - (INPUT_DATA_WIDTH - 1);
+      let a_elem: UInt<INPUT_DATA_WIDTH> = matrix_a[ lo_a +: INPUT_DATA_WIDTH ];
+
+      // index into flattened matrix_b for element B[k][c]
+      let idx_b: UInt<$clog2(ROW_B * COL_B)> = (COL_B - 1 - c) * ROW_B + (ROW_B - 1 - k);
+      let hi_b: UInt<$clog2(ROW_B * COL_B * INPUT_DATA_WIDTH)> = ROW_B * COL_B * INPUT_DATA_WIDTH - 1 - idx_b * INPUT_DATA_WIDTH;
+      let lo_b: UInt<$clog2(ROW_B * COL_B * INPUT_DATA_WIDTH)> = hi_b - (INPUT_DATA_WIDTH - 1);
+      let b_elem: UInt<INPUT_DATA_WIDTH> = matrix_b[ lo_b +: INPUT_DATA_WIDTH ];
+
+      // product width = 2 * INPUT_DATA_WIDTH (auto-widen from *); resize to OUTPUT_DATA_WIDTH
+      let prod: UInt<(2 * INPUT_DATA_WIDTH)> = a_elem * b_elem;
+      let prod_ext: UInt<OUTPUT_DATA_WIDTH> = prod.resize<OUTPUT_DATA_WIDTH>();
+
+      // accumulate with wrapping add on the declared output width (avoids accidental widening)
+      acc = acc +% prod_ext;
+    end for
+
+    return acc;
+  end function dot_product
+
+  // Helper: compute the high-bit index in the flattened output for element (r,c)
+  function hi_index(r: UInt<$clog2(ROW_A)>, c: UInt<$clog2(COL_B)>) -> UInt<$clog2(ROW_A * COL_B * OUTPUT_DATA_WIDTH)>
+    // explicitly type intermediates so generated SV has correct widths (avoids 1-bit default)
+    let idx_c: UInt<$clog2(ROW_A * COL_B)> = (COL_B - 1 - c) * ROW_A + (ROW_A - 1 - r);
+    let hi: UInt<$clog2(ROW_A * COL_B * OUTPUT_DATA_WIDTH)> = ROW_A * COL_B * OUTPUT_DATA_WIDTH - 1 - idx_c * OUTPUT_DATA_WIDTH;
+    return hi;
+  end function hi_index
+
+  // Combinational construction: compute every output element and write into the flattened output
+  comb
+    for r in 0..ROW_A - 1
+      for c in 0..COL_B - 1
+        // compute dot and place into the flattened output at the position matching the prompt's MSB-first flattening
+        // use helper function to compute the hi index so we avoid declaring local `let` bindings inside comb
+        matrix_c[ hi_index(r, c) : hi_index(r, c) - (OUTPUT_DATA_WIDTH - 1) ] = dot_product(r, c);
+      end for
+    end for
+  end comb
+end module matrix_multiplier

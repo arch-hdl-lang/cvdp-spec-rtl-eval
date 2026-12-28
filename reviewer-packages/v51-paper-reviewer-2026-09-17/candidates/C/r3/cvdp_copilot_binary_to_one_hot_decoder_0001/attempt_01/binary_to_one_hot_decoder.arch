@@ -1,0 +1,20 @@
+// Parameterized binary-to-one-hot decoder
+// - BINARY_WIDTH: width of binary input
+// - OUTPUT_WIDTH: width of one-hot output (may be smaller than 2^BINARY_WIDTH; out-of-range inputs produce zero)
+module binary_to_one_hot_decoder
+  param BINARY_WIDTH: const = 5 where BINARY_WIDTH > 0;
+  param OUTPUT_WIDTH: const = 32 where OUTPUT_WIDTH > 0;
+
+  // Ports
+  port binary_in: in UInt<BINARY_WIDTH>;
+  port one_hot_out: out UInt<OUTPUT_WIDTH>;
+  // typed intermediates at module scope (wires) to avoid in-block `let` errors
+  let _max_idx: UInt<OUTPUT_WIDTH> = OUTPUT_WIDTH;
+  let _in_ext: UInt<OUTPUT_WIDTH> = binary_in.resize<OUTPUT_WIDTH>();
+
+  // Combinational: produce a one-hot vector when the index is in range; otherwise all zeros.
+  comb
+    // `onehot(x)` produces 1 << x; resize to OUTPUT_WIDTH so width is explicit.
+    one_hot_out = (_in_ext < _max_idx) ? onehot(binary_in).resize<OUTPUT_WIDTH>() : 0;
+  end comb
+end module binary_to_one_hot_decoder

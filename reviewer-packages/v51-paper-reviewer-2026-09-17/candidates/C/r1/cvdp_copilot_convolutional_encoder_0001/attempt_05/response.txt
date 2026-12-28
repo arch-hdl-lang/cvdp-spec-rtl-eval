@@ -1,0 +1,5 @@
+Hypothesis: the encoder outputs were correct combinationally but the shift-register update placed the new input into the wrong position ({data_in, shift_r[1]}), corrupting the history and causing the "encoding/history mismatch". Reset behavior matched the spec (asynchronous, active-high, regs reset to 0), so I did not change reset.
+
+Change made: corrected the seq update so the new state is {shift_r[0], data_in} (shift_r[0] becomes the most-recent previous input, shift_r[1] the older). Outputs remain combinational: encoded_bit1 = data_in ^ shift_r[0] ^ shift_r[1]; encoded_bit2 = data_in ^ shift_r[1].
+
+Verification: ran arch check and arch build (convolutional_encoder.sv written) and Verilator lint — all succeed.

@@ -1,0 +1,6 @@
+Done. I implemented dig_stopwatch.arch with:
+- param CLK_FREQ (default 50_000_000) and a sized divider counter
+- async active-high reset that clears all state
+- start_stop to run/pause while preserving partial divider progress
+- seconds/minutes as 6-bit regs, and hour as a latched 1-bit flag (holds 1:00:00 until reset)
+I checked (arch check), built the SystemVerilog (arch build) and linted with Verilator; the build succeeds and lint is clean.

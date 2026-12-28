@@ -1,0 +1,14 @@
+Repair hypothesis: the signed-mode logic was incorrect for two's-complement negatives (I had inverted/unsigned-based comparisons), so the comparator produced wrong outputs (o_greater stayed 0). I replaced the handcrafted sign-bit logic with ARCH's signed() reinterpretation (signed(i_A) > signed(i_B) and <) and removed unused explicit sign-bit extracts to avoid Verilator warnings.
+
+What I changed:
+- Use signed(i_A) and signed(i_B) for signed comparisons.
+- Remove unused a_sign/b_sign lets.
+- Kept combinational, enable-gated outputs and parameterization.
+
+Local checks:
+- arch check: OK
+- arch build: SV generated
+- verilator --lint-only -Wall: no warnings/errors
+- iverilog/vvp smoke run: no runtime errors
+
+I updated repair_ledger.md with the above notes and saved the corrected signed_unsigned_comparator.arch.

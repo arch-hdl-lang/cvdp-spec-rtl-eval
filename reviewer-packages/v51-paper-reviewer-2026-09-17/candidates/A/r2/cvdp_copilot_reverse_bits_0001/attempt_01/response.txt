@@ -1,0 +1,1 @@
+Done. I implemented a purely combinational ARCH module reverse_bits that maps input LSB→output MSB by concatenating num_in[0]..num_in[31] into num_out. I chose a comb block (zero-cycle, no clocks) and explicit per-port `port` declarations for maximum clarity and Icarus/Verilator compatibility. The file is saved as reverse_bits.arch and builds cleanly (SV emitted and linted).

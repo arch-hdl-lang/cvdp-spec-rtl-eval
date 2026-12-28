@@ -1,0 +1,48 @@
+module gf_multiplier
+  // 4-bit GF(2^4) multiplier using irreducible polynomial x^4 + x + 1 (5'b10011)
+  port A: in UInt<4>;
+  port B: in UInt<4>;
+  port result: out UInt<4>;
+
+  // internal 4-bit wires (hold multiplicand and intermediate result combinationally)
+
+  // temporaries for an unrolled, acyclic combinational implementation
+  wire temp0: UInt<4>;
+  wire temp1: UInt<4>;
+  wire temp2: UInt<4>;
+  wire temp3: UInt<4>;
+  wire shifted0: UInt<5>;
+  wire shifted1: UInt<5>;
+  wire shifted2: UInt<5>;
+  wire res0: UInt<4>;
+  wire res1: UInt<4>;
+  wire res2: UInt<4>;
+  wire res3: UInt<4>;
+
+  comb
+    // initial multiplicand
+    temp0 = A;
+
+    // iteration 0 (LSB)
+    res0 = B[0] ? temp0 : 0;
+    shifted0 = {temp0, 1'b0};
+    // reduction uses the lower 4 bits XOR with polynomial low bits (4'b0011)
+    temp1 = shifted0[4] ? (shifted0[3:0] ^ 4'b0011) : shifted0[3:0];
+
+    // iteration 1
+    res1 = B[1] ? temp1 : 0;
+    shifted1 = {temp1, 1'b0};
+    temp2 = shifted1[4] ? (shifted1[3:0] ^ 4'b0011) : shifted1[3:0];
+
+    // iteration 2
+    res2 = B[2] ? temp2 : 0;
+    shifted2 = {temp2, 1'b0};
+    temp3 = shifted2[4] ? (shifted2[3:0] ^ 4'b0011) : shifted2[3:0];
+
+    // iteration 3 (MSB)
+    res3 = B[3] ? temp3 : 0;
+
+    // final XOR reduction
+    result = res0 ^ res1 ^ res2 ^ res3;
+  end comb
+end module gf_multiplier

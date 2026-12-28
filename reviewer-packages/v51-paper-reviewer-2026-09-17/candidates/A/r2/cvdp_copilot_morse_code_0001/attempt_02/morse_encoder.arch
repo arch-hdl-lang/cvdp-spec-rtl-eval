@@ -1,0 +1,65 @@
+//! ---
+//! spec_md: doc/specs/morse_encoder.md
+//! tags: [morse, encoder, ascii]
+//! refs:
+//! ---
+//!
+//! Combinational ASCII-to-Morse encoder (uppercase A-Z, digits 0-9). Outputs a
+//! right-aligned 10-bit morse_out and a 4-bit morse_length indicating valid bits.
+
+/// Combinational ASCII (8-bit) to Morse code encoder.
+///
+/// Maps uppercase A-Z and digits 0-9 to a right-aligned 10-bit representation
+/// where dot = 0, dash = 1. Unknown inputs yield zeros.
+module morse_encoder
+  port ascii_in: in UInt<8>;
+  port morse_out: out UInt<10>;
+  port morse_length: out UInt<4>;
+
+  //! Combined wire: [13:10]=length, [9:0]=morse bits (right-aligned).
+  let combined: UInt<14> =
+    (ascii_in == 65) ? 14'b00100000000001 : // A
+    (ascii_in == 66) ? 14'b01000000001000 : // B
+    (ascii_in == 67) ? 14'b01000000001010 : // C
+    (ascii_in == 68) ? 14'b00110000000100 : // D
+    (ascii_in == 69) ? 14'b00010000000000 : // E
+    (ascii_in == 70) ? 14'b01000000000010 : // F
+    (ascii_in == 71) ? 14'b00110000000110 : // G
+    (ascii_in == 72) ? 14'b01000000000000 : // H
+    (ascii_in == 73) ? 14'b00100000000000 : // I
+    (ascii_in == 74) ? 14'b01000000000111 : // J
+    (ascii_in == 75) ? 14'b00110000000101 : // K
+    (ascii_in == 76) ? 14'b01000000000100 : // L
+    (ascii_in == 77) ? 14'b00100000000011 : // M
+    (ascii_in == 78) ? 14'b00100000000010 : // N
+    (ascii_in == 79) ? 14'b00110000000111 : // O
+    (ascii_in == 80) ? 14'b01000000000110 : // P
+    (ascii_in == 81) ? 14'b01000000001101 : // Q
+    (ascii_in == 82) ? 14'b00110000000010 : // R
+    (ascii_in == 83) ? 14'b00110000000000 : // S
+    (ascii_in == 84) ? 14'b00010000000001 : // T
+    (ascii_in == 85) ? 14'b00110000000001 : // U
+    (ascii_in == 86) ? 14'b01000000000001 : // V
+    (ascii_in == 87) ? 14'b00110000000011 : // W
+    (ascii_in == 88) ? 14'b01000000001001 : // X
+    (ascii_in == 89) ? 14'b01000000001011 : // Y
+    (ascii_in == 90) ? 14'b01000000001100 : // Z
+
+    (ascii_in == 48) ? 14'b01010000011111 : // 0
+    (ascii_in == 49) ? 14'b01010000001111 : // 1
+    (ascii_in == 50) ? 14'b01010000000111 : // 2
+    (ascii_in == 51) ? 14'b01010000000011 : // 3
+    (ascii_in == 52) ? 14'b01010000000001 : // 4
+    (ascii_in == 53) ? 14'b01010000000000 : // 5
+    (ascii_in == 54) ? 14'b01010000010000 : // 6
+    (ascii_in == 55) ? 14'b01010000011000 : // 7
+    (ascii_in == 56) ? 14'b01010000011100 : // 8
+    (ascii_in == 57) ? 14'b01010000011110 : // 9
+
+    0;
+
+  // Split combined into outputs (combinational, immediate)
+  let morse_out = combined[9:0];
+  let morse_length = combined[13:10];
+
+end module morse_encoder

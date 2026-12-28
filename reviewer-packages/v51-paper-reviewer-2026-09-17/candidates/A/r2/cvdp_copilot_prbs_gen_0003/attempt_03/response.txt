@@ -1,0 +1,12 @@
+Hypothesis: the evaluator failed because the design only advanced the LFSR one step per clock and sliced that single-step state to WIDTH bits — this produced Xs when WIDTH > POLY_LENGTH and the wrong first-cycle pattern when tests expect WIDTH parallel bits produced by stepping the LFSR WIDTH times in the same cycle. Reset timing/polarity matched the spec (synchronous, active-high) and was not changed.
+
+What I changed
+- Implemented a combinational WIDTH-step PRBS evolution computed from the current PRBS using a working prev_state in a comb loop; packed the WIDTH generated serial bits into gen_bits and updated the PRBS register to the state after WIDTH steps on the clock edge.
+- Avoided indexed-array write patterns that triggered Verilator ALWCOMBORDER by using a scalar prev_state variable updated inside the comb loop.
+- Kept synchronous reset (Reset<Sync, High>) and initialize state/output to all ones on reset.
+
+Checks
+- I queried arch_advise("prbs lfsr generate", feature=true); it returned related matches (including the local candidate) and did not change the repair direction.
+- arch check / arch build_and_lint both succeed and Verilator lint now passes.
+
+I updated repair_ledger.md with the hypothesis and the attempted fixes.

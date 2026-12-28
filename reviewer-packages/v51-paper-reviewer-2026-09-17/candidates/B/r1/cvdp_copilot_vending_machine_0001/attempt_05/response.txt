@@ -1,0 +1,7 @@
+Hypothesis: the one-cycle error pulse for a coin inserted while in IDLE was being lost due to combinational/sequential ordering (edge-detect reliance). I changed the design to synchronously detect any non-zero coin sampled at the active clock while in IDLE and immediately assert the one-cycle error pulse and transition to RETURN_MONEY (capturing the coin for return). This avoids dependence on previous-input edge logic and makes the error visible reliably to the harness.
+
+What I changed: simplified the posedge/rst sequential block so (state_reg == IDLE && coin_input != 0) directly sets error_pulse_r, moves to RETURN_MONEY, captures coins_accum, clears other pulses, and updates previous-input registers. I preserved the FSM, item-price mapping (IDs 1–4 => prices 5,10,15,20), coin validation (1,2,5,10), cancellation, dispensing, change-return, and asynchronous active-high reset behavior.
+
+Local checks: ran verilator --lint-only -Wall ./vending_machine.sv (passed) and compiled with Icarus (iverilog -g2012 ./vending_machine.sv) — Icarus emits a benign constant-selects warning but the design compiles.
+
+I updated repair_ledger.md with the hypothesis and the targeted fix.

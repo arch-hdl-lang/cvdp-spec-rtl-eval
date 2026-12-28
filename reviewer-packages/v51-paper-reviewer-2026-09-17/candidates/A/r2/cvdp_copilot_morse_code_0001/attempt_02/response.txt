@@ -1,0 +1,15 @@
+Repair hypothesis: the Icarus failures came from dual drivers on 'combined' — it was declared with a module-scope `let` (continuous assignment) and also assigned procedurally inside the comb/match, producing SV with both continuous and procedural drivers. Evidence: feedback_01.txt (many "Cannot perform procedural assignment to variable 'combined' because it is also continuously assigned.").
+
+What I changed
+- Kept the interface combinational per spec (no clock/reset).
+- Removed procedural assignments to `combined` and made it a single continuous combinational expression (module-scope `let combined: UInt<14> = ...`) implemented as a chained ternary expression comparing ascii_in. This yields a single continuous driver in generated SV and preserves immediate updates.
+- Updated repair_ledger.md with the hypothesis, changes tried, and evidence.
+
+Checks performed
+- Queried arch_advise (feature=true) for prior guidance (found earlier morse_encoder candidates; informative but not prescriptive).
+- Wrote and type-checked the updated ./morse_encoder.arch.
+- Built and linted (arch build + Verilator lint) — build succeeded and lint passed; morse_encoder.sv and .archi were emitted.
+
+Files updated: ./morse_encoder.arch (fixed), ./repair_ledger.md.
+
+If you want, I can run a local Icarus simulation or further simplify the expression into a `match`-style impl once you confirm.

@@ -1,0 +1,5 @@
+Repair hypothesis: the design was entering the overflow branch and holding registers immediately when the future sum (F48) would overflow, preventing the normal update that produces the last valid 32-bit value (F47). That caused the DUT to stay at F46 instead of producing F47.
+
+Fix applied: when carry (overflow imminent) is detected, still perform the normal update (RegA <= RegB; RegB <= next_low) and set overflow_detected <= true. In the following cycle overflow_flag_r is asserted and restart is scheduled; on restart the sequence resets to F0/F1. fib_out now reflects RegA (the current Fibonacci value). I updated fibonacci_series.arch accordingly and ran arch build + Verilator lint (passed).
+
+Arch advice: queried "fibonacci overflow carry detection" (feature=true); results returned local matches (the module itself) and did not change the applied fix.

@@ -1,0 +1,14 @@
+{
+  "protocol": "task5-corrected-harness-v1",
+  "source": "/Users/shuqingzhao/github/cvdp_benchmark/full_dataset/cvdp_v1.0.4_nonagentic_code_generation_no_commercial.jsonl",
+  "source_sha256": "f2725118a0de77698ec98030e1f2f95c88730dacdf0cf8589e94211f6e392979",
+  "output_sha256": "ac5c303bd00990eb6dcd09f3bf73cfd8426866439ecbf52a63a18502766d4097",
+  "changed_problems": [
+    "cvdp_copilot_packet_controller_0001",
+    "cvdp_copilot_digital_stopwatch_0001"
+  ],
+  "entry_count": 302,
+  "corrector_sha256": "7bddfecdb25e15e41115a49efa748381b3c83b53d22a59518e359230e126297c",
+  "stopwatch_contract_sha256": "0f8f6db5efa8b0984499369d4a8a7b6f8b275bebb3b21a3b1de43929e041e3d0",
+  "archived_scores_modified": false
+}

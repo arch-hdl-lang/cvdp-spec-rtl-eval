@@ -1,0 +1,15 @@
+Hypothesis: the DUT accepted or missed selection changes around the entry into ITEM_SELECTION because a prior-held item_selected value could be seen as the "new" selection (sequencing around the state entry). That caused item_price to remain 0 when the test presented a new selection. Also reset was synchronous in the prior candidate while the spec requires asynchronous active-high reset.
+
+What I changed
+- Fixed reset to match the spec: port rst: in Reset<Async, High>; all regs use async reset.
+- Added entry_sel_snapshot (latched in IDLE when item_button rising is observed) and changed ITEM_SELECTION to accept a selection only when item_selected != entry_sel_snapshot. This prevents accepting a stale selection held before item_button and drives item_price combinationally on the new selection.
+- Latch the selected_id and item_price_r in the following clock as before; RETURN/dispense flows preserved.
+- Updated repair_ledger.md with the hypothesis and changes.
+
+Tool notes
+- I called get_construct_syntax(fsm) before editing and used arch_advise(feature=true, query="fsm item selection item_button snapshot") for guidance; it returned local matches (no external recipe changed the edit).
+- arch check and arch build succeed; generated vending_machine.sv was produced.
+
+Files updated: ./vending_machine.arch (complete candidate), ./repair_ledger.md.
+
+If you want, I can run an additional static check or try a small local iverilog smoke test scenario next.

@@ -1,0 +1,5 @@
+Diagnosis: reset semantics matched the spec (async, active-high, clears state/outputs). Feedback showed the change pulse timing was off: return_change became visible one cycle too late relative to dispense.
+
+Hypothesis: return_change was scheduled in RETURN_CHANGE so its pipe_reg<...,1> latency produced the visible pulse two cycles after the coin-triggered dispense; change_amount and return_change must both be visible exactly one cycle after the dispense pulse.
+
+Fix: updated vending_machine.arch to schedule change_amount and return_change in the DISPENSING_ITEM transition (so both appear the cycle after dispense) and removed the explicit return_change write from RETURN_CHANGE. Ran arch check/build; build and Verilator lint pass.

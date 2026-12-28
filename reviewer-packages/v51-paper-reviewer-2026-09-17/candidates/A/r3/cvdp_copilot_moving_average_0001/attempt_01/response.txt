@@ -1,0 +1,5 @@
+I wrote ./moving_average.arch and built it successfully.
+
+Design summary: 8-deep circular buffer (Vec<UInt<12>,8>), 16-bit running sum (sum_r), 3-bit write pointer and 4-bit sample counter. On each rising clock the oldest sample is removed (once full), the new sample is written, sum updated, and the output (registered pipe_reg, 1-cycle latency) is assigned as (sum >> 3) truncated to 12 bits. Reset is synchronous and clears sum, buffer, pointer, count, and output. Before 8 samples are collected the module still divides the current sum by 8 (per spec).
+
+Arch advice: I ran arch_advise("moving average 8 samples", feature=true); it returned prior examples recommending an 8-deep circular buffer and 16-bit running sum — I followed that approach.

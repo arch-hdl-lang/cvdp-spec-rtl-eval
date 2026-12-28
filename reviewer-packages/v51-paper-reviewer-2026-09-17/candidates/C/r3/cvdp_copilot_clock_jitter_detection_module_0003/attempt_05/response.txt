@@ -1,0 +1,3 @@
+Hypothesis: the detector was missing jitter pulses due to an off-by-one in the measured inter-edge distance (edge_count stored the cycles between samples excluding the arriving-sample cycle). Reset behavior matched the spec (synchronous active-high rst, all state and output cleared on rst), so I did not change reset semantics.
+
+Change made: compare the widened value (edge_count + 1) against [JITTER_THRESHOLD-1, JITTER_THRESHOLD+1] so the measurement reflects the full number of clk cycles between consecutive sampled rising edges. Kept all synchronous logic in a single seq on clk rising and preserved a one-cycle registered output pulse for jitter_detected. arch check/build and verilator lint complete with warnings.

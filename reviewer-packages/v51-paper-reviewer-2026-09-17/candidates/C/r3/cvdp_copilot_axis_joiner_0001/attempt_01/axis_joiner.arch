@@ -1,0 +1,180 @@
+fsm axis_joiner
+  // Ports
+  port clk: in Clock<SysDomain>;
+  port rst: in Reset<Async, High>;
+
+  port s_axis_tdata_1: in UInt<8>;
+  port s_axis_tvalid_1: in Bool;
+  port s_axis_tready_1: out Bool;
+  port s_axis_tlast_1: in Bool;
+
+  port s_axis_tdata_2: in UInt<8>;
+  port s_axis_tvalid_2: in Bool;
+  port s_axis_tready_2: out Bool;
+  port s_axis_tlast_2: in Bool;
+
+  port s_axis_tdata_3: in UInt<8>;
+  port s_axis_tvalid_3: in Bool;
+  port s_axis_tready_3: out Bool;
+  port s_axis_tlast_3: in Bool;
+
+  port m_axis_tdata: out UInt<8>;
+  port m_axis_tvalid: out Bool;
+  port m_axis_tready: in Bool;
+  port m_axis_tlast: out Bool;
+  port m_axis_tuser: out UInt<2>;
+
+  port busy: out Bool;
+
+  // Internal buffer for one-beat temporary storage when m_axis_tready deasserts
+  reg buf_valid: Bool reset rst => false async high;
+  reg buf_data: UInt<8> reset rst => 0 async high;
+  reg buf_last: Bool reset rst => false async high;
+  reg buf_src: UInt<2> reset rst => 0 async high; // 1,2,3 encoded
+
+  // FSM states
+  state [STATE_IDLE, STATE_1, STATE_2, STATE_3]
+  default state STATE_IDLE;
+
+  // helper signals were inlined per-state to avoid multi-driver comb conflicts
+
+  default
+    comb
+      // default outputs
+      m_axis_tvalid = false;
+      m_axis_tdata = 0;
+      m_axis_tlast = false;
+      m_axis_tuser = 0;
+      s_axis_tready_1 = false;
+      s_axis_tready_2 = false;
+      s_axis_tready_3 = false;
+      busy = false;
+    end comb
+  end default
+
+  state STATE_IDLE
+    comb
+      // Arbitration defaults
+      busy = false;
+    end comb
+
+    -> STATE_1 when s_axis_tvalid_1;
+    -> STATE_2 when s_axis_tvalid_2 and not s_axis_tvalid_1;
+    -> STATE_3 when s_axis_tvalid_3 and not s_axis_tvalid_1 and not s_axis_tvalid_2;
+
+    // Accept an incoming beat immediately into buffer if m_axis not ready (store one beat)
+    seq on clk rising
+      // default: if some stream asserted valid and ready, move to its state on next cycle via transition above
+      // nothing to update in idle
+    end seq
+  end state STATE_IDLE
+
+  state STATE_1
+    comb
+      // Active stream 1: allow one-beat buffering when buffer empty
+      s_axis_tready_1 = not buf_valid;
+
+      // output valid if either buffered beat from this stream exists or current input is valid
+      m_axis_tvalid = (buf_valid and buf_src == 1) or s_axis_tvalid_1;
+      m_axis_tdata  = (buf_valid and buf_src == 1) ? buf_data : s_axis_tdata_1;
+      m_axis_tlast  = (buf_valid and buf_src == 1) ? buf_last : s_axis_tlast_1;
+      m_axis_tuser  = 2'b01;
+      busy = true;
+    end comb
+
+    // Transition back to IDLE when the last beat of the packet is transferred to m_axis
+    // We can observe transfer in the same combinational cycle: m_axis_tvalid && m_axis_tready
+    comb
+      // transition condition checked below
+    end comb
+    -> STATE_IDLE when m_axis_tvalid and m_axis_tready and m_axis_tlast;
+
+    seq on clk rising
+      // Capture incoming beat into buffer when upstream provides it and buffer empty
+      if s_axis_tvalid_1 and s_axis_tready_1
+        if not m_axis_tready
+          buf_valid <= true;
+          buf_data  <= s_axis_tdata_1;
+          buf_last  <= s_axis_tlast_1;
+          buf_src   <= 1;
+        end if
+      end if
+
+      // Consume buffered beat when m_axis handshake occurs
+      if m_axis_tvalid and m_axis_tready
+        if buf_valid and buf_src == 1
+          buf_valid <= false;
+        end if
+      end if
+    end seq
+  end state STATE_1
+
+  state STATE_2
+    comb
+      s_axis_tready_2 = not buf_valid;
+
+      m_axis_tvalid = (buf_valid and buf_src == 2) or s_axis_tvalid_2;
+      m_axis_tdata  = (buf_valid and buf_src == 2) ? buf_data : s_axis_tdata_2;
+      m_axis_tlast  = (buf_valid and buf_src == 2) ? buf_last : s_axis_tlast_2;
+      m_axis_tuser  = 2'b10;
+      busy = true;
+    end comb
+
+    comb
+      // transition condition checked below
+    end comb
+    -> STATE_IDLE when m_axis_tvalid and m_axis_tready and m_axis_tlast;
+
+    seq on clk rising
+      if s_axis_tvalid_2 and s_axis_tready_2
+        if not m_axis_tready
+          buf_valid <= true;
+          buf_data  <= s_axis_tdata_2;
+          buf_last  <= s_axis_tlast_2;
+          buf_src   <= 2;
+        end if
+      end if
+
+      if m_axis_tvalid and m_axis_tready
+        if buf_valid and buf_src == 2
+          buf_valid <= false;
+        end if
+      end if
+    end seq
+  end state STATE_2
+
+  state STATE_3
+    comb
+      s_axis_tready_3 = not buf_valid;
+
+      m_axis_tvalid = (buf_valid and buf_src == 3) or s_axis_tvalid_3;
+      m_axis_tdata  = (buf_valid and buf_src == 3) ? buf_data : s_axis_tdata_3;
+      m_axis_tlast  = (buf_valid and buf_src == 3) ? buf_last : s_axis_tlast_3;
+      m_axis_tuser  = 2'b11;
+      busy = true;
+    end comb
+
+    comb
+      // transition condition checked below
+    end comb
+    -> STATE_IDLE when m_axis_tvalid and m_axis_tready and m_axis_tlast;
+
+    seq on clk rising
+      if s_axis_tvalid_3 and s_axis_tready_3
+        if not m_axis_tready
+          buf_valid <= true;
+          buf_data  <= s_axis_tdata_3;
+          buf_last  <= s_axis_tlast_3;
+          buf_src   <= 3;
+        end if
+      end if
+
+      if m_axis_tvalid and m_axis_tready
+        if buf_valid and buf_src == 3
+          buf_valid <= false;
+        end if
+      end if
+    end seq
+  end state STATE_3
+
+end fsm axis_joiner

@@ -1,0 +1,1 @@
+Done — created GP.arch (combinational GP block). Design choices: purely combinational outputs (same-cycle), Bool-typed 1-bit ports, o_generate = i_A & i_B, o_propagate = i_A | i_B, o_Cout = o_generate | (o_propagate & i_Cin). arch check/build and verilator lint passed.

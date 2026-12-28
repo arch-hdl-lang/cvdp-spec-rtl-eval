@@ -1,0 +1,5 @@
+Hypothesis: the previous design allowed a zero-cycle combinational bypass (presenting s_axis_data directly to m_axis_data when reg empty and m_axis_ready), which the tester treated as an output valid without a previously accepted (registered) input. Reset check: resetn is active-low synchronous in the original; that matched the spec and was left as a synchronous reset.
+
+Change made: removed the combinational bypass and enforced a single registered output stage. Incoming beats are captured into the register (and presented from the register); if the register is full and the master accepts, the register may be refilled from the slave in the same clock edge. Verified the file compiles with Icarus/Verilator.
+
+Design decisions: single-cycle registered output (no zero-cycle bypass), s_axis_ready asserted when the register is free or will be freed by master, and dfmt formatting retained as combinational before capture.

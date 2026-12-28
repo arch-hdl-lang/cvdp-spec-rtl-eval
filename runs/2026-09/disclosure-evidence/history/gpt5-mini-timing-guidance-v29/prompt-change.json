@@ -1,0 +1,23 @@
+{
+  "wording": "Derive output timing from the specification. Registered assignments sample pre-update state at the clock edge; combinational expressions reevaluate when state changes. Preserve the required sampling behavior without adding extra pipeline stages.",
+  "changes": [
+    {
+      "file": "lane-A-arch-full.md",
+      "replacements": 1,
+      "before_sha256": "c6c563ce0a5440a557d42cb2e06ceab27472b80dd0623c01b13bf9cc397b7f29",
+      "after_sha256": "2b75d080108e95d7cd6b7f739951138476d06e4c7d64c0878886609d908aa0d4"
+    },
+    {
+      "file": "lane-C-arch-noretrieval.md",
+      "replacements": 1,
+      "before_sha256": "0b06824755e1fb2752a37d5e1b25469d3e9edf516aa515dd515af3c91c9c0177",
+      "after_sha256": "91f14294e2f792f6d8df925dbfcd21e678bcc582aeb0945ac341cc6173c40dbe"
+    },
+    {
+      "file": "arch.jsonl",
+      "replacements": 50,
+      "before_sha256": "21fef32373cdb4c07eb1dbc65623029cc19438fd1c3152f6e37dc2c6133afeea",
+      "after_sha256": "ad334f30366cf30dcab45be5afeb32dc38f7f5381c1208ee6851bae0ddf6b1dd"
+    }
+  ]
+}

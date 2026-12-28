@@ -1,0 +1,3 @@
+Saved ./glitch_free_mux.sv and verified with Verilator and Icarus (iverilog -g2012).
+
+Design decisions: each clock domain (clk1, clk2) samples sel locally and controls its own enable (en1/en2) on that domain's posedge so disabling occurs on the first edge after a sel change and the other clock is only enabled once the previous is disabled. clkout is gated by the per-domain enables and driven low during async active-low reset.

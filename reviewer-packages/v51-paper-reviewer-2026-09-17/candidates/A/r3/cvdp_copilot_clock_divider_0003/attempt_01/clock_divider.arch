@@ -1,0 +1,47 @@
+//! ---
+//! spec_md: doc/specs/clock_divider.md
+//! tags: [clocking, divider, sync]
+//! refs: []
+//! ---
+//!
+//! Selectable clock divider: divides the input clock by 2, 4, or 8 based on `sel`.
+
+/// Clock divider module.
+///
+/// Produces a reduced-frequency clock on `clk_out` when `sel` is 00 (÷2), 01 (÷4),
+/// or 10 (÷8). Any other `sel` holds `clk_out` low. Reset is active-low asynchronous.
+module clock_divider
+  //! Simple selectable divider; holds output low on invalid `sel` values.
+
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+  port sel: in UInt<2>;
+  port clk_out: out pipe_reg<Bool, 1> reset rst_n => 0;
+
+  // 3-bit counter is enough for divide factors up to 8/2 = 4 (half-period <=4)
+  reg count_r: UInt<3> reset rst_n => 0;
+  reg out_r: Bool reset rst_n => 0;
+
+  // half-period (number of input cycles between toggles)
+  let half: UInt<3> = (sel == 0) ? 1 : ((sel == 1) ? 2 : ((sel == 2) ? 4 : 0));
+
+  default seq on clk rising;
+
+  seq
+    // Hold output low and clear counter when sel invalid
+    if half == 0
+      count_r <= 0;
+      out_r <= 0;
+    else
+      if count_r == half - 1
+        count_r <= 0;
+        out_r <= !out_r;
+      else
+        count_r <= count_r +% 1;
+      end if
+    end if
+
+    // Drive registered output (1-cycle pipe) from internal register
+    clk_out <= out_r;
+  end seq
+end module clock_divider

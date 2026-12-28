@@ -1,0 +1,5 @@
+Repair hypothesis: the module always latched accepted beats into its internal buffer even when m_axis_tready was high (pass-through case). That caused the buffer to hold and re-drive stale data after a successful transfer, producing the wrong m_axis_tdata observed by the test (e.g. repeated/duplicated value 0xF0). Reset behaviour matched the spec (asynchronous active-high; registers and outputs initialized on rst), so I did not change reset.
+
+Change made: updated the data-path so accepted data is written into the internal one-deep buffer only when the master is not ready (s_accept_current && !m_axis_tready). In the master-ready pass-through case the beat is forwarded combinationally and not retained in the buffer, preventing duplicates. I also adjusted the m_valid_next logic accordingly.
+
+I updated repair_ledger.md with the diagnosis and fix. The file ./axis_joiner.sv compiles under Verilator lint.

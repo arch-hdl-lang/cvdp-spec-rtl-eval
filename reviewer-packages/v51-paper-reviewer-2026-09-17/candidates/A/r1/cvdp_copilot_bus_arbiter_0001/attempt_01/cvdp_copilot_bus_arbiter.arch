@@ -1,0 +1,65 @@
+//! ---
+//! spec_md: doc/specs/cvdp_copilot_bus_arbiter.md
+//! tags: [arbiter, fsm, priority, bus]
+//! refs: []
+//! ---
+//!
+//! Simple 2-master bus arbiter. Prioritizes req2 over req1 and uses an
+//! asynchronous active-high reset. Grants are registered outputs.
+
+/// 2-master bus arbiter FSM.
+///
+/// Prioritizes req2 when both requests are asserted; uses CLEAR state to
+/// deassert grants when requests drop.
+fsm cvdp_copilot_bus_arbiter
+  port clk: in Clock<SysDomain>;
+  port reset: in Reset<Async>;
+  port req1: in Bool;
+  port req2: in Bool;
+  port grant1: out pipe_reg<Bool, 1> reset reset => false;
+  port grant2: out pipe_reg<Bool, 1> reset reset => false;
+
+  // State encodings and reset state
+  state [IDLE, GRANT_1, GRANT_2, CLEAR]
+  default state IDLE;
+
+  // Default sequential defaults: clear grants unless a state sets them.
+  default
+    seq on clk rising
+      grant1 <= false;
+      grant2 <= false;
+    end seq
+  end default
+
+  state IDLE
+    // If both request, priority to req2 by checking it first
+    -> GRANT_2 when req2;
+    -> GRANT_1 when req1;
+  end state IDLE
+
+  state GRANT_1
+    // While in GRANT_1 assert grant1; if req2 appears, switch to GRANT_2.
+    seq on clk rising
+      grant1 <= true;
+    end seq
+
+    -> GRANT_2 when req2;
+    -> CLEAR when not req1;
+  end state GRANT_1
+
+  state GRANT_2
+    // While in GRANT_2 assert grant2; release when req2 deasserts.
+    seq on clk rising
+      grant2 <= true;
+    end seq
+
+    -> CLEAR when not req2;
+  end state GRANT_2
+
+  state CLEAR
+    // Drive no grants here; if a request is present jump to its grant state
+    -> GRANT_2 when req2;
+    -> GRANT_1 when req1;
+    -> IDLE;
+  end state CLEAR
+end fsm cvdp_copilot_bus_arbiter

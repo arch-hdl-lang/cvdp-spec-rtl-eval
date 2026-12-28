@@ -1,0 +1,5 @@
+I've implemented the selectable clock divider as ./clock_divider.arch (module clock_divider).
+
+Design summary: a small 3-bit counter and a 1-bit internal register produce clk_out by toggling every half-period (half = 1,2,4 for divide-by-2/4/8). Reset is asynchronous active-low (rst_n) and clears state; clk_out is a 1-cycle pipe_reg that is also async-reset by rst_n. Any sel other than 2'b00, 2'b01, or 2'b10 forces clk_out low and clears the counter. sel is assumed stable across operation per the spec.
+
+I ran arch_advise("clock divider sel divide 2 4 8", feature=true) before coding; it returned prior similar examples and confirmed handling for invalid sel and reset semantics, which influenced the reset and invalid-sel behavior. Build and lint succeeded; file saved: [clock_divider.arch](/Users/shuqingzhao/github/cvdp-v51-codex/runs/2026-09/gpt5-mini-cumulative-v51/workers/arch-full/run3/cvdp_copilot_clock_divider_0003/clock_divider.arch).

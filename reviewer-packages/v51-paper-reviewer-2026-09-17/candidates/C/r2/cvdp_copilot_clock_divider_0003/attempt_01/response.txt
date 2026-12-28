@@ -1,0 +1,3 @@
+Done — I implemented clock_divider.arch, ran arch check/build and linted the generated SV.
+
+Design choices: a 3-bit counter toggles a registered clk_out_r at thresholds derived from sel (period = 1,2,4 for sel 00/01/10). sel==11 sets period=0 which forces clk_out low and holds the counter cleared. Async active-low reset (rst_n) clears state and output to 0. The module exposes clk_out as a combinational alias of the register.

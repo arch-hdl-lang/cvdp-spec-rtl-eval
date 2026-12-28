@@ -1,0 +1,8 @@
+I wrote ./static_branch_predict.arch (top-level module static_branch_predict) and built it successfully.
+
+Design decisions (brief):
+- Combinational ARCH module: predicts jumps (JAL, JALR, and compressed-equivalent C.J/C.JAL) always taken; predicts conditional branches taken when the sign bit of the branch immediate is 1 (negative offset).
+- Immediate extraction follows RISC‑V J-, I- (for JALR) and B-type encodings, sign‑extends to 32 bits, and predicted target = fetch_pc_i + sign_extended_imm (added with wrapping +%).
+- Outputs are purely combinational: predict_branch_taken_o (Bool) and predict_branch_pc_o (UInt<32>).
+
+Tooling note: I called arch_advise with query "branch jump immediate sign extend" (feature=true); it returned prior similar candidates but did not change the chosen algorithm. I used get_construct_syntax for module, wrote the ARCH file, then ran arch build + lint — the build/lint passed and static_branch_predict.sv was emitted.

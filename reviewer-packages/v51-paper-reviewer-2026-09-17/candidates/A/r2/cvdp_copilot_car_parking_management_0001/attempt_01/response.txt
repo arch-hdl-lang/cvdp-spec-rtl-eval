@@ -1,0 +1,8 @@
+I've written and verified car_parking_system.arch (top-level fsm). Design decisions:
+- Used ARCH's fsm construct as the top-level module to express the Idle / EntryProcessing / ExitProcessing / Full states directly.
+- Registers avail_r / count_r track free spaces and cars; outputs available_spaces and count_car are exposed combinationally from those registers.
+- Entry/exit update happens in one clock cycle (seq blocks in EntryProcessing/ExitProcessing). Reset is asynchronous active-high.
+- LED is default-high when spaces available; Full state overrides it low. Two-digit 7-seg encoding implemented via a top-level seg7() function; bit order MSB=A .. LSB=G.
+- I called arch_advise with query "fsm seven-seg parking system constructs" (feature=true); it returned prior similar examples and confirmed using an fsm + 7-seg helper function — this influenced using the fsm top-level and a small seg7 helper.
+
+File: ./car_parking_system.arch (compiled successfully with arch build + Verilator lint).

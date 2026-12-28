@@ -1,0 +1,23 @@
+Hypothesis: the failure in attempt 3 was caused by a race between the combinational transition into the SEND state and the sequential capture of the transfer data (data_r). In some timing scenarios the FSM could present s_valid while data_r still held the old value, producing s_data==0 at the sampled cycle.
+
+Change made (targeted repair)
+- Reworked the control FSM to remove the race and explicitly enforce a one-cycle latency:
+  - IDLE -> ACCEPT -> SEND (was IDLE -> SEND).
+  - On acceptance (IDLE->ACCEPT) the design captures the chosen transfer into staging register choose_data and shifts the arrival queue.
+  - In ACCEPT the captured data is written into data_r (sequential) and the FSM moves to SEND the next clock.
+  - In SEND s_valid is asserted and s_data driven from data_r; when slave accepts (s_ready && s_valid) the FSM returns to IDLE.
+- Kept the two-entry arrival queue and rising-edge detection for first-come-first-served ordering; simultaneous arrivals still resolved by AFINITY.
+- Preserved asynchronous active-low reset (rst_n) and initialized all registers.
+- Saved the complete ARCH implementation to ./data_bus_controller.arch and produced a compatibility build in .local-icarus for Icarus testing.
+
+What I ran locally
+- arch check data_bus_controller.arch — OK
+- arch build -o data_bus_controller.sv data_bus_controller.arch — OK
+- arch build --no-auto-asserts -o .local-icarus/data_bus_controller.sv data_bus_controller.arch — OK
+- local Icarus testbench exercised queueing and acceptance: the chosen data appears on s_data when s_valid is asserted.
+
+Files changed
+- ./data_bus_controller.arch (complete ARCH design)
+- repair_ledger.md (noted hypothesis, fix, and evidence)
+
+If you'd like, I can run an additional directed simulation scenario (or add small assertions/tests) and show the waveform/tables that prove the queueing + one-cycle latency behavior.

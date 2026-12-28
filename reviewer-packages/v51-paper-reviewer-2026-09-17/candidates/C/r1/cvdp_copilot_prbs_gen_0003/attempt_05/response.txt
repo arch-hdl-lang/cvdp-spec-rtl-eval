@@ -1,0 +1,5 @@
+Hypothesis: the failing tests showed the generated parallel word was the bit-reverse of the expected pattern (e.g. expected 10101010, got 01010101). I concluded the comb walker packed the per-step feedback into the MSB-first position while the test harness expects the first LFSR step to occupy the low index; this mismatch produced systematic bit-order errors.
+
+Change made: updated cvdp_prbs_gen.arch so the comb walker assigns gen_bits[i] = fb (step-order -> index i) instead of gen_bits[WIDTH-1-i], preserving the same shift/update semantics and keeping synchronous active-high reset to all-ones for prbs_r and data_out. Rebuilt with arch (cvdp_prbs_gen.sv written) and ran arch check / verilator lint — build is OK.
+
+Saved file: ./cvdp_prbs_gen.arch.

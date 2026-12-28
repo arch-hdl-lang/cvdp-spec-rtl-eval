@@ -1,0 +1,16 @@
+Hypothesis: the earlier wrong outputs were caused by the wrapping multiply / generated cast truncating or miscasting the product in emitted SV. Fix: replaced the wrapping multiply with a full-width unsigned multiply so the product has INPUT_DATA_WIDTH*2 bits before zero-extension to OUTPUT_DATA_WIDTH.
+
+What I changed
+- Rewrote prod assignment: prod_w = a_elem_w * b_elem_w; (removed *% wrapping).
+- Kept explicit widen-to-OUTPUT_DATA_WIDTH when accumulating.
+- Rebuilt the SystemVerilog (arch check/build succeed).
+- Appended Attempt 3 notes to repair_ledger.md.
+
+arch_advise query
+- Query: "multiply product width" — returned unrelated lessons; it did not change the chosen repair.
+
+Files updated
+- matrix_multiplier.arch (overwritten)
+- repair_ledger.md (appended attempt 3 notes)
+
+I ran: arch check → OK, arch build → matrix_multiplier.sv written.

@@ -1,0 +1,8 @@
+Hypothesis: prev_item_selected was being tracked while IDLE, so the FSM never saw a *new* selection when entering ITEM_SELECTION and therefore did not drive item_price (test saw 0). Fix: stop updating prev_item_selected in the IDLE seq so a later change to item_selected is detected as a new selection; keep prev_item_selected updated in ITEM_SELECTION and later states.
+
+Actions:
+- Edited ./vending_machine.arch to remove prev_item_selected update in IDLE and preserved other state logic.
+- Rebuilt to vending_machine.sv (build succeeded).
+- Added ./repair_ledger.md recording the hypothesis, change, and evidence.
+
+Reset check: rst is asynchronous active-high in the design and clears state/regs to IDLE as required.

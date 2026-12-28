@@ -1,0 +1,32 @@
+// caesar_cipher.arch
+// Combinational Caesar cipher: shifts alphabetic ASCII characters by a 4-bit key.
+// Uppercase (A-Z) and lowercase (a-z) are shifted within their ranges and wrap
+// modulo 26. Non-alphabetic characters pass through unchanged.
+
+module caesar_cipher
+  port input_char: in UInt<8>;
+  port key: in UInt<4>;
+  port output_char: out UInt<8>;
+
+  // Detect ranges
+  let is_upper: Bool = (input_char >= 8'd65) && (input_char <= 8'd90);
+  let is_lower: Bool = (input_char >= 8'd97) && (input_char <= 8'd122);
+
+  // Per-case zero-based index into alphabet (0..25). Use 6 bits to hold sums up to 40.
+  let idx_upper: UInt<6> = (input_char - 8'd65).resize<6>();
+  let idx_lower: UInt<6> = (input_char - 8'd97).resize<6>();
+  let index: UInt<6> = is_upper ? idx_upper : (is_lower ? idx_lower : 6'd0);
+
+  // Extend key to same width and perform wrapping addition; then reduce modulo 26 by conditional subtract.
+  let key6: UInt<6> = key.resize<6>();
+  let sum: UInt<6> = index +% key6;
+  let shifted: UInt<6> = sum >= 6'd26 ? (sum -% 6'd26) : sum;
+
+  // Reconstruct ASCII output for alphabetic or pass through unchanged.
+  let out_upper: UInt<8> = (8'd65 + shifted.resize<8>()).resize<8>();
+  let out_lower: UInt<8> = (8'd97 + shifted.resize<8>()).resize<8>();
+  let out_char: UInt<8> = is_upper ? out_upper : (is_lower ? out_lower : input_char);
+
+  // Drive output port combinationally
+  let output_char = out_char;
+end module caesar_cipher

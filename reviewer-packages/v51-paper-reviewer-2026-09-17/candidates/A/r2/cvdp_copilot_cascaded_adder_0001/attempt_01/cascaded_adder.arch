@@ -1,0 +1,77 @@
+//! ---
+//! spec_md: doc/specs/cascaded_adder.md
+//! tags: [adder, pipeline, latency]
+//! ---
+//!
+//! Cascaded adder: registers input on i_valid, sums IN_DATA_NS elements of width IN_DATA_WIDTH,
+//! and presents the registered sum on o_data two cycles later with o_valid asserted.
+
+/// Cascaded adder.
+///
+/// Samples i_data when i_valid is high. Performs a combinational cascaded addition of the
+/// IN_DATA_NS elements (flattened in i_data). The result is registered and presented on o_data
+/// with o_valid asserted. Total latency: two clock cycles (input register + output register).
+module cascaded_adder
+  param IN_DATA_WIDTH: const = 16;
+  param IN_DATA_NS: const = 4;
+
+  local param OUT_W: const = IN_DATA_WIDTH + $clog2(IN_DATA_NS);
+
+  port clk: in Clock<SysDomain>;
+  port rst_n: in Reset<Async, Low>;
+  port i_valid: in Bool;
+  port i_data: in UInt<IN_DATA_WIDTH * IN_DATA_NS>;
+
+  port o_valid: out Bool;
+  port o_data: out UInt<OUT_W>;
+  
+  // Internal pipeline registers (asynchronous active-low reset)
+  reg stage_in: UInt<IN_DATA_WIDTH * IN_DATA_NS> reset rst_n => 0;
+  reg stage_in_valid: Bool reset rst_n => false;
+
+  reg stage_sum: UInt<OUT_W> reset rst_n => 0;
+  reg stage_sum_valid: Bool reset rst_n => false;
+
+  reg o_data_reg: UInt<OUT_W> reset rst_n => 0;
+  reg o_valid_reg: Bool reset rst_n => false;
+
+  // Combinational helpers (wires)
+  wire acc: UInt<OUT_W>;
+  wire sum_comb: UInt<OUT_W>;
+
+  // Export outputs
+  let o_data = o_data_reg;
+  let o_valid = o_valid_reg;
+
+  // Combinational cascade sum: iterate over elements in a comb block
+  comb
+    acc = 0;
+    for i in 0..IN_DATA_NS-1
+      acc = acc +% stage_in[i * IN_DATA_WIDTH +: IN_DATA_WIDTH].resize<OUT_W>();
+    end for
+    sum_comb = acc;
+  end comb
+
+  default seq on clk rising;
+
+  seq
+    // register input when i_valid
+    if i_valid
+      stage_in <= i_data;
+    end if
+    stage_in_valid <= i_valid;
+
+    // capture combinational sum one cycle later
+    if stage_in_valid
+      stage_sum <= sum_comb;
+    end if
+    stage_sum_valid <= stage_in_valid;
+
+    // final register for output (adds the second cycle)
+    if stage_sum_valid
+      o_data_reg <= stage_sum;
+    end if
+    o_valid_reg <= stage_sum_valid;
+  end seq
+
+end module cascaded_adder

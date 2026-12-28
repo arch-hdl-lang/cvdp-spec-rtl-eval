@@ -1,0 +1,5 @@
+I implemented dig_stopwatch.arch (built successfully).
+
+Design summary: a cycle counter sized with COUNT_W = $clog2(CLK_FREQ+1) generates a one-cycle pulse every CLK_FREQ clocks (comparison resized to COUNT_W to avoid width expansion). The divider is gated by start_stop so pausing preserves partial-cycle progress; on the pulse the module increments seconds→minutes and sets hour when 1:00:00 is reached, then holds at 1:00:00 until asynchronous active-high reset clears it. Outputs are driven from internal regs (combinationally visible) so counter updates appear at the pulse edge. I used ARCH wrapping arithmetic (+%) to avoid widening/truncation and followed the ARCH seq/module idioms.
+
+arch_advise: queried "clock divider 1Hz pulse" (feature=true); it returned a clock_divider example and confirmed the cycle-counter pulse approach, which I followed.

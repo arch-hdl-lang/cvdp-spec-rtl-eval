@@ -1,0 +1,10 @@
+Hypothesis: the previous design only asserted m_axis_tvalid from the internal buffer, causing a one-cycle latency (m_axis remained zero) instead of immediate passthrough when an input was valid and m_axis_tready was asserted. Reset behavior matched the spec (asynchronous active-high) and was not changed.
+
+Fix implemented:
+- Added a combinational output mux that forwards buffered data when present, otherwise forwards the currently-selected input stream (zero when none).
+- Modified sequential logic so that when an input handshake occurs:
+  - if m_axis_tready is asserted and buffer is empty, perform immediate pass-through (do not buffer) and set the FSM to the active stream state so multi-beat packets continue;
+  - if m_axis_tready is deasserted, capture the beat into the internal buffer (lossless backpressure).
+- Kept asynchronous active-high reset initializing FSM and buffer registers.
+
+I updated repair_ledger.md with the diagnosis and changes. The file ./axis_joiner.sv compiles locally (verilator lint OK; iverilog -g2012 compiled).

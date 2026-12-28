@@ -1,0 +1,3 @@
+I implemented ttc_counter_lite.arch and built ttc_counter_lite.sv successfully.
+
+Design notes: a 16-bit internal counter (exposed in a 32-bit read) increments when enabled, reloads to reload_value in interval mode on match or holds at match in non-interval mode. Match sets a sticky interrupt flag (cleared by writing the status register); control bits (enable, interval_mode, interrupt_enable) live in the control register. AXI-Lite reads/writes are sampled synchronously (writes on clock), reset is asynchronous active-high.

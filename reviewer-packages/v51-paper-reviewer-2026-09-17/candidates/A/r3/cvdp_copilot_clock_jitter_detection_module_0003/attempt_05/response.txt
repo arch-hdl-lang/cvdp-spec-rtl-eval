@@ -1,0 +1,12 @@
+Repair hypothesis: two bugs caused spurious/incorrect detection — (1) the recorded interval was one cycle too small (edge_count held N-1 at the next rising edge), and (2) prev_system_clk was reset to a fixed value so an initial system_clk==1 produced a false startup rising-edge.
+
+Fixes made
+- Record the completed interval as edge_count + 1 when a system_clk rising edge is observed (edge_count_r <= edge_count +% 1), so intervals count full clk cycles between edges.
+- Handle synchronous reset inside the single seq on clk rising and initialize prev_system_clk <= system_clk during reset to avoid treating an initial high as a rising edge. All counting, sampling, and detection live in one clocked block for deterministic timing.
+- Kept jitter_detected as a one-cycle registered pulse and asserted when the previous interval's absolute deviation from JITTER_THRESHOLD exceeds 1.
+
+Files updated
+- Overwrote ./clock_jitter_detection_module.arch with the corrected ARCH source (compiles: arch check OK; arch build produced SV).
+
+Notes
+- Changes and evidence are recorded in repair_ledger.md.

@@ -1,0 +1,32 @@
+{
+  "model": "gpt-5-mini",
+  "encoding": "o200k_base",
+  "tiktoken_version": "0.14.0",
+  "method": "len(enc.encode(pathlib.Path(f).read_text()))",
+  "documents": [
+    {
+      "path": "frozen-inputs/skill/arch-programming/references/Arch_AI_Reference_Card.md",
+      "tokens": 22628,
+      "bytes": 83823,
+      "sha256": "4ded14d950b7078e3298166195f95c83751793ee279e65dc3a44db235b7813c2"
+    },
+    {
+      "path": "frozen-inputs/skill/arch-programming/references/ARCH_HDL_Specification.md",
+      "tokens": 123275,
+      "bytes": 744893,
+      "sha256": "0d21dba8ed0ff7b6caa347976dfba188c73ebe0a9e53e1e7c1d368a70b925da3"
+    },
+    {
+      "path": "frozen-inputs/skill/arch-programming/SKILL.md",
+      "tokens": 1399,
+      "bytes": 5729,
+      "sha256": "14201897e0f12b9adad417596b6fd6605a14663473a0e56c8771816a9ad63d5d"
+    },
+    {
+      "path": "frozen-inputs/stack/VerilogCodingStyle.md",
+      "tokens": 19527,
+      "bytes": 76524,
+      "sha256": "c5307e408b3d394a83173d85ffe3b7b5e4ed4e6336bb8108ef290b2353305782"
+    }
+  ]
+}

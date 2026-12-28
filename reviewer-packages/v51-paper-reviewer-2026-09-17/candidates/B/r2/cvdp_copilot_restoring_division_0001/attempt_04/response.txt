@@ -1,0 +1,3 @@
+Hypothesis: the design finished and asserted valid after WIDTH iterations for all WIDTH values, but the spec (and tests) require an extra cycle (WIDTH+1 total) when WIDTH is not a power of two. Reset matched the spec (active-low asynchronous), so I did not change it.
+
+Change made: added a compile-time TOTAL = (WIDTH is power-of-two) ? WIDTH : WIDTH+1 and adjusted the FSM so algorithm iterations run for iter < WIDTH, and for non-power-of-two widths the core waits one extra cycle before deasserting busy and asserting valid. Lint (verilator --lint-only) and compilation (iverilog -g2012) succeed.
